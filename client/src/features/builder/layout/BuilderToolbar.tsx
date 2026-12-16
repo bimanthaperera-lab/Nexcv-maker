@@ -1,0 +1,109 @@
+import { ArrowLeft, Check, Download, Eye, PenLine } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Badge, Button, Modal } from '../../../components/ui';
+import { useCvBuilderStore } from '../store/cvBuilderStore';
+
+export interface BuilderToolbarProps {
+  mobilePane: 'editor' | 'preview';
+  onMobilePaneChange: (pane: 'editor' | 'preview') => void;
+}
+
+export function BuilderToolbar({ mobilePane, onMobilePaneChange }: BuilderToolbarProps) {
+  const draft = useCvBuilderStore((state) => state.getActiveDraft());
+  const updateTitle = useCvBuilderStore((state) => state.updateTitle);
+  const lastSavedAt = useCvBuilderStore((state) => state.lastSavedAt);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+
+  return (
+    <>
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link
+            to="/dashboard"
+            aria-label="Back to dashboard"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+
+          <input
+            aria-label="Resume title"
+            value={draft.title}
+            onChange={(e) => updateTitle(e.target.value)}
+            onBlur={() => {
+              if (draft.title.trim().length === 0) {
+                updateTitle('Untitled Resume');
+              }
+            }}
+            placeholder="Untitled Resume"
+            maxLength={160}
+            className="min-w-0 max-w-xs truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-ink hover:border-border focus:border-accent focus:bg-surface focus:outline-none"
+          />
+
+          <Badge variant="success" className="hidden sm:inline-flex gap-1">
+            <Check className="h-3 w-3" aria-hidden="true" />
+            <span>{lastSavedAt ? 'Saved locally' : 'Draft ready'}</span>
+          </Badge>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-md border border-border bg-surface-subtle p-0.5 lg:hidden">
+            <button
+              type="button"
+              onClick={() => onMobilePaneChange('editor')}
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium ${
+                mobilePane === 'editor' ? 'bg-surface text-ink shadow-studio-xs' : 'text-ink-secondary'
+              }`}
+            >
+              <PenLine className="h-3.5 w-3.5" />
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => onMobilePaneChange('preview')}
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium ${
+                mobilePane === 'preview' ? 'bg-surface text-ink shadow-studio-xs' : 'text-ink-secondary'
+              }`}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Preview
+            </button>
+          </div>
+
+          <Button
+            size="sm"
+            variant="primary"
+            leftIcon={<Download className="h-3.5 w-3.5" />}
+            onClick={() => setExportModalOpen(true)}
+          >
+            Export PDF
+          </Button>
+        </div>
+      </header>
+
+      <Modal
+        open={exportModalOpen}
+        onClose={() => setExportModalOpen(false)}
+        title="Puppeteer PDF export"
+        description="Server-side A4 PDF generation via Puppeteer connects in Phase 3 alongside dynamic MongoDB templates."
+        footer={
+          <Button size="sm" variant="primary" onClick={() => setExportModalOpen(false)}>
+            Got it
+          </Button>
+        }
+      >
+        <div className="rounded-lg border border-border bg-canvas p-3.5 text-xs leading-relaxed text-ink-secondary space-y-2">
+          <p>
+            Your resume content and design settings are saved automatically in your browser while
+            working in Phase 1.
+          </p>
+          <p>
+            In Phase 2–3, this button streams an ATS-friendly A4 PDF rendered by Puppeteer from the
+            exact same <code className="font-mono text-ink">@nexcv/shared</code> template engine.
+          </p>
+        </div>
+      </Modal>
+    </>
+  );
+}
