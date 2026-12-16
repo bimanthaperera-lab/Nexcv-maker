@@ -9,17 +9,18 @@
 
 ```mermaid
 flowchart LR
-    subgraph IN["IN-SCOPE (NexCV v2 — Sprints 0 to 5)"]
+    subgraph IN["IN-SCOPE (NexCV v2 — Sprints 0 to 9)"]
         direction TB
-        IN1["Guest Local Studio Mode (localStorage Drafts)"]
-        IN2["JWT httpOnly Cookie Auth (Register, Login, Refresh, Logout)"]
-        IN3["9-Section Structured CV Builder & Live A4 Preview"]
-        IN4["Single Shared Zod + HTML/CSS Renderer (@nexcv/shared)"]
-        IN5["MongoDB CV CRUD & Resilient Per-Draft Autosave"]
-        IN6["Dynamic Versioned MongoDB Templates & Admin CRUD"]
-        IN7["Server-Side Puppeteer A4 ATS PDF Export (Phase 3)"]
-        IN8["Gemini AI Summary & Bullet Assist + Monthly Quotas (Phase 4)"]
-        IN9["Security Hardening, WCAG 2.2 AA & Automated Tests (Phase 5)"]
+        IN1["Guest Local Studio Mode (localStorage Drafts — Sprint 1)"]
+        IN2["JWT httpOnly Cookie Auth (Register, Login, Refresh, Logout — Sprint 2)"]
+        IN3["9-Section Structured CV Builder & Live A4 Preview (Sprint 1)"]
+        IN4["Single Shared Zod + HTML/CSS Renderer (@nexcv/shared — Sprint 0)"]
+        IN5["MongoDB CV CRUD & Resilient Per-Draft Autosave (Sprint 2)"]
+        IN6["Starter Template Seeding & Admin Template Studio (Sprint 3)"]
+        IN7["Validated Profile Photo Uploads (Sprint 4)"]
+        IN8["Server-Side Puppeteer A4 ATS PDF Export & Quotas (Sprint 5)"]
+        IN9["Gemini AI Summary & Bullet Assist + Monthly Quotas (Sprint 6)"]
+        IN10["Consumer Landing Redesign, WCAG 2.2 AA, E2E & Go-Live (Sprints 7–9)"]
     end
 
     subgraph OUT["OUT-OF-SCOPE (Explicit Non-Goals for v2)"]
@@ -72,15 +73,15 @@ flowchart TB
         MW["Middleware: Helmet, CORS, RateLimit, CookieParser, Zod Validate, JWT Auth"]
         RT["Routes: /health, /auth, /cvs, /templates, /admin/templates"]
         SVC["Services: AuthService, CvService, TemplateService"]
-        PDF["Phase 3: Puppeteer PDF Export Service"]
-        AI["Phase 4: Gemini AI Service + Quota Guard"]
+        PDF["Sprint 5: Puppeteer PDF Export Service + Quota Guard"]
+        AI["Sprint 6: Gemini AI Service + Quota Guard"]
         REPO["Repositories: User, Cv, Template, UsageQuota"]
     end
 
     subgraph DATA["Persistence & External Services"]
         MONGO[("MongoDB (users, cvs, templates, usagequotas)")]
-        FS[("Local Uploads Storage (Phase 3)")]
-        GEMINI["Google Gemini API (Phase 4)"]
+        FS[("Local Uploads Storage (Sprint 4)")]
+        GEMINI["Google Gemini API (Sprint 6)"]
     end
 
     UI --> TQ
@@ -198,14 +199,17 @@ sequenceDiagram
 
 ---
 
-## 5. Sprint Delivery Dependency Flow
+## 5. Sprint Delivery Dependency Flow (Sprints 0–9)
 
 ```mermaid
 flowchart LR
-    S0["Sprint 0: Monorepo & Shared Engine (Done)"] --> S1["Sprint 1: Studio UI & Local Builder (Done)"]
-    S1 --> S2["Sprint 2: Auth, MongoDB CRUD & Sync (In Progress)"]
-    S2 --> S2H["Sprint 2 Hardening: 5 P1 Sync Fixes & Regression Tests"]
-    S2H --> S3["Sprint 3: Puppeteer PDF Export & Template Admin"]
-    S3 --> S4["Sprint 4: Gemini AI Assist & Monthly Quotas"]
-    S4 --> S5["Sprint 5: WCAG 2.2 AA, E2E & Production Go-Live"]
+    S0["Sprint 0: Monorepo & Shared Engine (Done)"] --> S1["Sprint 1: UI Kit & Local Builder (Done)"]
+    S1 --> S2["Sprint 2: MongoDB, Auth & Sync Hardening (Done)"]
+    S2 --> S3["Sprint 3: Template Seeding & Admin Studio"]
+    S3 --> S4["Sprint 4: Profile Photo Uploads"]
+    S4 --> S5["Sprint 5: Puppeteer PDF Export & Quotas"]
+    S5 --> S6["Sprint 6: Gemini AI Assistant & Quotas"]
+    S6 --> S7["Sprint 7: Consumer Landing & UI/UX Polish"]
+    S7 --> S8["Sprint 8: WCAG 2.2 AA, E2E & Perf"]
+    S8 --> S9["Sprint 9: Security Audit, CI/CD & Go-Live"]
 ```
