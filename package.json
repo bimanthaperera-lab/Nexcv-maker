@@ -1,0 +1,27 @@
+{
+  "name": "nexcv-mern",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Clean 0-to-1 MERN AI CV Builder",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c cyan,magenta \"npm run dev -w @nexcv/server\" \"npm run dev -w @nexcv/client\"",
+    "dev:server": "npm run dev -w @nexcv/server",
+    "dev:client": "npm run dev -w @nexcv/client",
+    "build": "npm run build -w @nexcv/shared && npm run build -w @nexcv/server && npm run build -w @nexcv/client",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint shared/src server/src client/src"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "eslint": "^9.22.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1",
+    "vitest": "^3.0.9"
+  }
+}
