@@ -119,7 +119,7 @@ export const CvDocumentSchema = z.object({
   id: z.string().min(1),
   userId: z.string().min(1),
   title: z.string().trim().min(1).max(160),
-  templateSlug: z.string().trim().min(1).max(100),
+  templateSlug: z.string().trim().min(1).max(100).nullable().default(null),
   design: CvDesignSchema,
   content: CvContentSchema,
   isPublic: z.boolean(),
@@ -130,16 +130,20 @@ export const CvDocumentSchema = z.object({
 
 export const CreateCvInputSchema = z.object({
   title: z.string().trim().min(1).max(160),
-  templateSlug: z.string().trim().min(1).max(100),
+  templateSlug: z.string().trim().min(1).max(100).nullable().optional().default(null),
   design: CvDesignSchema.partial().optional(),
   content: CvContentSchema.optional(),
 });
 
 export const UpdateCvInputSchema = z.object({
   title: z.string().trim().min(1).max(160).optional(),
-  templateSlug: z.string().trim().min(1).max(100).optional(),
+  templateSlug: z.string().trim().min(1).max(100).nullable().optional(),
   design: CvDesignSchema.partial().optional(),
-  content: CvContentSchema.partial().optional(),
+  content: CvContentSchema.extend({
+    personal: PersonalInfoSchema.partial(),
+  })
+    .partial()
+    .optional(),
   isPublic: z.boolean().optional(),
 });
 

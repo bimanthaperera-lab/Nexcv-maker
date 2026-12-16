@@ -174,4 +174,58 @@ describe('useCvBuilderStore', () => {
     expect(copy?.content.experience[0]?.id).toBeTruthy();
     expect(copy?.content.experience[0]?.id).not.toBe(expId);
   });
+
+  it('hydrates server drafts cleanly and isolates state on resetToLocalDrafts', () => {
+    const store = useCvBuilderStore.getState();
+    const now = new Date().toISOString();
+    store.hydrateServerDrafts([
+      {
+        id: '65f000000000000000000001',
+        userId: '65f000000000000000000099',
+        title: 'MongoDB Synced Resume',
+        templateSlug: 'clean-ats',
+        design: store.getActiveDraft().design,
+        content: store.getActiveDraft().content,
+        isPublic: false,
+        shareSlug: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    expect(useCvBuilderStore.getState().drafts).toHaveLength(1);
+    expect(useCvBuilderStore.getState().getActiveDraft().title).toBe('MongoDB Synced Resume');
+    expect(useCvBuilderStore.getState().getActiveDraft().isServerBacked).toBe(true);
+
+    store.setTemplateSlug('modern-two-col');
+    expect(useCvBuilderStore.getState().getActiveDraft().templateSlug).toBe('modern-two-col');
+
+    // Selecting a server-backed draft must never leak it into localStorage
+    const fakeStorage = new Map<string, string>();
+    const prevWindow = globalThis.window;
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: {
+        localStorage: {
+          getItem: (k: string) => fakeStorage.get(k) ?? null,
+          setItem: (k: string, v: string) => {
+            fakeStorage.set(k, v);
+          },
+        },
+      },
+    });
+    try {
+      store.selectDraft('65f000000000000000000001');
+      expect(fakeStorage.size).toBe(0);
+
+      store.hydrateServerDrafts([]);
+      expect(useCvBuilderStore.getState().syncStatus).toBe('local');
+    } finally {
+      Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
+    }
+
+    store.resetToLocalDrafts();
+    expect(useCvBuilderStore.getState().getActiveDraft().isServerBacked).toBeUndefined();
+    expect(useCvBuilderStore.getState().syncStatus).toBe('local');
+  });
 });

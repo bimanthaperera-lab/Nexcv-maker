@@ -1,8 +1,10 @@
-import { FileText } from 'lucide-react';
-import { Link, NavLink } from 'react-router-dom';
+import { FileText, LogOut, User } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../features/auth/useAuth';
 import { useSystemHealth } from '../../hooks/useSystemHealth';
 import { cn } from '../../lib/cn';
-import { Badge } from '../ui';
+import { Badge, Button } from '../ui';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Studio', end: true },
@@ -11,7 +13,9 @@ const NAV_ITEMS = [
 ] as const;
 
 export function StudioHeader() {
+  const navigate = useNavigate();
   const { state, data } = useSystemHealth();
+  const { user, isAuthenticated, logoutMutation } = useAuth();
 
   const statusLabel =
     state === 'online'
@@ -22,6 +26,17 @@ export function StudioHeader() {
 
   const statusVariant =
     state === 'online' ? 'success' : state === 'checking' ? 'neutral' : 'warning';
+
+  const handleLogout = async () => {
+    try {
+      await logoutMutation.mutateAsync();
+      toast.success('Signed out.');
+      navigate('/');
+    } catch {
+      toast.error('Signed out locally.');
+      navigate('/');
+    }
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-sm">
@@ -58,16 +73,43 @@ export function StudioHeader() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <Badge variant={statusVariant} mono dot>
             {statusLabel}
           </Badge>
-          <Link
-            to="/login"
-            className="inline-flex h-8 items-center rounded-md border border-border bg-surface px-3 text-xs font-medium text-ink shadow-studio-xs transition-colors hover:border-border-strong hover:bg-canvas"
-          >
-            Sign in
-          </Link>
+
+          {isAuthenticated && user ? (
+            <div className="flex items-center gap-2">
+              <span className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-border bg-canvas px-2.5 py-1 text-xs font-medium text-ink">
+                <User className="h-3.5 w-3.5 text-ink-secondary" aria-hidden="true" />
+                <span className="max-w-[120px] truncate">{user.name}</span>
+              </span>
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={logoutMutation.isPending}
+                leftIcon={<LogOut className="h-3.5 w-3.5" />}
+                onClick={() => void handleLogout()}
+              >
+                Sign out
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/login"
+                className="inline-flex h-8 items-center rounded-md border border-border bg-surface px-3 text-xs font-medium text-ink shadow-studio-xs transition-colors hover:border-border-strong hover:bg-canvas"
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/register"
+                className="hidden sm:inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-white transition-colors hover:bg-primary-hover"
+              >
+                Get started
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </header>

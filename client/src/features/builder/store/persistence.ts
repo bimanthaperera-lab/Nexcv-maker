@@ -81,8 +81,18 @@ export function persistState(drafts: StudioCvDraft[], activeDraftId: string): vo
   if (typeof window === 'undefined' || !window.localStorage) {
     return;
   }
+  const localDrafts = drafts.filter((draft) => !draft.isServerBacked);
+  if (localDrafts.length === 0) {
+    return;
+  }
+  const safeActiveId = localDrafts.some((draft) => draft.id === activeDraftId)
+    ? activeDraftId
+    : localDrafts[0]!.id;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ drafts, activeDraftId }));
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ drafts: localDrafts, activeDraftId: safeActiveId }),
+    );
   } catch {
     // Ignore storage quota errors in private browsing modes
   }

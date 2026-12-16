@@ -1,17 +1,7 @@
 import {
   createDefaultCvDesign,
   createEmptyCvContent,
-  type CertificationItem,
   type CvContent,
-  type CvDesign,
-  type CvSectionKey,
-  type EducationItem,
-  type ExperienceItem,
-  type LanguageItem,
-  type PersonalInfo,
-  type ProjectItem,
-  type ReferenceItem,
-  type SkillGroup,
 } from '@nexcv/shared';
 import { create } from 'zustand';
 import {
@@ -22,59 +12,16 @@ import {
   STORAGE_KEY,
 } from './persistence';
 import {
+  clampZoom,
   createItemId,
   createNewDraft,
-  type ActiveTemplateBundle,
-  type BuilderEditorTab,
+  cvDocumentToDraft,
+  type CvBuilderStoreState,
   type StudioCvDraft,
 } from './types';
 
 export { hydratePersistedState, STORAGE_KEY };
-
-function clampZoom(zoom: number): number {
-  if (!Number.isFinite(zoom)) {
-    return 0.75;
-  }
-  return Math.min(1.25, Math.max(0.5, Math.round(zoom * 100) / 100));
-}
-
-export interface CvBuilderStoreState {
-  drafts: StudioCvDraft[];
-  activeDraftId: string;
-  activeSection: CvSectionKey;
-  activeTab: BuilderEditorTab;
-  previewZoom: number;
-  activeTemplateBundle: ActiveTemplateBundle | null;
-  lastSavedAt: string | null;
-
-  getActiveDraft: () => StudioCvDraft;
-  selectDraft: (id: string) => void;
-  createDraft: (title?: string) => string;
-  duplicateDraft: (id: string) => string;
-  renameDraft: (id: string, title: string) => void;
-  deleteDraft: (id: string) => void;
-
-  setActiveSection: (section: CvSectionKey) => void;
-  setActiveTab: (tab: BuilderEditorTab) => void;
-  setPreviewZoom: (zoom: number) => void;
-  setActiveTemplateBundle: (bundle: ActiveTemplateBundle | null) => void;
-
-  updateTitle: (title: string) => void;
-  updatePersonal: (patch: Partial<PersonalInfo>) => void;
-  updateSummary: (summary: string) => void;
-  setExperience: (items: ExperienceItem[]) => void;
-  setEducation: (items: EducationItem[]) => void;
-  setSkills: (items: SkillGroup[]) => void;
-  setProjects: (items: ProjectItem[]) => void;
-  setCertifications: (items: CertificationItem[]) => void;
-  setLanguages: (items: LanguageItem[]) => void;
-  setReferences: (items: ReferenceItem[]) => void;
-
-  updateDesign: (patch: Partial<CvDesign>) => void;
-  reorderSections: (fromIndex: number, toIndex: number) => void;
-  toggleSectionVisibility: (key: CvSectionKey) => void;
-  resetActiveDraft: () => void;
-}
+export type { CvBuilderStoreState };
 
 const initial = loadInitialState();
 
@@ -87,8 +34,18 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
           ? { ...updater(draft), updatedAt: now }
           : draft,
       );
-      persistState(nextDrafts, state.activeDraftId);
-      return { drafts: nextDrafts, lastSavedAt: now };
+      const localDrafts = nextDrafts.filter((draft) => !draft.isServerBacked);
+      if (localDrafts.length > 0) {
+        const localActiveId = localDrafts.some((d) => d.id === state.activeDraftId)
+          ? state.activeDraftId
+          : localDrafts[0]!.id;
+        persistState(localDrafts, localActiveId);
+      }
+      return {
+        drafts: nextDrafts,
+        lastSavedAt: now,
+        editRevision: state.editRevision + 1,
+      };
     });
   };
 
@@ -107,6 +64,8 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
     previewZoom: 0.75,
     activeTemplateBundle: null,
     lastSavedAt: null,
+    syncStatus: 'local',
+    editRevision: 0,
 
     getActiveDraft: () => {
       const { drafts, activeDraftId } = get();
@@ -115,10 +74,13 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
 
     selectDraft: (id) => {
       set((state) => {
-        if (!state.drafts.some((draft) => draft.id === id)) {
+        const target = state.drafts.find((draft) => draft.id === id);
+        if (!target) {
           return state;
         }
-        persistState(state.drafts, id);
+        if (!target.isServerBacked) {
+          persistState(state.drafts, id);
+        }
         return { activeDraftId: id };
       });
     },
@@ -188,10 +150,76 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
       });
     },
 
+    hydrateServerDrafts: (docs) => {
+      const converted = docs.map(cvDocumentToDraft);
+      set((state) => {
+        if (converted.length === 0) {
+          const fresh = createNewDraft('Software Engineer Resume');
+          return {
+            drafts: [fresh],
+            activeDraftId: fresh.id,
+            syncStatus: 'local',
+          };
+        }
+        const activeExists = converted.some((d) => d.id === state.activeDraftId);
+        const nextActiveId = activeExists ? state.activeDraftId : converted[0]!.id;
+        return {
+          drafts: converted,
+          activeDraftId: nextActiveId,
+          syncStatus: 'saved',
+        };
+      });
+    },
+
+    upsertServerDraft: (doc, select = false) => {
+      const converted = cvDocumentToDraft(doc);
+      set((state) => {
+        const serverOnly = state.drafts.filter((d) => d.isServerBacked);
+        const exists = serverOnly.some((d) => d.id === converted.id);
+        const nextDrafts = exists
+          ? serverOnly.map((d) => (d.id === converted.id ? converted : d))
+          : [converted, ...serverOnly];
+        return {
+          drafts: nextDrafts,
+          activeDraftId: select ? converted.id : state.activeDraftId,
+          syncStatus: 'saved',
+          lastSavedAt: converted.updatedAt,
+        };
+      });
+    },
+
+    removeServerDraft: (id) => {
+      set((state) => {
+        const remaining = state.drafts.filter((d) => d.id !== id);
+        const nextDrafts = remaining.length > 0 ? remaining : [createNewDraft()];
+        const nextActiveId =
+          state.activeDraftId === id || !nextDrafts.some((d) => d.id === state.activeDraftId)
+            ? nextDrafts[0]!.id
+            : state.activeDraftId;
+        return { drafts: nextDrafts, activeDraftId: nextActiveId };
+      });
+    },
+
+    resetToLocalDrafts: () => {
+      const restored = loadInitialState();
+      set({
+        drafts: restored.drafts,
+        activeDraftId: restored.activeDraftId,
+        activeTemplateBundle: null,
+        syncStatus: 'local',
+        lastSavedAt: null,
+      });
+    },
+
+    setSyncStatus: (syncStatus) => set({ syncStatus }),
+
     setActiveSection: (activeSection) => set({ activeSection, activeTab: 'content' }),
     setActiveTab: (activeTab) => set({ activeTab }),
     setPreviewZoom: (zoom) => set({ previewZoom: clampZoom(zoom) }),
     setActiveTemplateBundle: (activeTemplateBundle) => set({ activeTemplateBundle }),
+    setTemplateSlug: (templateSlug) => {
+      mutateActiveDraft((draft) => ({ ...draft, templateSlug }));
+    },
 
     updateTitle: (title) => {
       const trimmed = title.slice(0, 160);

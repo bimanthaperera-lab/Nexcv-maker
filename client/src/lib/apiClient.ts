@@ -27,6 +27,38 @@ export class ApiClientError extends Error {
 export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   timeoutMs?: number;
+  skipAuthRefresh?: boolean;
+}
+
+let inFlightRefresh: Promise<boolean> | null = null;
+
+async function attemptSessionRefresh(): Promise<boolean> {
+  if (inFlightRefresh) {
+    return inFlightRefresh;
+  }
+  inFlightRefresh = (async () => {
+    try {
+      const response = await fetch(buildUrl('/auth/refresh'), {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+      });
+      return response.ok;
+    } catch {
+      return false;
+    } finally {
+      inFlightRefresh = null;
+    }
+  })();
+  return inFlightRefresh;
+}
+
+function shouldAttemptRefresh(path: string, status: number, skipAuthRefresh?: boolean): boolean {
+  if (skipAuthRefresh || status !== 401) {
+    return false;
+  }
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return !normalized.startsWith('/auth/');
 }
 
 function getApiBaseUrl(): string {
@@ -98,7 +130,14 @@ export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const { body, headers: initHeaders, timeoutMs = DEFAULT_TIMEOUT_MS, signal, ...rest } = options;
+  const {
+    body,
+    headers: initHeaders,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    signal,
+    skipAuthRefresh,
+    ...rest
+  } = options;
 
   const headers = new Headers(initHeaders);
   if (!headers.has('Accept')) {
@@ -141,6 +180,13 @@ export async function apiRequest<T>(
   } finally {
     globalThis.clearTimeout(timeoutId);
     signal?.removeEventListener('abort', onExternalAbort);
+  }
+
+  if (shouldAttemptRefresh(path, response.status, skipAuthRefresh)) {
+    const refreshed = await attemptSessionRefresh();
+    if (refreshed) {
+      return apiRequest<T>(path, { ...options, skipAuthRefresh: true });
+    }
   }
 
   if (response.status === 204) {

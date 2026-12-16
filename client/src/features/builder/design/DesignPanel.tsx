@@ -1,10 +1,11 @@
 import { FONT_FAMILIES, type FontFamily } from '@nexcv/shared';
-import { Database, Palette, RotateCcw } from 'lucide-react';
+import { Palette, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Badge, Button, Input, Select, Slider, type SelectOption } from '../../../components/ui';
+import { Button, Input, Select, Slider, type SelectOption } from '../../../components/ui';
 import { cn } from '../../../lib/cn';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
 import { SectionOrderList } from './SectionOrderList';
+import { TemplatePicker } from './TemplatePicker';
 
 const ACCENT_SWATCHES = [
   { label: 'Graphite', hex: '#18181B' },
@@ -24,7 +25,6 @@ const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 
 export function DesignPanel() {
   const draft = useCvBuilderStore((state) => state.getActiveDraft());
-  const activeTemplateBundle = useCvBuilderStore((state) => state.activeTemplateBundle);
   const updateDesign = useCvBuilderStore((state) => state.updateDesign);
   const [hexInput, setHexInput] = useState(draft.design.accentColor);
 
@@ -77,22 +77,7 @@ export function DesignPanel() {
         </Button>
       </header>
 
-      <section className="rounded-lg border border-border bg-canvas/70 p-3.5 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-            <Database className="h-3.5 w-3.5 text-ink-secondary" aria-hidden="true" />
-            <span>Dynamic template</span>
-          </div>
-          <Badge variant={activeTemplateBundle ? 'success' : 'neutral'} mono>
-            {activeTemplateBundle ? `v${activeTemplateBundle.version}` : 'Phase 2 DB'}
-          </Badge>
-        </div>
-        <p className="text-xs leading-relaxed text-ink-secondary">
-          {activeTemplateBundle
-            ? `Active template: ${activeTemplateBundle.name} (${activeTemplateBundle.slug})`
-            : 'Templates are stored dynamically in MongoDB rather than hardcoded here. Once Phase 2 connects the database, your published templates will appear in this picker.'}
-        </p>
-      </section>
+      <TemplatePicker />
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">

@@ -63,4 +63,36 @@ describe('apiRequest', () => {
       expect(clientError.status).toBe(0);
     }
   });
+
+  it('refreshes session once on 401 for non-auth routes and retries original request', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: false,
+            error: { code: 'UNAUTHORIZED', message: 'Expired' },
+          }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, data: { user: { id: 'u1' } } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, data: [{ id: 'cv1' }] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const data = await apiRequest<Array<{ id: string }>>('/cvs');
+    expect(data).toEqual([{ id: 'cv1' }]);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect((fetchMock.mock.calls[1] as [string])[0]).toBe('/api/v1/auth/refresh');
+  });
 });

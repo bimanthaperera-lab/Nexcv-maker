@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Download, Eye, PenLine } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, Cloud, Download, Eye, Loader2, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Modal } from '../../../components/ui';
@@ -13,7 +13,33 @@ export function BuilderToolbar({ mobilePane, onMobilePaneChange }: BuilderToolba
   const draft = useCvBuilderStore((state) => state.getActiveDraft());
   const updateTitle = useCvBuilderStore((state) => state.updateTitle);
   const lastSavedAt = useCvBuilderStore((state) => state.lastSavedAt);
+  const syncStatus = useCvBuilderStore((state) => state.syncStatus);
   const [exportModalOpen, setExportModalOpen] = useState(false);
+
+  const syncBadge =
+    syncStatus === 'saving'
+      ? {
+          variant: 'neutral' as const,
+          icon: <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />,
+          label: 'Saving...',
+        }
+      : syncStatus === 'saved' && draft.isServerBacked
+        ? {
+            variant: 'success' as const,
+            icon: <Cloud className="h-3 w-3" aria-hidden="true" />,
+            label: 'Synced to MongoDB',
+          }
+        : syncStatus === 'error'
+          ? {
+              variant: 'warning' as const,
+              icon: <AlertCircle className="h-3 w-3" aria-hidden="true" />,
+              label: 'Sync retry needed',
+            }
+          : {
+              variant: 'success' as const,
+              icon: <Check className="h-3 w-3" aria-hidden="true" />,
+              label: lastSavedAt ? 'Saved locally' : 'Draft ready',
+            };
 
   return (
     <>
@@ -41,9 +67,9 @@ export function BuilderToolbar({ mobilePane, onMobilePaneChange }: BuilderToolba
             className="min-w-0 max-w-xs truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-ink hover:border-border focus:border-accent focus:bg-surface focus:outline-none"
           />
 
-          <Badge variant="success" className="hidden sm:inline-flex gap-1">
-            <Check className="h-3 w-3" aria-hidden="true" />
-            <span>{lastSavedAt ? 'Saved locally' : 'Draft ready'}</span>
+          <Badge variant={syncBadge.variant} className="hidden sm:inline-flex gap-1">
+            {syncBadge.icon}
+            <span>{syncBadge.label}</span>
           </Badge>
         </div>
 

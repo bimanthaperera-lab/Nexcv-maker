@@ -13,6 +13,19 @@ function isMalformedJsonError(err: unknown): boolean {
   );
 }
 
+function isMongoDuplicateKeyError(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    (err as { code?: unknown }).code === 11000
+  );
+}
+
+function isMongooseCastError(err: unknown): boolean {
+  return err instanceof Error && err.name === 'CastError';
+}
+
 export const errorHandler: ErrorRequestHandler = (
   err: unknown,
   _req,
@@ -54,6 +67,30 @@ export const errorHandler: ErrorRequestHandler = (
       },
     };
     res.status(400).json(response);
+    return;
+  }
+
+  if (isMongooseCastError(err)) {
+    const response: ApiErrorResponse = {
+      success: false,
+      error: {
+        code: 'BAD_REQUEST',
+        message: 'Invalid resource identifier',
+      },
+    };
+    res.status(400).json(response);
+    return;
+  }
+
+  if (isMongoDuplicateKeyError(err)) {
+    const response: ApiErrorResponse = {
+      success: false,
+      error: {
+        code: 'CONFLICT',
+        message: 'A record with this unique identifier already exists',
+      },
+    };
+    res.status(409).json(response);
     return;
   }
 

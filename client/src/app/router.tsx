@@ -1,8 +1,9 @@
 import { Navigate, createBrowserRouter } from 'react-router-dom';
+import { LoginPage } from '../features/auth/LoginPage';
+import { RegisterPage } from '../features/auth/RegisterPage';
 import { BuilderPage } from '../features/builder/layout/BuilderPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { StudioHomePage } from '../features/landing/StudioHomePage';
-import { PhaseShellPage } from '../features/placeholders/PhaseShellPage';
 
 export const router = createBrowserRouter([
   {
@@ -23,19 +24,11 @@ export const router = createBrowserRouter([
   },
   {
     path: '/login',
-    element: (
-      <PhaseShellPage
-        phase="Phase 2"
-        routePath="/login"
-        title="Studio account access"
-        summary="Cookie-backed JWT authentication and MongoDB workspace syncing are scheduled for Phase 2."
-        deliverables={[
-          'HttpOnly JWT session cookies paired with rotating refresh tokens.',
-          'Email registration, sign-in, and secure token-version revocation.',
-          'Strict per-user document ownership enforcement across every resume endpoint.',
-        ]}
-      />
-    ),
+    element: <LoginPage />,
+  },
+  {
+    path: '/register',
+    element: <RegisterPage />,
   },
   {
     path: '*',

@@ -13,10 +13,11 @@ import {
   Users,
   Wrench,
 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { cn } from '../../../lib/cn';
 import { DesignPanel } from '../design/DesignPanel';
+import { useBuilderSync } from '../hooks/useBuilderSync';
 import { LiveA4Preview } from '../preview/LiveA4Preview';
 import { SectionEditorRouter } from '../sections/SectionEditorRouter';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
@@ -38,7 +39,6 @@ const SECTION_ICONS: Record<CvSectionKey, ReactNode> = {
 export function BuilderPage() {
   const { id } = useParams<{ id?: string }>();
   const draft = useCvBuilderStore((state) => state.getActiveDraft());
-  const selectDraft = useCvBuilderStore((state) => state.selectDraft);
   const activeSection = useCvBuilderStore((state) => state.activeSection);
   const setActiveSection = useCvBuilderStore((state) => state.setActiveSection);
   const activeTab = useCvBuilderStore((state) => state.activeTab);
@@ -46,11 +46,7 @@ export function BuilderPage() {
 
   const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
 
-  useEffect(() => {
-    if (id) {
-      selectDraft(id);
-    }
-  }, [id, selectDraft]);
+  useBuilderSync(id);
 
   const hiddenSet = new Set(draft.design.hiddenSections);
 

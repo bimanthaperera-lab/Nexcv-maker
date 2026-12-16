@@ -1,20 +1,90 @@
-import { FilePlus2, Plus, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import type { CvDocument } from '@nexcv/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertCircle, Cloud, FilePlus2, Loader2, LogIn, Plus, RefreshCw, Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { StudioHeader } from '../../components/layout/StudioHeader';
-import { Badge, Button, EmptyState, Input, Modal } from '../../components/ui';
+import { Badge, Button, EmptyState, Input } from '../../components/ui';
+import { useAuth } from '../auth/useAuth';
+import {
+  createCvApi,
+  deleteCvApi,
+  duplicateCvApi,
+  listCvsApi,
+  updateCvApi,
+} from '../builder/api/cvApi';
 import { useCvBuilderStore } from '../builder/store/cvBuilderStore';
-import type { StudioCvDraft } from '../builder/store/types';
+import { cvDocumentToDraft, type StudioCvDraft } from '../builder/store/types';
 import { CvDraftCard } from './CvDraftCard';
+import { DashboardModals } from './DashboardModals';
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const drafts = useCvBuilderStore((state) => state.drafts);
+  const queryClient = useQueryClient();
+  const { user, isAuthenticated } = useAuth();
+  const cvsQueryKey = ['cvs', user?.id ?? 'guest'] as const;
+
+  const localDrafts = useCvBuilderStore((state) => state.drafts);
   const createDraft = useCvBuilderStore((state) => state.createDraft);
   const duplicateDraft = useCvBuilderStore((state) => state.duplicateDraft);
   const renameDraft = useCvBuilderStore((state) => state.renameDraft);
   const deleteDraft = useCvBuilderStore((state) => state.deleteDraft);
+  const hydrateServerDrafts = useCvBuilderStore((state) => state.hydrateServerDrafts);
+  const upsertServerDraft = useCvBuilderStore((state) => state.upsertServerDraft);
+  const removeServerDraft = useCvBuilderStore((state) => state.removeServerDraft);
+
+  const serverCvsQuery = useQuery<CvDocument[]>({
+    queryKey: cvsQueryKey,
+    queryFn: listCvsApi,
+    enabled: isAuthenticated,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (isAuthenticated && serverCvsQuery.data) {
+      hydrateServerDrafts(serverCvsQuery.data);
+    }
+  }, [isAuthenticated, serverCvsQuery.data, hydrateServerDrafts]);
+
+  const createMutation = useMutation({
+    mutationFn: (title: string) => createCvApi({ title, templateSlug: null }),
+    onSuccess: (doc) => {
+      upsertServerDraft(doc, true);
+      void queryClient.invalidateQueries({ queryKey: ['cvs'] });
+    },
+  });
+
+  const duplicateMutation = useMutation({
+    mutationFn: duplicateCvApi,
+    onSuccess: (doc) => {
+      upsertServerDraft(doc, false);
+      void queryClient.invalidateQueries({ queryKey: ['cvs'] });
+    },
+  });
+
+  const renameMutation = useMutation({
+    mutationFn: ({ id, title }: { id: string; title: string }) => updateCvApi(id, { title }),
+    onSuccess: (doc) => {
+      upsertServerDraft(doc, false);
+      void queryClient.invalidateQueries({ queryKey: ['cvs'] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteCvApi,
+    onSuccess: (_res, id) => {
+      removeServerDraft(id);
+      void queryClient.invalidateQueries({ queryKey: ['cvs'] });
+    },
+  });
+
+  const drafts: StudioCvDraft[] = useMemo(() => {
+    if (isAuthenticated) {
+      return (serverCvsQuery.data ?? []).map(cvDocumentToDraft);
+    }
+    return localDrafts.filter((draft) => !draft.isServerBacked);
+  }, [isAuthenticated, serverCvsQuery.data, localDrafts]);
 
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
@@ -34,15 +104,38 @@ export function DashboardPage() {
     );
   }, [drafts, query]);
 
-  const handleCreate = () => {
-    const id = createDraft(newTitle.trim() || 'Untitled Resume');
+  const handleCreate = async () => {
+    const title = newTitle.trim() || 'Untitled Resume';
+    if (isAuthenticated) {
+      try {
+        const created = await createMutation.mutateAsync(title);
+        setNewTitle('');
+        setCreateOpen(false);
+        toast.success('Resume created in MongoDB.');
+        navigate(`/builder/${created.id}`);
+      } catch (error: unknown) {
+        toast.error(error instanceof Error ? error.message : 'Unable to create resume.');
+      }
+      return;
+    }
+
+    const id = createDraft(title);
     setNewTitle('');
     setCreateOpen(false);
-    toast.success('Resume draft created.');
+    toast.success('Local draft created.');
     navigate(`/builder/${id}`);
   };
 
-  const handleDuplicate = (id: string) => {
+  const handleDuplicate = async (id: string) => {
+    if (isAuthenticated) {
+      try {
+        await duplicateMutation.mutateAsync(id);
+        toast.success('Resume duplicated.');
+      } catch (error: unknown) {
+        toast.error(error instanceof Error ? error.message : 'Unable to duplicate resume.');
+      }
+      return;
+    }
     duplicateDraft(id);
     toast.success('Resume duplicated.');
   };
@@ -52,11 +145,21 @@ export function DashboardPage() {
     setRenameValue(draft.title);
   };
 
-  const handleRenameSubmit = () => {
+  const handleRenameSubmit = async () => {
     if (!renameTarget) return;
     const trimmed = renameValue.trim();
     if (!trimmed) {
       toast.error('Enter a resume title.');
+      return;
+    }
+    if (isAuthenticated) {
+      try {
+        await renameMutation.mutateAsync({ id: renameTarget.id, title: trimmed });
+        setRenameTarget(null);
+        toast.success('Resume renamed.');
+      } catch (error: unknown) {
+        toast.error(error instanceof Error ? error.message : 'Unable to rename resume.');
+      }
       return;
     }
     renameDraft(renameTarget.id, trimmed);
@@ -64,8 +167,18 @@ export function DashboardPage() {
     toast.success('Resume renamed.');
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
+    if (isAuthenticated) {
+      try {
+        await deleteMutation.mutateAsync(deleteTarget.id);
+        setDeleteTarget(null);
+        toast.success('Resume deleted.');
+      } catch (error: unknown) {
+        toast.error(error instanceof Error ? error.message : 'Unable to delete resume.');
+      }
+      return;
+    }
     deleteDraft(deleteTarget.id);
     setDeleteTarget(null);
     toast.success('Resume deleted.');
@@ -83,10 +196,17 @@ export function DashboardPage() {
               <Badge variant="neutral" mono>
                 {drafts.length}
               </Badge>
+              {isAuthenticated && (
+                <Badge variant={serverCvsQuery.isError ? 'warning' : 'success'} className="gap-1">
+                  <Cloud className="h-3 w-3" aria-hidden="true" />
+                  <span>{serverCvsQuery.isError ? 'Sync unavailable' : 'MongoDB synced'}</span>
+                </Badge>
+              )}
             </div>
             <p className="text-sm text-ink-secondary">
-              Create, tailor, and organize resumes per role. Drafts sync to MongoDB once Phase 2
-              accounts connect.
+              {isAuthenticated && user
+                ? `Signed in as ${user.name}. Your resumes save automatically to MongoDB.`
+                : 'Working in local draft mode. Sign in to sync resumes across devices in MongoDB.'}
             </p>
           </div>
 
@@ -94,6 +214,22 @@ export function DashboardPage() {
             New resume
           </Button>
         </div>
+
+        {!isAuthenticated && (
+          <div className="mt-5 flex flex-col gap-3 rounded-lg border border-border bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-ink-secondary">
+              Your drafts are currently stored in browser storage only. Sign in or create a free
+              account to persist resumes in MongoDB.
+            </p>
+            <Link
+              to="/login"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-canvas px-3 text-xs font-medium text-ink hover:border-border-strong"
+            >
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sign in to sync</span>
+            </Link>
+          </div>
+        )}
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Input
@@ -110,13 +246,46 @@ export function DashboardPage() {
         </div>
 
         <section className="mt-6">
-          {filteredDrafts.length === 0 ? (
+          {isAuthenticated && serverCvsQuery.isLoading ? (
+            <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface py-16 text-sm text-ink-secondary">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>Loading your resumes from MongoDB...</span>
+            </div>
+          ) : isAuthenticated && serverCvsQuery.isError ? (
+            <EmptyState
+              icon={<AlertCircle className="h-5 w-5 text-danger" />}
+              title="Unable to load resumes"
+              description={
+                serverCvsQuery.error instanceof Error
+                  ? serverCvsQuery.error.message
+                  : 'Check your MongoDB connection and try again.'
+              }
+              action={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+                  onClick={() => void serverCvsQuery.refetch()}
+                >
+                  Retry
+                </Button>
+              }
+            />
+          ) : filteredDrafts.length === 0 ? (
             <EmptyState
               icon={<FilePlus2 className="h-5 w-5" />}
-              title="No matching resumes"
-              description="Try a different search term or start a new structured resume."
+              title={drafts.length === 0 ? 'No resumes yet' : 'No matching resumes'}
+              description={
+                drafts.length === 0
+                  ? 'Create your first structured resume to start building in the live studio.'
+                  : 'Try a different search term or start a new structured resume.'
+              }
               action={
-                <Button size="sm" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={() => setCreateOpen(true)}>
+                <Button
+                  size="sm"
+                  leftIcon={<Plus className="h-3.5 w-3.5" />}
+                  onClick={() => setCreateOpen(true)}
+                >
                   New resume
                 </Button>
               }
@@ -127,7 +296,7 @@ export function DashboardPage() {
                 <CvDraftCard
                   key={draft.id}
                   draft={draft}
-                  onDuplicate={handleDuplicate}
+                  onDuplicate={(id) => void handleDuplicate(id)}
                   onRename={openRenameModal}
                   onDelete={setDeleteTarget}
                 />
@@ -137,77 +306,25 @@ export function DashboardPage() {
         </section>
       </main>
 
-      <Modal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="New resume"
-        description="Give this draft a clear role label so you can track tailored versions."
-        footer={
-          <>
-            <Button variant="ghost" size="sm" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" size="sm" onClick={handleCreate}>
-              Create and open
-            </Button>
-          </>
-        }
-      >
-        <Input
-          label="Resume title"
-          placeholder="e.g. Full-Stack Engineer — 2026"
-          value={newTitle}
-          onChange={(e) => setNewTitle(e.target.value)}
-          maxLength={160}
-          autoFocus
-        />
-      </Modal>
-
-      <Modal
-        open={Boolean(renameTarget)}
-        onClose={() => setRenameTarget(null)}
-        title="Rename resume"
-        footer={
-          <>
-            <Button variant="ghost" size="sm" onClick={() => setRenameTarget(null)}>
-              Cancel
-            </Button>
-            <Button variant="primary" size="sm" onClick={handleRenameSubmit}>
-              Save name
-            </Button>
-          </>
-        }
-      >
-        <Input
-          label="Resume title"
-          value={renameValue}
-          onChange={(e) => setRenameValue(e.target.value)}
-          maxLength={160}
-          autoFocus
-        />
-      </Modal>
-
-      <Modal
-        open={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        title="Delete resume"
-        description={`Delete "${deleteTarget?.title ?? ''}" from local drafts? This cannot be undone.`}
-        footer={
-          <>
-            <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(null)}>
-              Cancel
-            </Button>
-            <Button variant="danger" size="sm" onClick={handleDeleteConfirm}>
-              Delete
-            </Button>
-          </>
-        }
-      >
-        <p className="text-xs text-ink-secondary">
-          If this is your last remaining draft, the workspace will initialize a fresh blank resume
-          automatically.
-        </p>
-      </Modal>
+      <DashboardModals
+        isAuthenticated={isAuthenticated}
+        createOpen={createOpen}
+        newTitle={newTitle}
+        createLoading={createMutation.isPending}
+        onNewTitleChange={setNewTitle}
+        onCreateClose={() => setCreateOpen(false)}
+        onCreateSubmit={() => void handleCreate()}
+        renameTarget={renameTarget}
+        renameValue={renameValue}
+        renameLoading={renameMutation.isPending}
+        onRenameValueChange={setRenameValue}
+        onRenameClose={() => setRenameTarget(null)}
+        onRenameSubmit={() => void handleRenameSubmit()}
+        deleteTarget={deleteTarget}
+        deleteLoading={deleteMutation.isPending}
+        onDeleteClose={() => setDeleteTarget(null)}
+        onDeleteConfirm={() => void handleDeleteConfirm()}
+      />
     </div>
   );
 }

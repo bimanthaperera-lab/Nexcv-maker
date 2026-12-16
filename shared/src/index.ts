@@ -27,16 +27,21 @@ export {
 } from './schemas/auth.js';
 
 export {
+  CreateTemplateInputSchema,
   TemplateBundleSchema,
   TemplateCategorySchema,
   TemplateDefaultDesignSchema,
   TemplateMetadataSchema,
+  TemplateSlugParamSchema,
   TemplateTierSchema,
+  UpdateTemplateInputSchema,
+  type CreateTemplateInput,
   type TemplateBundle,
   type TemplateCategory,
   type TemplateDefaultDesign,
   type TemplateMetadata,
   type TemplateTier,
+  type UpdateTemplateInput,
 } from './schemas/template.js';
 
 export {
