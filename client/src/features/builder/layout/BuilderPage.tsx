@@ -46,13 +46,17 @@ export function BuilderPage() {
 
   const [mobilePane, setMobilePane] = useState<'editor' | 'preview'>('editor');
 
-  useBuilderSync(id);
+  const { retrySave } = useBuilderSync(id);
 
   const hiddenSet = new Set(draft.design.hiddenSections);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-canvas text-ink">
-      <BuilderToolbar mobilePane={mobilePane} onMobilePaneChange={setMobilePane} />
+      <BuilderToolbar
+        mobilePane={mobilePane}
+        onMobilePaneChange={setMobilePane}
+        onRetrySync={retrySave}
+      />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Left Editor Workspace (Section Rail + Form / Design) */}

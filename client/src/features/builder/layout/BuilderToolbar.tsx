@@ -7,9 +7,14 @@ import { useCvBuilderStore } from '../store/cvBuilderStore';
 export interface BuilderToolbarProps {
   mobilePane: 'editor' | 'preview';
   onMobilePaneChange: (pane: 'editor' | 'preview') => void;
+  onRetrySync?: () => void;
 }
 
-export function BuilderToolbar({ mobilePane, onMobilePaneChange }: BuilderToolbarProps) {
+export function BuilderToolbar({
+  mobilePane,
+  onMobilePaneChange,
+  onRetrySync,
+}: BuilderToolbarProps) {
   const draft = useCvBuilderStore((state) => state.getActiveDraft());
   const updateTitle = useCvBuilderStore((state) => state.updateTitle);
   const lastSavedAt = useCvBuilderStore((state) => state.lastSavedAt);
@@ -67,10 +72,22 @@ export function BuilderToolbar({ mobilePane, onMobilePaneChange }: BuilderToolba
             className="min-w-0 max-w-xs truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-ink hover:border-border focus:border-accent focus:bg-surface focus:outline-none"
           />
 
-          <Badge variant={syncBadge.variant} className="hidden sm:inline-flex gap-1">
-            {syncBadge.icon}
-            <span>{syncBadge.label}</span>
-          </Badge>
+          {syncStatus === 'error' && onRetrySync ? (
+            <button
+              type="button"
+              onClick={onRetrySync}
+              aria-label="Retry syncing resume changes"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-warning/30 bg-warning-soft px-2.5 py-0.5 text-xs font-medium leading-4 text-warning transition-colors hover:border-warning/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>Retry sync</span>
+            </button>
+          ) : (
+            <Badge variant={syncBadge.variant} className="hidden sm:inline-flex gap-1">
+              {syncBadge.icon}
+              <span>{syncBadge.label}</span>
+            </Badge>
+          )}
         </div>
 
         <div className="flex items-center gap-2">

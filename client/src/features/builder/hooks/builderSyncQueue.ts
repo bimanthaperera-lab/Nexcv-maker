@@ -1,0 +1,316 @@
+import type { CvContent, CvDesign, CvDocument, UpdateCvInput } from '@nexcv/shared';
+import type { SyncStatus } from '../store/types';
+
+export const AUTOSAVE_DEBOUNCE_MS = 800;
+
+export interface BuilderSavePayload {
+  title: string;
+  templateSlug: string | null;
+  design: CvDesign;
+  content: CvContent;
+}
+
+export interface QueuedSave {
+  id: string;
+  userId: string;
+  revision: number;
+  payload: BuilderSavePayload;
+}
+
+export interface BuilderSyncCoordinatorDeps {
+  debounceMs?: number;
+  updateCv: (id: string, payload: UpdateCvInput) => Promise<CvDocument>;
+  getActiveUserId: () => string | null;
+  isBuilderMounted: () => boolean;
+  getStoreSnapshot: () => { activeDraftId: string };
+  setSyncStatus: (status: SyncStatus) => void;
+  onSaveSuccess: (updated: CvDocument, userId: string) => void;
+  onBackgroundError: (failed: QueuedSave, error: unknown) => void;
+}
+
+export interface BuilderSyncCoordinator {
+  scheduleSave: (snapshot: QueuedSave) => void;
+  flushPendingSave: (expectedUserId?: string) => void;
+  flushPendingForOtherDraft: (targetDraftId: string) => void;
+  clearPendingTimer: () => void;
+  waitForDraft: (draftId: string) => Promise<void>;
+  hasPendingOrFailedWork: (draftId: string) => boolean;
+  hasFailedSave: (draftId: string) => boolean;
+  getFailedSave: (draftId: string, expectedUserId?: string) => QueuedSave | null;
+  retryFailedSaves: (preferredDraftId?: string) => void;
+  syncActiveUser: (userId: string | null) => void;
+  resetForAuthChange: () => void;
+}
+
+export type DraftReopenResolution =
+  | { kind: 'cancelled' }
+  | { kind: 'restore-failed'; failed: QueuedSave }
+  | { kind: 'fetched'; doc: CvDocument };
+
+export async function resolveDraftOnReopen(params: {
+  coordinator: BuilderSyncCoordinator;
+  draftId: string;
+  expectedUserId: string;
+  getCv: (id: string) => Promise<CvDocument>;
+  isStillValid: () => boolean;
+}): Promise<DraftReopenResolution> {
+  const { coordinator, draftId, expectedUserId, getCv, isStillValid } = params;
+  const immediateFailed = coordinator.getFailedSave(draftId, expectedUserId);
+  if (immediateFailed) return { kind: 'restore-failed', failed: immediateFailed };
+
+  await coordinator.waitForDraft(draftId);
+  if (!isStillValid()) return { kind: 'cancelled' };
+
+  const failedAfterWait = coordinator.getFailedSave(draftId, expectedUserId);
+  if (failedAfterWait) return { kind: 'restore-failed', failed: failedAfterWait };
+
+  const doc = await getCv(draftId);
+  return isStillValid() ? { kind: 'fetched', doc } : { kind: 'cancelled' };
+}
+
+export function upsertCvInCacheList(
+  existing: CvDocument[] | undefined,
+  updated: CvDocument,
+): CvDocument[] | undefined {
+  if (!Array.isArray(existing)) return existing;
+  return existing.some((doc) => doc.id === updated.id)
+    ? existing.map((doc) => (doc.id === updated.id ? updated : doc))
+    : [updated, ...existing];
+}
+
+export function createBuilderSyncCoordinator(
+  deps: BuilderSyncCoordinatorDeps,
+): BuilderSyncCoordinator {
+  const debounceMs = deps.debounceMs ?? AUTOSAVE_DEBOUNCE_MS;
+  const queuedSaves = new Map<string, QueuedSave>();
+  const failedSaves = new Map<string, QueuedSave>();
+  const latestRevisionByDraft = new Map<string, number>();
+
+  let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+  let dirtySnapshot: QueuedSave | null = null;
+  let inFlightDraftId: string | null = null;
+  let drainPromise: Promise<void> | null = null;
+  let lastKnownUserId: string | null = deps.getActiveUserId();
+  let generation = 0;
+
+  function recordDraftRevision(draftId: string, revision: number): void {
+    const existing = latestRevisionByDraft.get(draftId);
+    if (existing === undefined || revision > existing) {
+      latestRevisionByDraft.set(draftId, revision);
+    }
+  }
+
+  function clearPendingTimer(): void {
+    if (pendingTimer) {
+      globalThis.clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+    dirtySnapshot = null;
+  }
+
+  function drainSaveQueue(): Promise<void> {
+    if (drainPromise) return drainPromise;
+
+    const myGeneration = generation;
+    const run = (async () => {
+      try {
+        while (queuedSaves.size > 0 && generation === myGeneration) {
+          const firstEntry = queuedSaves.entries().next().value as [string, QueuedSave] | undefined;
+          if (!firstEntry) break;
+          const [draftId, next] = firstEntry;
+          queuedSaves.delete(draftId);
+          if (deps.getActiveUserId() !== next.userId) continue;
+
+          inFlightDraftId = next.id;
+          try {
+            const updated = await deps.updateCv(next.id, next.payload);
+            if (generation !== myGeneration || deps.getActiveUserId() !== next.userId) continue;
+            deps.onSaveSuccess(updated, next.userId);
+            const store = deps.getStoreSnapshot();
+            const latestRevision = latestRevisionByDraft.get(next.id);
+            if (
+              deps.isBuilderMounted() &&
+              store.activeDraftId === next.id &&
+              (latestRevision === undefined || latestRevision === next.revision) &&
+              !queuedSaves.has(next.id) &&
+              dirtySnapshot?.id !== next.id &&
+              !failedSaves.has(next.id)
+            ) {
+              deps.setSyncStatus('saved');
+            }
+          } catch (error: unknown) {
+            if (generation !== myGeneration || deps.getActiveUserId() !== next.userId) continue;
+            if (!queuedSaves.has(next.id) && dirtySnapshot?.id !== next.id) {
+              failedSaves.set(next.id, next);
+              if (deps.isBuilderMounted() && deps.getStoreSnapshot().activeDraftId === next.id) {
+                deps.setSyncStatus('error');
+              } else {
+                deps.onBackgroundError(next, error);
+              }
+            }
+          } finally {
+            if (generation === myGeneration) inFlightDraftId = null;
+          }
+        }
+      } finally {
+        if (generation === myGeneration) {
+          inFlightDraftId = null;
+          drainPromise = null;
+        }
+      }
+    })();
+
+    drainPromise = run;
+    return run;
+  }
+
+  function enqueueAndDrain(snapshot: QueuedSave): void {
+    const activeUserId = deps.getActiveUserId();
+    if (!activeUserId || activeUserId !== snapshot.userId) return;
+    if (lastKnownUserId === null) lastKnownUserId = activeUserId;
+    recordDraftRevision(snapshot.id, snapshot.revision);
+    failedSaves.delete(snapshot.id);
+    queuedSaves.set(snapshot.id, snapshot);
+    void drainSaveQueue();
+  }
+
+  function scheduleSave(snapshot: QueuedSave): void {
+    if (lastKnownUserId === null) lastKnownUserId = snapshot.userId;
+    const previousDirty = dirtySnapshot;
+    if (previousDirty && previousDirty.id !== snapshot.id) {
+      clearPendingTimer();
+      enqueueAndDrain(previousDirty);
+    } else if (pendingTimer) {
+      globalThis.clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+
+    latestRevisionByDraft.set(snapshot.id, snapshot.revision);
+    failedSaves.delete(snapshot.id);
+    dirtySnapshot = snapshot;
+    if (deps.isBuilderMounted()) deps.setSyncStatus('saving');
+
+    pendingTimer = globalThis.setTimeout(() => {
+      pendingTimer = null;
+      const latest = dirtySnapshot;
+      if (!latest) return;
+      dirtySnapshot = null;
+      enqueueAndDrain(latest);
+    }, debounceMs);
+  }
+
+  function flushPendingSave(expectedUserId?: string): void {
+    const snapshot = dirtySnapshot;
+    clearPendingTimer();
+    if (!snapshot) return;
+    if (expectedUserId !== undefined && snapshot.userId !== expectedUserId) return;
+    enqueueAndDrain(snapshot);
+  }
+
+  function flushPendingForOtherDraft(targetDraftId: string): void {
+    if (dirtySnapshot && dirtySnapshot.id !== targetDraftId) flushPendingSave();
+  }
+
+  async function waitForDraft(draftId: string): Promise<void> {
+    while (inFlightDraftId === draftId || queuedSaves.has(draftId)) {
+      await (drainPromise ?? drainSaveQueue());
+    }
+  }
+
+  function getFailedSave(draftId: string, expectedUserId?: string): QueuedSave | null {
+    const activeUserId = deps.getActiveUserId();
+    if (!activeUserId) return null;
+    const entry = failedSaves.get(draftId);
+    if (!entry || entry.userId !== activeUserId) return null;
+    if (expectedUserId !== undefined && entry.userId !== expectedUserId) return null;
+    return entry;
+  }
+
+  function hasFailedSave(draftId: string): boolean {
+    return getFailedSave(draftId) !== null;
+  }
+
+  function hasPendingOrFailedWork(draftId: string): boolean {
+    return (
+      dirtySnapshot?.id === draftId ||
+      queuedSaves.has(draftId) ||
+      inFlightDraftId === draftId ||
+      hasFailedSave(draftId)
+    );
+  }
+
+  function retryFailedSaves(preferredDraftId?: string): void {
+    const activeUserId = deps.getActiveUserId();
+    if (!activeUserId) {
+      failedSaves.clear();
+      return;
+    }
+
+    const toRetry: QueuedSave[] = [];
+    for (const [id, entry] of failedSaves.entries()) {
+      if (entry.userId !== activeUserId) {
+        failedSaves.delete(id);
+      } else {
+        toRetry.push(entry);
+      }
+    }
+    if (toRetry.length === 0) return;
+
+    if (preferredDraftId) {
+      toRetry.sort((a, b) =>
+        a.id === preferredDraftId ? -1 : b.id === preferredDraftId ? 1 : 0,
+      );
+    }
+
+    const activeDraftId = deps.getStoreSnapshot().activeDraftId;
+    let retryingActive = false;
+    for (const entry of toRetry) {
+      failedSaves.delete(entry.id);
+      if (!queuedSaves.has(entry.id)) queuedSaves.set(entry.id, entry);
+      if (entry.id === activeDraftId) retryingActive = true;
+    }
+
+    if (retryingActive && deps.isBuilderMounted()) deps.setSyncStatus('saving');
+    void drainSaveQueue();
+  }
+
+  function resetForAuthChange(): void {
+    generation += 1;
+    clearPendingTimer();
+    queuedSaves.clear();
+    failedSaves.clear();
+    latestRevisionByDraft.clear();
+    inFlightDraftId = null;
+    drainPromise = null;
+  }
+
+  function syncActiveUser(userId: string | null): void {
+    if (userId === null) {
+      const hasState =
+        lastKnownUserId !== null ||
+        queuedSaves.size > 0 ||
+        failedSaves.size > 0 ||
+        dirtySnapshot !== null ||
+        inFlightDraftId !== null;
+      if (hasState) resetForAuthChange();
+      lastKnownUserId = null;
+      return;
+    }
+    if (lastKnownUserId !== null && lastKnownUserId !== userId) resetForAuthChange();
+    lastKnownUserId = userId;
+  }
+
+  return {
+    scheduleSave,
+    flushPendingSave,
+    flushPendingForOtherDraft,
+    clearPendingTimer,
+    waitForDraft,
+    hasPendingOrFailedWork,
+    hasFailedSave,
+    getFailedSave,
+    retryFailedSaves,
+    syncActiveUser,
+    resetForAuthChange,
+  };
+}
