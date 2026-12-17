@@ -1,0 +1,685 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1960" height="1270" viewBox="0 0 1960 1270">
+  <defs>
+    <filter id="cardShadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <style>
+      text { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1960" height="1270" fill="#F8FAFC"/>
+
+  <!-- Subtle Dot Grid -->
+  <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="1" fill="#CBD5E1" opacity="0.55"/>
+  </pattern>
+  <rect width="1960" height="1270" fill="url(#dots)"/>
+
+  <!-- Header & Legend Bar -->
+  <rect x="60" y="24" width="1840" height="74" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <text x="84" y="54" font-size="22" font-weight="800" fill="#0F172A">NexCV — Entity-Relationship Diagram (ERD)</text>
+  <text x="84" y="79" font-size="13" fill="#475569">MongoDB Collections, Embedded Sub-Schemas &amp; Relationships  •  Updated with Admin Dashboard, Admin User Management &amp; User Profile (/profile)</text>
+
+  <!-- Legend Pills (Right side of header) -->
+  <g transform="translate(1155, 42)">
+    <rect x="0" y="0" width="32" height="20" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+    <text x="16" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">PK</text>
+    <text x="38" y="14" font-size="11.5" fill="#334155">Primary Key</text>
+
+    <rect x="120" y="0" width="32" height="20" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+    <text x="136" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1E40AF">FK</text>
+    <text x="158" y="14" font-size="11.5" fill="#334155">Foreign Ref</text>
+
+    <rect x="238" y="0" width="32" height="20" rx="4" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+    <text x="254" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">UK</text>
+    <text x="276" y="14" font-size="11.5" fill="#334155">Unique</text>
+
+    <rect x="330" y="0" width="56" height="20" rx="4" fill="#FEE2E2" stroke="#DC2626" stroke-width="1"/>
+    <text x="358" y="14" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991B1B">NEW S3</text>
+    <text x="394" y="14" font-size="11.5" fill="#334155">Sprint 3/4 Addition</text>
+
+    <rect x="520" y="1" width="22" height="18" rx="3" fill="#F8FAFC" stroke="#0F766E" stroke-width="1.8" stroke-dasharray="4,2"/>
+    <text x="548" y="14" font-size="11.5" fill="#334155">Embedded Sub-Doc</text>
+  </g>
+  <text x="1155" y="84" font-size="11" fill="#64748B">Crow's Foot:  || = Exactly 1   •   o| = 0 or 1   •   o&lt; = 0 or Many   •   ◆— = Embedded Composition (1:1)</text>
+
+  <!-- Relationship Connectors (drawn behind/cleanly between cards) -->
+  
+    <g>
+      <line x1="540" y1="280" x2="740" y2="280" stroke="#1E3A8A" stroke-width="2.2"/>
+      
+    <line x1="550" y1="271" x2="550" y2="289" stroke="#1E3A8A" stroke-width="2"/>
+    <line x1="558" y1="271" x2="558" y2="289" stroke="#1E3A8A" stroke-width="2"/>
+  
+      
+    <circle cx="716" cy="280" r="5.5" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2"/>
+    <line x1="724" y1="280" x2="740" y2="271" stroke="#1E3A8A" stroke-width="2"/>
+    <line x1="724" y1="280" x2="740" y2="280" stroke="#1E3A8A" stroke-width="2"/>
+    <line x1="724" y1="280" x2="740" y2="289" stroke="#1E3A8A" stroke-width="2"/>
+  
+      <rect x="576" y="244" width="128" height="24" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+      <text x="640" y="260" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A8A">1 : 0..N  owns</text>
+      <text x="640" y="299" text-anchor="middle" font-size="11" fill="#475569">FK: cvs.userId</text>
+      <text x="640" y="314" text-anchor="middle" font-size="10.5" fill="#64748B">(cascade delete)</text>
+    </g>
+  
+  
+    <g>
+      <line x1="1220" y1="280" x2="1420" y2="280" stroke="#6D28D9" stroke-width="2.2" stroke-dasharray="6,4"/>
+      
+    <circle cx="1244" cy="280" r="5.5" fill="#FFFFFF" stroke="#6D28D9" stroke-width="2"/>
+    <line x1="1236" y1="280" x2="1220" y2="271" stroke="#6D28D9" stroke-width="2"/>
+    <line x1="1236" y1="280" x2="1220" y2="280" stroke="#6D28D9" stroke-width="2"/>
+    <line x1="1236" y1="280" x2="1220" y2="289" stroke="#6D28D9" stroke-width="2"/>
+  
+      
+    <line x1="1410" y1="271" x2="1410" y2="289" stroke="#6D28D9" stroke-width="2"/>
+    <circle cx="1399" cy="280" r="5.5" fill="#FFFFFF" stroke="#6D28D9" stroke-width="2"/>
+  
+      <rect x="1250" y="244" width="140" height="24" rx="6" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+      <text x="1320" y="260" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">0..1 : 0..N  styles</text>
+      <text x="1320" y="299" text-anchor="middle" font-size="11" fill="#475569">Ref: templateSlug</text>
+      <text x="1320" y="314" text-anchor="middle" font-size="10.5" fill="#64748B">(nullable logical FK)</text>
+    </g>
+  
+  
+    <g>
+      <line x1="300" y1="541" x2="300" y2="710" stroke="#B45309" stroke-width="2.2"/>
+      
+    <line x1="291" y1="551" x2="309" y2="551" stroke="#B45309" stroke-width="2"/>
+    <line x1="291" y1="559" x2="309" y2="559" stroke="#B45309" stroke-width="2"/>
+  
+      
+    <circle cx="300" cy="686" r="5.5" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+    <line x1="300" y1="694" x2="291" y2="710" stroke="#B45309" stroke-width="2"/>
+    <line x1="300" y1="694" x2="300" y2="710" stroke="#B45309" stroke-width="2"/>
+    <line x1="300" y1="694" x2="309" y2="710" stroke="#B45309" stroke-width="2"/>
+  
+      <rect x="318" y="602" width="194" height="44" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+      <text x="415" y="619" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">1 : 0..N  tracks monthly</text>
+      <text x="415" y="636" text-anchor="middle" font-size="10.5" fill="#78350F">UK(userId, monthKey) • cascade</text>
+    </g>
+  
+  
+    <g>
+      <!-- CV -> CV_DESIGN -->
+      <polyline points="870,532 870,611 782,611 782,710" fill="none" stroke="#0F766E" stroke-width="2"/>
+      <polygon points="870,512 863,522 870,532 877,522" fill="#0F766E" stroke="#0F766E" stroke-width="1.5"/>
+      <line x1="773" y1="699" x2="791" y2="699" stroke="#0F766E" stroke-width="2"/>
+      <rect x="652" y="599" width="118" height="22" rx="5" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+      <text x="711" y="614" text-anchor="middle" font-size="11" font-weight="700" fill="#0F766E">1 : 1 embeds</text>
+
+      <!-- CV -> CV_CONTENT -->
+      <polyline points="1090,532 1090,611 1197,611 1197,710" fill="none" stroke="#0F766E" stroke-width="2"/>
+      <polygon points="1090,512 1083,522 1090,532 1097,522" fill="#0F766E" stroke="#0F766E" stroke-width="1.5"/>
+      <line x1="1188" y1="699" x2="1206" y2="699" stroke="#0F766E" stroke-width="2"/>
+      <rect x="1210" y="599" width="118" height="22" rx="5" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+      <text x="1269" y="614" text-anchor="middle" font-size="11" font-weight="700" fill="#0F766E">1 : 1 embeds</text>
+    </g>
+  
+  
+    <g>
+      <line x1="1660" y1="648" x2="1660" y2="745" stroke="#6D28D9" stroke-width="2"/>
+      <polygon points="1660,628 1653,638 1660,648 1667,638" fill="#6D28D9" stroke="#6D28D9" stroke-width="1.5"/>
+      <line x1="1651" y1="734" x2="1669" y2="734" stroke="#6D28D9" stroke-width="2"/>
+      <rect x="1676" y="676" width="178" height="22" rx="5" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+      <text x="1765" y="691" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">1 : 1 embeds defaultDesign</text>
+    </g>
+  
+
+  <!-- Entity Cards -->
+  
+    <g filter="url(#cardShadow)">
+      <rect x="60" y="122" width="480" height="419" rx="10" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2" />
+      <path d="M 70 122 H 530 Q 540 122 540 132 V 174 H 60 V 132 Q 60 122 70 122 Z" fill="#1E3A8A"/>
+      <text x="76" y="146" font-size="15.5" font-weight="700" fill="#FFFFFF">USERS</text>
+      <text x="76" y="164" font-size="11.5" fill="#E2E8F0">MongoDB Collection: users (Accounts, Auth &amp; Admin Control)</text>
+      
+        
+        
+        <text x="74" y="199" font-size="13" font-weight="700" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">_id</text>
+        <text x="208" y="199" font-size="12" fill="#475569">ObjectId</text>
+        
+      <rect x="500" y="185.5" width="28" height="18" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+      <text x="514" y="198" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">PK</text>
+    
+      
+        <rect x="61" y="209" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="72" y1="209" x2="528" y2="209" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="228" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">name</text>
+        <text x="208" y="228" font-size="12" fill="#475569">String (2–100, trim)</text>
+        
+      
+        
+        <line x1="72" y1="238" x2="528" y2="238" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="257" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">email</text>
+        <text x="208" y="257" font-size="12" fill="#475569">String (lowercase, trim)</text>
+        
+      <rect x="500" y="243.5" width="28" height="18" rx="4" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+      <text x="514" y="256" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">UK</text>
+    
+      
+        <rect x="61" y="267" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="72" y1="267" x2="528" y2="267" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="286" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">passwordHash</text>
+        <text x="208" y="286" font-size="12" fill="#475569">String (bcrypt, select: false)</text>
+        
+      
+        
+        <line x1="72" y1="296" x2="528" y2="296" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="315" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">plan</text>
+        <text x="208" y="315" font-size="12" fill="#475569">Enum ('free' | 'pro')</text>
+        
+      
+        <rect x="61" y="325" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="72" y1="325" x2="528" y2="325" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="344" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">role</text>
+        <text x="208" y="344" font-size="12" fill="#475569">Enum ('user' | 'admin')</text>
+        
+      
+        <rect x="61" y="354" width="478" height="29" fill="#FFF7ED"/>
+        <line x1="72" y1="354" x2="528" y2="354" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="373" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">isSuspended</text>
+        <text x="208" y="373" font-size="12" fill="#475569">Boolean (default: false)</text>
+        
+      <rect x="475.2" y="359.5" width="52.8" height="18" rx="4" fill="#FEE2E2" stroke="#DC2626" stroke-width="1"/>
+      <text x="501.59999999999997" y="372" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991B1B">NEW S3</text>
+    
+      
+        <rect x="61" y="383" width="478" height="29" fill="#FFF7ED"/>
+        <line x1="72" y1="383" x2="528" y2="383" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="402" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">tokenVersion</text>
+        <text x="208" y="402" font-size="12" fill="#475569">Number (revoke / logout-all)</text>
+        
+      <rect x="482" y="388.5" width="46" height="18" rx="4" fill="#FFEDD5" stroke="#EA580C" stroke-width="1"/>
+      <text x="505" y="401" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9A3412">S3/S4</text>
+    
+      
+        <rect x="61" y="412" width="478" height="29" fill="#FFF7ED"/>
+        <line x1="72" y1="412" x2="528" y2="412" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="431" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">avatarUrl</text>
+        <text x="208" y="431" font-size="12" fill="#475569">String | null (max 500)</text>
+        
+      <rect x="500" y="417.5" width="28" height="18" rx="4" fill="#FCE7F3" stroke="#DB2777" stroke-width="1"/>
+      <text x="514" y="430" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9D174D">S4</text>
+    
+      
+        <rect x="61" y="441" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="72" y1="441" x2="528" y2="441" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="460" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">createdAt</text>
+        <text x="208" y="460" font-size="12" fill="#475569">Date (auto timestamp)</text>
+        
+      
+        
+        <line x1="72" y1="470" x2="528" y2="470" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="489" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">updatedAt</text>
+        <text x="208" y="489" font-size="12" fill="#475569">Date (auto timestamp)</text>
+        
+      
+      
+      <line x1="60" y1="507" x2="540" y2="507" stroke="#CBD5E1" stroke-width="1"/>
+      <path d="M 60 507 H 540 V 531 Q 540 541 530 541 H 70 Q 60 541 60 531 Z" fill="#F1F5F9"/>
+      <text x="74" y="528" font-size="11" font-weight="500" fill="#475569">Index: { email: 1 } UNIQUE  •  Used by /profile, /admin, /admin/users</text>
+    
+    </g>
+  
+  
+    <g filter="url(#cardShadow)">
+      <rect x="740" y="122" width="480" height="390" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="2" />
+      <path d="M 750 122 H 1210 Q 1220 122 1220 132 V 174 H 740 V 132 Q 740 122 750 122 Z" fill="#0F766E"/>
+      <text x="756" y="146" font-size="15.5" font-weight="700" fill="#FFFFFF">CVS</text>
+      <text x="756" y="164" font-size="11.5" fill="#E2E8F0">MongoDB Collection: cvs (User Resumes &amp; Live Drafts)</text>
+      
+        
+        
+        <text x="754" y="199" font-size="13" font-weight="700" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">_id</text>
+        <text x="888" y="199" font-size="12" fill="#475569">ObjectId</text>
+        
+      <rect x="1180" y="185.5" width="28" height="18" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+      <text x="1194" y="198" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">PK</text>
+    
+      
+        <rect x="741" y="209" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="752" y1="209" x2="1208" y2="209" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="754" y="228" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">userId</text>
+        <text x="888" y="228" font-size="12" fill="#475569">ObjectId → users._id</text>
+        
+      <rect x="1180" y="214.5" width="28" height="18" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+      <text x="1194" y="227" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1E40AF">FK</text>
+    
+      
+        
+        <line x1="752" y1="238" x2="1208" y2="238" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="754" y="257" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">title</text>
+        <text x="888" y="257" font-size="12" fill="#475569">String (max 160, trim)</text>
+        
+      
+        <rect x="741" y="267" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="752" y1="267" x2="1208" y2="267" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="754" y="286" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">templateSlug</text>
+        <text x="888" y="286" font-size="12" fill="#475569">String | null → templates.slug</text>
+        
+      <rect x="1180" y="272.5" width="28" height="18" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+      <text x="1194" y="285" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1E40AF">FK</text>
+    
+      
+        
+        <line x1="752" y1="296" x2="1208" y2="296" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="754" y="315" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">design</text>
+        <text x="888" y="315" font-size="12" fill="#475569">Embedded → CvDesign</text>
+        
+      
+        <rect x="741" y="325" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="752" y1="325" x2="1208" y2="325" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="754" y="344" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">content</text>
+        <text x="888" y="344" font-size="12" fill="#475569">Embedded → CvContent (9 sec)</text>
+        
+      
+        
+        <line x1="752" y1="354" x2="1208" y2="354" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="754" y="373" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">isPublic</text>
+        <text x="888" y="373" font-size="12" fill="#475569">Boolean (default: false)</text>
+        
+      
+        <rect x="741" y="383" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="752" y1="383" x2="1208" y2="383" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="754" y="402" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">shareSlug</text>
+        <text x="888" y="402" font-size="12" fill="#475569">String | null (partial unique)</text>
+        
+      <rect x="1175.6" y="388.5" width="32.4" height="18" rx="4" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+      <text x="1191.8" y="401" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">UK*</text>
+    
+      
+        
+        <line x1="752" y1="412" x2="1208" y2="412" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="754" y="431" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">createdAt</text>
+        <text x="888" y="431" font-size="12" fill="#475569">Date (auto timestamp)</text>
+        
+      
+        <rect x="741" y="441" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="752" y1="441" x2="1208" y2="441" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="754" y="460" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">updatedAt</text>
+        <text x="888" y="460" font-size="12" fill="#475569">Date (auto timestamp)</text>
+        
+      
+      
+      <line x1="740" y1="478" x2="1220" y2="478" stroke="#CBD5E1" stroke-width="1"/>
+      <path d="M 740 478 H 1220 V 502 Q 1220 512 1210 512 H 750 Q 740 512 740 502 Z" fill="#F1F5F9"/>
+      <text x="754" y="499" font-size="11" font-weight="500" fill="#475569">Indexes: { userId: 1, updatedAt: -1 }  •  { shareSlug: 1 } PARTIAL UK</text>
+    
+    </g>
+  
+  
+    <g filter="url(#cardShadow)">
+      <rect x="1420" y="122" width="480" height="506" rx="10" fill="#FFFFFF" stroke="#6D28D9" stroke-width="2" />
+      <path d="M 1430 122 H 1890 Q 1900 122 1900 132 V 174 H 1420 V 132 Q 1420 122 1430 122 Z" fill="#6D28D9"/>
+      <text x="1436" y="146" font-size="15.5" font-weight="700" fill="#FFFFFF">TEMPLATES</text>
+      <text x="1436" y="164" font-size="11.5" fill="#E2E8F0">MongoDB Collection: templates (Dynamic Versioned Layouts)</text>
+      
+        
+        
+        <text x="1434" y="199" font-size="13" font-weight="700" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">_id</text>
+        <text x="1568" y="199" font-size="12" fill="#475569">ObjectId</text>
+        
+      <rect x="1860" y="185.5" width="28" height="18" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+      <text x="1874" y="198" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">PK</text>
+    
+      
+        <rect x="1421" y="209" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="1432" y1="209" x2="1888" y2="209" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="228" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">slug</text>
+        <text x="1568" y="228" font-size="12" fill="#475569">String (lowercase, trim)</text>
+        
+      <rect x="1860" y="214.5" width="28" height="18" rx="4" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+      <text x="1874" y="227" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">UK</text>
+    
+      
+        
+        <line x1="1432" y1="238" x2="1888" y2="238" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="257" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">name</text>
+        <text x="1568" y="257" font-size="12" fill="#475569">String (max 120)</text>
+        
+      
+        <rect x="1421" y="267" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="1432" y1="267" x2="1888" y2="267" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="286" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">description</text>
+        <text x="1568" y="286" font-size="12" fill="#475569">String (max 500)</text>
+        
+      
+        
+        <line x1="1432" y1="296" x2="1888" y2="296" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="315" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">category</text>
+        <text x="1568" y="315" font-size="12" fill="#475569">Enum (ats|modern|tech|executive)</text>
+        
+      
+        <rect x="1421" y="325" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="1432" y1="325" x2="1888" y2="325" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="344" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">tier</text>
+        <text x="1568" y="344" font-size="12" fill="#475569">Enum ('free' | 'pro')</text>
+        
+      
+        
+        <line x1="1432" y1="354" x2="1888" y2="354" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="373" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">version</text>
+        <text x="1568" y="373" font-size="12" fill="#475569">String (semver e.g. '1.0.0')</text>
+        
+      
+        <rect x="1421" y="383" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="1432" y1="383" x2="1888" y2="383" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="402" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">previewImageUrl</text>
+        <text x="1568" y="402" font-size="12" fill="#475569">String | null (max 500)</text>
+        
+      
+        
+        <line x1="1432" y1="412" x2="1888" y2="412" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="431" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">tags</text>
+        <text x="1568" y="431" font-size="12" fill="#475569">String[]</text>
+        
+      
+        <rect x="1421" y="441" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="1432" y1="441" x2="1888" y2="441" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="460" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">defaultDesign</text>
+        <text x="1568" y="460" font-size="12" fill="#475569">Embedded → TemplateDefaultDesign</text>
+        
+      
+        
+        <line x1="1432" y1="470" x2="1888" y2="470" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="489" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">html</text>
+        <text x="1568" y="489" font-size="12" fill="#475569">String (sanitized, max 200KB)</text>
+        
+      
+        <rect x="1421" y="499" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="1432" y1="499" x2="1888" y2="499" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="518" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">css</text>
+        <text x="1568" y="518" font-size="12" fill="#475569">String (scoped, max 100KB)</text>
+        
+      
+        
+        <line x1="1432" y1="528" x2="1888" y2="528" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="547" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">isActive</text>
+        <text x="1568" y="547" font-size="12" fill="#475569">Boolean (default: true)</text>
+        
+      
+        <rect x="1421" y="557" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="1432" y1="557" x2="1888" y2="557" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1434" y="576" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">createdAt / upd</text>
+        <text x="1568" y="576" font-size="12" fill="#475569">Date (auto timestamps)</text>
+        
+      
+      
+      <line x1="1420" y1="594" x2="1900" y2="594" stroke="#CBD5E1" stroke-width="1"/>
+      <path d="M 1420 594 H 1900 V 618 Q 1900 628 1890 628 H 1430 Q 1420 628 1420 618 Z" fill="#F1F5F9"/>
+      <text x="1434" y="615" font-size="11" font-weight="500" fill="#475569">Indexes: { slug: 1 } UK  •  { isActive: 1, category: 1, updatedAt: -1 }</text>
+    
+    </g>
+  
+  
+    <g filter="url(#cardShadow)">
+      <rect x="60" y="710" width="480" height="303" rx="10" fill="#FFFFFF" stroke="#B45309" stroke-width="2" />
+      <path d="M 70 710 H 530 Q 540 710 540 720 V 762 H 60 V 720 Q 60 710 70 710 Z" fill="#B45309"/>
+      <text x="76" y="734" font-size="15.5" font-weight="700" fill="#FFFFFF">USAGE_QUOTAS</text>
+      <text x="76" y="752" font-size="11.5" fill="#E2E8F0">MongoDB Collection: usagequotas (Monthly PDF &amp; AI Limits)</text>
+      
+        
+        
+        <text x="74" y="787" font-size="13" font-weight="700" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">_id</text>
+        <text x="208" y="787" font-size="12" fill="#475569">ObjectId</text>
+        
+      <rect x="500" y="773.5" width="28" height="18" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
+      <text x="514" y="786" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">PK</text>
+    
+      
+        <rect x="61" y="797" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="72" y1="797" x2="528" y2="797" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="816" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">userId</text>
+        <text x="208" y="816" font-size="12" fill="#475569">ObjectId → users._id</text>
+        
+      <rect x="500" y="802.5" width="28" height="18" rx="4" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+      <text x="514" y="815" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">UK</text>
+    
+      <rect x="467" y="802.5" width="28" height="18" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
+      <text x="481" y="815" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1E40AF">FK</text>
+    
+      
+        
+        <line x1="72" y1="826" x2="528" y2="826" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="845" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">monthKey</text>
+        <text x="208" y="845" font-size="12" fill="#475569">String ('YYYY-MM')</text>
+        
+      <rect x="500" y="831.5" width="28" height="18" rx="4" fill="#DCFCE7" stroke="#16A34A" stroke-width="1"/>
+      <text x="514" y="844" text-anchor="middle" font-size="10.5" font-weight="700" fill="#166534">UK</text>
+    
+      
+        <rect x="61" y="855" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="72" y1="855" x2="528" y2="855" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="874" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">aiSummaryCount</text>
+        <text x="208" y="874" font-size="12" fill="#475569">Number (default: 0, min: 0)</text>
+        
+      
+        
+        <line x1="72" y1="884" x2="528" y2="884" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="903" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">aiBulletsCount</text>
+        <text x="208" y="903" font-size="12" fill="#475569">Number (default: 0, min: 0)</text>
+        
+      
+        <rect x="61" y="913" width="478" height="29" fill="#F8FAFC"/>
+        <line x1="72" y1="913" x2="528" y2="913" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="932" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">pdfExportCount</text>
+        <text x="208" y="932" font-size="12" fill="#475569">Number (default: 0, min: 0)</text>
+        
+      
+        
+        <line x1="72" y1="942" x2="528" y2="942" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="74" y="961" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">createdAt / upd</text>
+        <text x="208" y="961" font-size="12" fill="#475569">Date (auto timestamps)</text>
+        
+      
+      
+      <line x1="60" y1="979" x2="540" y2="979" stroke="#CBD5E1" stroke-width="1"/>
+      <path d="M 60 979 H 540 V 1003 Q 540 1013 530 1013 H 70 Q 60 1013 60 1003 Z" fill="#F1F5F9"/>
+      <text x="74" y="1000" font-size="11" font-weight="500" fill="#475569">Index: { userId: 1, monthKey: 1 } COMPOUND UNIQUE (Resettable by Admin)</text>
+    
+    </g>
+  
+  
+    <g filter="url(#cardShadow)">
+      <rect x="600" y="710" width="365" height="303" rx="10" fill="#F8FAFC" stroke="#0F766E" stroke-width="2" stroke-dasharray="7,4"/>
+      <path d="M 610 710 H 955 Q 965 710 965 720 V 762 H 600 V 720 Q 600 710 610 710 Z" fill="#0D9488"/>
+      <text x="616" y="734" font-size="15.5" font-weight="700" fill="#FFFFFF">CV_DESIGN</text>
+      <text x="616" y="752" font-size="11.5" fill="#E2E8F0">Embedded Sub-Document (cvs.design)</text>
+      
+        
+        
+        <text x="614" y="787" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">accentColor</text>
+        <text x="738" y="787" font-size="12" fill="#475569">Hex ('#2563EB')</text>
+        
+      
+        <rect x="601" y="797" width="363" height="29" fill="#F1F5F9"/>
+        <line x1="612" y1="797" x2="953" y2="797" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="614" y="816" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">fontFamily</text>
+        <text x="738" y="816" font-size="12" fill="#475569">Enum (FONT_FAMILIES)</text>
+        
+      
+        
+        <line x1="612" y1="826" x2="953" y2="826" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="614" y="845" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">fontScale</text>
+        <text x="738" y="845" font-size="12" fill="#475569">Number (0.8 – 1.3)</text>
+        
+      
+        <rect x="601" y="855" width="363" height="29" fill="#F1F5F9"/>
+        <line x1="612" y1="855" x2="953" y2="855" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="614" y="874" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">lineHeight</text>
+        <text x="738" y="874" font-size="12" fill="#475569">Number (1.1 – 2.0)</text>
+        
+      
+        
+        <line x1="612" y1="884" x2="953" y2="884" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="614" y="903" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">sectionGap</text>
+        <text x="738" y="903" font-size="12" fill="#475569">Number (4 – 40 px)</text>
+        
+      
+        <rect x="601" y="913" width="363" height="29" fill="#F1F5F9"/>
+        <line x1="612" y1="913" x2="953" y2="913" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="614" y="932" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">sectionOrder</text>
+        <text x="738" y="932" font-size="12" fill="#475569">CvSectionKey[]</text>
+        
+      
+        
+        <line x1="612" y1="942" x2="953" y2="942" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="614" y="961" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">hiddenSections</text>
+        <text x="738" y="961" font-size="12" fill="#475569">CvSectionKey[]</text>
+        
+      
+      
+      <line x1="600" y1="979" x2="965" y2="979" stroke="#CBD5E1" stroke-width="1"/>
+      <path d="M 600 979 H 965 V 1003 Q 965 1013 955 1013 H 610 Q 600 1013 600 1003 Z" fill="#F1F5F9"/>
+      <text x="614" y="1000" font-size="11" font-weight="500" fill="#475569">Validated by @nexcv/shared CvDesignSchema</text>
+    
+    </g>
+  
+  
+    <g filter="url(#cardShadow)">
+      <rect x="995" y="710" width="400" height="361" rx="10" fill="#F8FAFC" stroke="#0F766E" stroke-width="2" stroke-dasharray="7,4"/>
+      <path d="M 1005 710 H 1385 Q 1395 710 1395 720 V 762 H 995 V 720 Q 995 710 1005 710 Z" fill="#0D9488"/>
+      <text x="1011" y="734" font-size="15.5" font-weight="700" fill="#FFFFFF">CV_CONTENT</text>
+      <text x="1011" y="752" font-size="11.5" fill="#E2E8F0">Embedded Sub-Document (cvs.content — 9 Sections)</text>
+      
+        <rect x="996" y="768" width="398" height="29" fill="#FFF7ED"/>
+        
+        <text x="1009" y="787" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">personal</text>
+        <text x="1143" y="787" font-size="12" fill="#475569">Obj (info, links, photoUrl)</text>
+        
+      <rect x="1355" y="773.5" width="28" height="18" rx="4" fill="#FCE7F3" stroke="#DB2777" stroke-width="1"/>
+      <text x="1369" y="786" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9D174D">S4</text>
+    
+      
+        <rect x="996" y="797" width="398" height="29" fill="#F1F5F9"/>
+        <line x1="1007" y1="797" x2="1383" y2="797" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1009" y="816" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">summary</text>
+        <text x="1143" y="816" font-size="12" fill="#475569">String (max 5000)</text>
+        
+      
+        
+        <line x1="1007" y1="826" x2="1383" y2="826" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1009" y="845" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">experience[]</text>
+        <text x="1143" y="845" font-size="12" fill="#475569">ExperienceItem[] (max 30)</text>
+        
+      
+        <rect x="996" y="855" width="398" height="29" fill="#F1F5F9"/>
+        <line x1="1007" y1="855" x2="1383" y2="855" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1009" y="874" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">education[]</text>
+        <text x="1143" y="874" font-size="12" fill="#475569">EducationItem[] (max 20)</text>
+        
+      
+        
+        <line x1="1007" y1="884" x2="1383" y2="884" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1009" y="903" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">skills[]</text>
+        <text x="1143" y="903" font-size="12" fill="#475569">SkillGroup[] (max 20)</text>
+        
+      
+        <rect x="996" y="913" width="398" height="29" fill="#F1F5F9"/>
+        <line x1="1007" y1="913" x2="1383" y2="913" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1009" y="932" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">projects[]</text>
+        <text x="1143" y="932" font-size="12" fill="#475569">ProjectItem[] (max 25)</text>
+        
+      
+        
+        <line x1="1007" y1="942" x2="1383" y2="942" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1009" y="961" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">certifications[]</text>
+        <text x="1143" y="961" font-size="12" fill="#475569">CertItem[] (max 30)</text>
+        
+      
+        <rect x="996" y="971" width="398" height="29" fill="#F1F5F9"/>
+        <line x1="1007" y1="971" x2="1383" y2="971" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1009" y="990" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">languages[]</text>
+        <text x="1143" y="990" font-size="12" fill="#475569">LanguageItem[] (max 20)</text>
+        
+      
+        
+        <line x1="1007" y1="1000" x2="1383" y2="1000" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1009" y="1019" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">references[]</text>
+        <text x="1143" y="1019" font-size="12" fill="#475569">ReferenceItem[] (max 15)</text>
+        
+      
+      
+      <line x1="995" y1="1037" x2="1395" y2="1037" stroke="#CBD5E1" stroke-width="1"/>
+      <path d="M 995 1037 H 1395 V 1061 Q 1395 1071 1385 1071 H 1005 Q 995 1071 995 1061 Z" fill="#F1F5F9"/>
+      <text x="1009" y="1058" font-size="11" font-weight="500" fill="#475569">Validated by @nexcv/shared CvContentSchema</text>
+    
+    </g>
+  
+  
+    <g filter="url(#cardShadow)">
+      <rect x="1440" y="745" width="460" height="245" rx="10" fill="#F8FAFC" stroke="#6D28D9" stroke-width="2" stroke-dasharray="7,4"/>
+      <path d="M 1450 745 H 1890 Q 1900 745 1900 755 V 797 H 1440 V 755 Q 1440 745 1450 745 Z" fill="#7C3AED"/>
+      <text x="1456" y="769" font-size="15.5" font-weight="700" fill="#FFFFFF">TEMPLATE_DEFAULT_DESIGN</text>
+      <text x="1456" y="787" font-size="11.5" fill="#E2E8F0">Embedded Sub-Document (templates.defaultDesign)</text>
+      
+        
+        
+        <text x="1454" y="822" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">accentColor</text>
+        <text x="1585" y="822" font-size="12" fill="#475569">Hex ('#2563EB')</text>
+        
+      
+        <rect x="1441" y="832" width="458" height="29" fill="#F1F5F9"/>
+        <line x1="1452" y1="832" x2="1888" y2="832" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1454" y="851" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">fontFamily</text>
+        <text x="1585" y="851" font-size="12" fill="#475569">Enum (FONT_FAMILIES)</text>
+        
+      
+        
+        <line x1="1452" y1="861" x2="1888" y2="861" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1454" y="880" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">fontScale</text>
+        <text x="1585" y="880" font-size="12" fill="#475569">Number (0.8 – 1.3)</text>
+        
+      
+        <rect x="1441" y="890" width="458" height="29" fill="#F1F5F9"/>
+        <line x1="1452" y1="890" x2="1888" y2="890" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1454" y="909" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">lineHeight</text>
+        <text x="1585" y="909" font-size="12" fill="#475569">Number (1.1 – 2.0)</text>
+        
+      
+        
+        <line x1="1452" y1="919" x2="1888" y2="919" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="1454" y="938" font-size="13" font-weight="600" font-family="Consolas, 'Courier New', monospace" fill="#0F172A">sectionGap</text>
+        <text x="1585" y="938" font-size="12" fill="#475569">Number (4 – 40 px)</text>
+        
+      
+      
+      <line x1="1440" y1="956" x2="1900" y2="956" stroke="#CBD5E1" stroke-width="1"/>
+      <path d="M 1440 956 H 1900 V 980 Q 1900 990 1890 990 H 1450 Q 1440 990 1440 980 Z" fill="#F1F5F9"/>
+      <text x="1454" y="977" font-size="11" font-weight="500" fill="#475569">Applied when a user selects or switches to this template</text>
+    
+    </g>
+  
+
+  <!-- Bottom Feature-to-Schema Mapping Strip -->
+  
+      <g>
+        <rect x="60" y="1120" width="585" height="106" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+        <rect x="60" y="1120" width="6" height="106" rx="3" fill="#1E3A8A"/>
+        <text x="80" y="1148" font-size="13.5" font-weight="700" fill="#1E3A8A">Admin Dashboard (/admin — GET /api/v1/admin/stats)</text>
+        <text x="80" y="1175" font-size="12" fill="#1E293B">Aggregates platform KPIs across USERS, CVS, TEMPLATES &amp; USAGE_QUOTAS</text>
+        <text x="80" y="1200" font-size="11.5" fill="#475569">KPIs: total/active/suspended users, total CVs, active templates, monthly PDF &amp; AI totals</text>
+      </g>
+    
+      <g>
+        <rect x="685" y="1120" width="590" height="106" rx="10" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.5"/>
+        <rect x="685" y="1120" width="6" height="106" rx="3" fill="#991B1B"/>
+        <text x="705" y="1148" font-size="13.5" font-weight="700" fill="#991B1B">Admin User Management (/admin/users — /api/v1/admin/users)</text>
+        <text x="705" y="1175" font-size="12" fill="#1E293B">Mutates USERS.role, USERS.plan, USERS.isSuspended &amp; increments tokenVersion (force logout)</text>
+        <text x="705" y="1200" font-size="11.5" fill="#475569">Resets USAGE_QUOTAS monthly counters • Cascade deletes user → CVS + USAGE_QUOTAS + media</text>
+      </g>
+    
+      <g>
+        <rect x="1315" y="1120" width="585" height="106" rx="10" fill="#FDF2F8" stroke="#F9A8D4" stroke-width="1.5"/>
+        <rect x="1315" y="1120" width="6" height="106" rx="3" fill="#9D174D"/>
+        <text x="1335" y="1148" font-size="13.5" font-weight="700" fill="#9D174D">User Profile (/profile) &amp; Media Pipeline (Sprint 4)</text>
+        <text x="1335" y="1175" font-size="12" fill="#1E293B">Updates USERS.name, rotates passwordHash &amp; tokenVersion (Logout All Devices)</text>
+        <text x="1335" y="1200" font-size="11.5" fill="#475569">Uploads avatarUrl &amp; CV personal.photoUrl (local storage) • Displays plan &amp; USAGE_QUOTAS</text>
+      </g>
+    
+</svg>

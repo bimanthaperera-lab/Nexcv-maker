@@ -1,0 +1,505 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2380" height="1220" viewBox="0 0 2380 1220" font-family="Arial, Helvetica, sans-serif">
+  <rect width="2380" height="1220" fill="#FFFFFF"/>
+  <line x1="1190" y1="94" x2="1190" y2="118" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="182.5" y1="118" x2="2205" y2="118" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="182.5" y1="118" x2="182.5" y2="148" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="447.5" y1="118" x2="447.5" y2="148" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="695" y1="118" x2="695" y2="148" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="952.5" y1="118" x2="952.5" y2="148" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="1662.5" y1="118" x2="1662.5" y2="148" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="1932.5" y1="118" x2="1932.5" y2="148" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="2205" y1="118" x2="2205" y2="148" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polyline points="182.5,204 182.5,224 263,224 263,464" fill="none" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="263" y1="280" x2="235" y2="280" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="235,280 243,275.5 243,284.5" fill="#2C2C2C"/>
+  <line x1="263" y1="372" x2="235" y2="372" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="235,372 243,367.5 243,376.5" fill="#2C2C2C"/>
+  <line x1="263" y1="464" x2="235" y2="464" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="235,464 243,459.5 243,468.5" fill="#2C2C2C"/>
+  <polyline points="70,464 32,464 32,834" fill="none" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="32" y1="558" x2="70" y2="558" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="70,558 62,553.5 62,562.5" fill="#2C2C2C"/>
+  <line x1="32" y1="650" x2="70" y2="650" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="70,650 62,645.5 62,654.5" fill="#2C2C2C"/>
+  <line x1="32" y1="742" x2="70" y2="742" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="70,742 62,737.5 62,746.5" fill="#2C2C2C"/>
+  <line x1="32" y1="834" x2="70" y2="834" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="70,834 62,829.5 62,838.5" fill="#2C2C2C"/>
+  <polyline points="447.5,204 447.5,224 447.5,224 447.5,252" fill="none" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="447.5,252 443,244 452,244" fill="#2C2C2C"/>
+  <line x1="447.5" y1="308" x2="447.5" y2="344" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="447.5,344 443,336 452,336" fill="#2C2C2C"/>
+  <line x1="447.5" y1="400" x2="447.5" y2="436" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="447.5,436 443,428 452,428" fill="#2C2C2C"/>
+  <line x1="447.5" y1="492" x2="447.5" y2="528" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="447.5,528 443,520 452,520" fill="#2C2C2C"/>
+  <line x1="447.5" y1="584" x2="447.5" y2="620" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="447.5,620 443,612 452,612" fill="#2C2C2C"/>
+  <polyline points="695,204 695,224 593,224 593,556" fill="none" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="593" y1="280" x2="615" y2="280" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="615,280 607,275.5 607,284.5" fill="#2C2C2C"/>
+  <line x1="593" y1="372" x2="615" y2="372" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="615,372 607,367.5 607,376.5" fill="#2C2C2C"/>
+  <line x1="593" y1="464" x2="615" y2="464" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="615,464 607,459.5 607,468.5" fill="#2C2C2C"/>
+  <line x1="593" y1="556" x2="615" y2="556" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="615,556 607,551.5 607,560.5" fill="#2C2C2C"/>
+  <polyline points="952.5,204 952.5,224 833,224 833,740" fill="none" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="833" y1="280" x2="855" y2="280" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="855,280 847,275.5 847,284.5" fill="#2C2C2C"/>
+  <line x1="833" y1="372" x2="855" y2="372" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="855,372 847,367.5 847,376.5" fill="#2C2C2C"/>
+  <line x1="833" y1="464" x2="855" y2="464" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="855,464 847,459.5 847,468.5" fill="#2C2C2C"/>
+  <line x1="833" y1="556" x2="855" y2="556" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="855,556 847,551.5 847,560.5" fill="#2C2C2C"/>
+  <line x1="833" y1="648" x2="855" y2="648" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="855,648 847,643.5 847,652.5" fill="#2C2C2C"/>
+  <line x1="833" y1="740" x2="855" y2="740" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="855,740 847,735.5 847,744.5" fill="#2C2C2C"/>
+  <polyline points="1025,464 1056,464 1056,1120" fill="none" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="1056" y1="464" x2="1080" y2="464" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1080,464 1072,459.5 1072,468.5" fill="#2C2C2C"/>
+  <line x1="1056" y1="546" x2="1080" y2="546" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1080,546 1072,541.5 1072,550.5" fill="#2C2C2C"/>
+  <line x1="1056" y1="628" x2="1080" y2="628" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1080,628 1072,623.5 1072,632.5" fill="#2C2C2C"/>
+  <line x1="1056" y1="710" x2="1080" y2="710" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1080,710 1072,705.5 1072,714.5" fill="#2C2C2C"/>
+  <line x1="1056" y1="792" x2="1080" y2="792" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1080,792 1072,787.5 1072,796.5" fill="#2C2C2C"/>
+  <line x1="1056" y1="874" x2="1080" y2="874" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1080,874 1072,869.5 1072,878.5" fill="#2C2C2C"/>
+  <line x1="1056" y1="956" x2="1080" y2="956" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1080,956 1072,951.5 1072,960.5" fill="#2C2C2C"/>
+  <line x1="1056" y1="1038" x2="1080" y2="1038" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1080,1038 1072,1033.5 1072,1042.5" fill="#2C2C2C"/>
+  <line x1="1056" y1="1120" x2="1080" y2="1120" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1080,1120 1072,1115.5 1072,1124.5" fill="#2C2C2C"/>
+  <polyline points="1025,372 1271,372 1271,1038" fill="none" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="1271" y1="710" x2="1295" y2="710" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1295,710 1287,705.5 1287,714.5" fill="#2C2C2C"/>
+  <line x1="1271" y1="792" x2="1295" y2="792" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1295,792 1287,787.5 1287,796.5" fill="#2C2C2C"/>
+  <line x1="1271" y1="874" x2="1295" y2="874" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1295,874 1287,869.5 1287,878.5" fill="#2C2C2C"/>
+  <line x1="1271" y1="956" x2="1295" y2="956" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1295,956 1287,951.5 1287,960.5" fill="#2C2C2C"/>
+  <line x1="1271" y1="1038" x2="1295" y2="1038" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1295,1038 1287,1033.5 1287,1042.5" fill="#2C2C2C"/>
+  <polyline points="1025,280 1486,280 1486,1120" fill="none" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="1486" y1="874" x2="1510" y2="874" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1510,874 1502,869.5 1502,878.5" fill="#2C2C2C"/>
+  <line x1="1486" y1="956" x2="1510" y2="956" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1510,956 1502,951.5 1502,960.5" fill="#2C2C2C"/>
+  <line x1="1486" y1="1038" x2="1510" y2="1038" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1510,1038 1502,1033.5 1502,1042.5" fill="#2C2C2C"/>
+  <line x1="1486" y1="1120" x2="1510" y2="1120" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1510,1120 1502,1115.5 1502,1124.5" fill="#2C2C2C"/>
+  <polyline points="1662.5,204 1662.5,224 1553,224 1553,556" fill="none" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="1553" y1="280" x2="1575" y2="280" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1575,280 1567,275.5 1567,284.5" fill="#2C2C2C"/>
+  <line x1="1553" y1="372" x2="1575" y2="372" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1575,372 1567,367.5 1567,376.5" fill="#2C2C2C"/>
+  <line x1="1553" y1="464" x2="1575" y2="464" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1575,464 1567,459.5 1567,468.5" fill="#2C2C2C"/>
+  <line x1="1553" y1="556" x2="1575" y2="556" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1575,556 1567,551.5 1567,560.5" fill="#2C2C2C"/>
+  <polyline points="1932.5,204 1932.5,224 1823,224 1823,556" fill="none" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="1823" y1="280" x2="1845" y2="280" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1845,280 1837,275.5 1837,284.5" fill="#2C2C2C"/>
+  <line x1="1823" y1="372" x2="1845" y2="372" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1845,372 1837,367.5 1837,376.5" fill="#2C2C2C"/>
+  <line x1="1823" y1="464" x2="1845" y2="464" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1845,464 1837,459.5 1837,468.5" fill="#2C2C2C"/>
+  <line x1="1823" y1="556" x2="1845" y2="556" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="1845,556 1837,551.5 1837,560.5" fill="#2C2C2C"/>
+  <polyline points="2205,204 2205,224 2093,224 2093,740" fill="none" stroke="#2C2C2C" stroke-width="1.8"/>
+  <line x1="2093" y1="280" x2="2115" y2="280" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="2115,280 2107,275.5 2107,284.5" fill="#2C2C2C"/>
+  <line x1="2093" y1="372" x2="2115" y2="372" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="2115,372 2107,367.5 2107,376.5" fill="#2C2C2C"/>
+  <line x1="2093" y1="464" x2="2115" y2="464" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="2115,464 2107,459.5 2107,468.5" fill="#2C2C2C"/>
+  <line x1="2093" y1="556" x2="2115" y2="556" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="2115,556 2107,551.5 2107,560.5" fill="#2C2C2C"/>
+  <line x1="2093" y1="648" x2="2115" y2="648" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="2115,648 2107,643.5 2107,652.5" fill="#2C2C2C"/>
+  <line x1="2093" y1="740" x2="2115" y2="740" stroke="#2C2C2C" stroke-width="1.8"/>
+  <polygon points="2115,740 2107,735.5 2107,744.5" fill="#2C2C2C"/>
+  
+    <g>
+      <text x="1190" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#333333">Homepage (/)</text>
+      <polygon points="1190,40 1160,66 1220,66" fill="#C4C8CC"/>
+      <rect x="1168" y="66" width="44" height="28" fill="#C4C8CC"/>
+      <rect x="1183" y="76" width="14" height="18" fill="#FFFFFF"/>
+    </g>
+  
+  
+    <g>
+      <rect x="70" y="148" width="225" height="56" rx="2" ry="2" fill="#46C2E8" stroke="none"/>
+      <text x="182.5" y="181" text-anchor="middle" font-size="15" font-weight="600" fill="#FFFFFF">Account &amp; Profile</text>
+    </g>
+  
+    <g>
+      <rect x="345" y="148" width="205" height="56" rx="2" ry="2" fill="#46C2E8" stroke="none"/>
+      <text x="447.5" y="181" text-anchor="middle" font-size="15" font-weight="600" fill="#FFFFFF">Resume Dashboard</text>
+    </g>
+  
+    <g>
+      <rect x="600" y="148" width="190" height="56" rx="2" ry="2" fill="#46C2E8" stroke="none"/>
+      <text x="695" y="181" text-anchor="middle" font-size="15" font-weight="600" fill="#FFFFFF">Landing &amp; Info</text>
+    </g>
+  
+    <g>
+      <rect x="840" y="148" width="225" height="56" rx="2" ry="2" fill="#46C2E8" stroke="none"/>
+      <text x="952.5" y="181" text-anchor="middle" font-size="15" font-weight="600" fill="#FFFFFF">CV Builder</text>
+    </g>
+  
+    <g>
+      <rect x="1555" y="148" width="215" height="56" rx="2" ry="2" fill="#46C2E8" stroke="none"/>
+      <text x="1662.5" y="181" text-anchor="middle" font-size="15" font-weight="600" fill="#FFFFFF">Admin Dashboard</text>
+    </g>
+  
+    <g>
+      <rect x="1825" y="148" width="215" height="56" rx="2" ry="2" fill="#46C2E8" stroke="none"/>
+      <text x="1932.5" y="181" text-anchor="middle" font-size="15" font-weight="600" fill="#FFFFFF">Admin: Templates</text>
+    </g>
+  
+    <g>
+      <rect x="2095" y="148" width="220" height="56" rx="2" ry="2" fill="#46C2E8" stroke="none"/>
+      <text x="2205" y="181" text-anchor="middle" font-size="15" font-weight="600" fill="#FFFFFF">Admin: Users</text>
+    </g>
+  
+    <g>
+      <rect x="70" y="252" width="165" height="56" rx="2" ry="2" fill="#2E3B6E" stroke="none"/>
+      <text x="152.5" y="276" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Sign Up</text>
+<text x="152.5" y="293" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">(/register)</text>
+    </g>
+  
+    <g>
+      <rect x="70" y="344" width="165" height="56" rx="2" ry="2" fill="#2E3B6E" stroke="none"/>
+      <text x="152.5" y="368" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Sign In</text>
+<text x="152.5" y="385" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">(/login)</text>
+    </g>
+  
+    <g>
+      <rect x="70" y="436" width="165" height="56" rx="2" ry="2" fill="#2E3B6E" stroke="none"/>
+      <text x="152.5" y="460" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Profile Page</text>
+<text x="152.5" y="477" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">(/profile)</text>
+    </g>
+  
+    <g>
+      <rect x="70" y="530" width="165" height="56" rx="2" ry="2" fill="#2E3B6E" stroke="none"/>
+      <text x="152.5" y="554" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Edit Name &amp;</text>
+<text x="152.5" y="571" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Profile Photo</text>
+    </g>
+  
+    <g>
+      <rect x="70" y="622" width="165" height="56" rx="2" ry="2" fill="#2E3B6E" stroke="none"/>
+      <text x="152.5" y="646" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Change Password</text>
+<text x="152.5" y="663" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">&amp; Security</text>
+    </g>
+  
+    <g>
+      <rect x="70" y="714" width="165" height="56" rx="2" ry="2" fill="#2E3B6E" stroke="none"/>
+      <text x="152.5" y="738" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Plan &amp; Monthly</text>
+<text x="152.5" y="755" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Quota Usage</text>
+    </g>
+  
+    <g>
+      <rect x="70" y="806" width="165" height="56" rx="2" ry="2" fill="#2E3B6E" stroke="none"/>
+      <text x="152.5" y="830" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Logout All /</text>
+<text x="152.5" y="847" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Delete Account</text>
+    </g>
+  
+    <g>
+      <rect x="360" y="252" width="175" height="56" rx="2" ry="2" fill="#92B04B" stroke="none"/>
+      <text x="447.5" y="276" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Resume Grid</text>
+<text x="447.5" y="293" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">(/dashboard)</text>
+    </g>
+  
+    <g>
+      <rect x="360" y="344" width="175" height="56" rx="2" ry="2" fill="#92B04B" stroke="none"/>
+      <text x="447.5" y="368" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Search &amp; Filter</text>
+<text x="447.5" y="385" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Resumes</text>
+    </g>
+  
+    <g>
+      <rect x="360" y="436" width="175" height="56" rx="2" ry="2" fill="#92B04B" stroke="none"/>
+      <text x="447.5" y="460" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Create / Rename</text>
+<text x="447.5" y="477" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">/ Duplicate</text>
+    </g>
+  
+    <g>
+      <rect x="360" y="528" width="175" height="56" rx="2" ry="2" fill="#92B04B" stroke="none"/>
+      <text x="447.5" y="552" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Delete Resume</text>
+<text x="447.5" y="569" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">(Ownership Guard)</text>
+    </g>
+  
+    <g>
+      <rect x="360" y="620" width="175" height="56" rx="2" ry="2" fill="#92B04B" stroke="none"/>
+      <text x="447.5" y="644" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Guest Local vs.</text>
+<text x="447.5" y="661" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Cloud Sync Mode</text>
+    </g>
+  
+    <g>
+      <rect x="615" y="252" width="170" height="56" rx="2" ry="2" fill="#6C25A5" stroke="none"/>
+      <text x="700" y="276" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Consumer Hero</text>
+<text x="700" y="293" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">&amp; Value Prop</text>
+    </g>
+  
+    <g>
+      <rect x="615" y="344" width="170" height="56" rx="2" ry="2" fill="#6C25A5" stroke="none"/>
+      <text x="700" y="368" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Interactive A4</text>
+<text x="700" y="385" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Preview Showcase</text>
+    </g>
+  
+    <g>
+      <rect x="615" y="436" width="170" height="56" rx="2" ry="2" fill="#6C25A5" stroke="none"/>
+      <text x="700" y="460" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Seeded Template</text>
+<text x="700" y="477" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Gallery</text>
+    </g>
+  
+    <g>
+      <rect x="615" y="528" width="170" height="56" rx="2" ry="2" fill="#6C25A5" stroke="none"/>
+      <text x="700" y="552" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">3-Step Builder</text>
+<text x="700" y="569" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Workflow</text>
+    </g>
+  
+    <g>
+      <rect x="855" y="252" width="170" height="56" rx="2" ry="2" fill="#D81B60" stroke="none"/>
+      <text x="940" y="276" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Toolbar &amp;</text>
+<text x="940" y="293" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">PDF Export</text>
+    </g>
+  
+    <g>
+      <rect x="855" y="344" width="170" height="56" rx="2" ry="2" fill="#17857E" stroke="none"/>
+      <text x="940" y="368" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Design, Layout</text>
+<text x="940" y="385" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">&amp; AI Tools</text>
+    </g>
+  
+    <g>
+      <rect x="855" y="436" width="170" height="56" rx="2" ry="2" fill="#DF9E27" stroke="none"/>
+      <text x="940" y="460" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">9 Structured</text>
+<text x="940" y="477" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">CV Sections</text>
+    </g>
+  
+    <g>
+      <rect x="855" y="528" width="170" height="56" rx="2" ry="2" fill="#7C7C7C" stroke="none"/>
+      <text x="940" y="552" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Live A4 Preview</text>
+<text x="940" y="569" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">(@nexcv/shared)</text>
+    </g>
+  
+    <g>
+      <rect x="855" y="620" width="170" height="56" rx="2" ry="2" fill="#7C7C7C" stroke="none"/>
+      <text x="940" y="644" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Profile Photo</text>
+<text x="940" y="661" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Upload (Sprint 4)</text>
+    </g>
+  
+    <g>
+      <rect x="855" y="712" width="170" height="56" rx="2" ry="2" fill="#7C7C7C" stroke="none"/>
+      <text x="940" y="736" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Autosave Queue</text>
+<text x="940" y="753" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">&amp; Retry Guard</text>
+    </g>
+  
+    <g>
+      <rect x="1080" y="438" width="158" height="52" rx="2" ry="2" fill="#DF9E27" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1159" y="460" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">1. Personal Info</text>
+<text x="1159" y="477" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">&amp; Photo</text>
+    </g>
+  
+    <g>
+      <rect x="1080" y="520" width="158" height="52" rx="2" ry="2" fill="#DF9E27" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1159" y="542" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">2. Professional</text>
+<text x="1159" y="559" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Summary (+AI)</text>
+    </g>
+  
+    <g>
+      <rect x="1080" y="602" width="158" height="52" rx="2" ry="2" fill="#DF9E27" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1159" y="624" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">3. Work</text>
+<text x="1159" y="641" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Experience (+AI)</text>
+    </g>
+  
+    <g>
+      <rect x="1080" y="684" width="158" height="52" rx="2" ry="2" fill="#DF9E27" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1159" y="715" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">4. Education</text>
+    </g>
+  
+    <g>
+      <rect x="1080" y="766" width="158" height="52" rx="2" ry="2" fill="#DF9E27" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1159" y="797" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">5. Skills</text>
+    </g>
+  
+    <g>
+      <rect x="1080" y="848" width="158" height="52" rx="2" ry="2" fill="#DF9E27" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1159" y="879" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">6. Projects</text>
+    </g>
+  
+    <g>
+      <rect x="1080" y="930" width="158" height="52" rx="2" ry="2" fill="#DF9E27" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1159" y="961" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">7. Certifications</text>
+    </g>
+  
+    <g>
+      <rect x="1080" y="1012" width="158" height="52" rx="2" ry="2" fill="#DF9E27" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1159" y="1043" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">8. Languages</text>
+    </g>
+  
+    <g>
+      <rect x="1080" y="1094" width="158" height="52" rx="2" ry="2" fill="#DF9E27" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1159" y="1125" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">9. References</text>
+    </g>
+  
+    <g>
+      <rect x="1295" y="684" width="158" height="52" rx="2" ry="2" fill="#17857E" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1374" y="706" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Dynamic</text>
+<text x="1374" y="723" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Template Picker</text>
+    </g>
+  
+    <g>
+      <rect x="1295" y="766" width="158" height="52" rx="2" ry="2" fill="#17857E" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1374" y="788" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Typography &amp;</text>
+<text x="1374" y="805" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Color Tokens</text>
+    </g>
+  
+    <g>
+      <rect x="1295" y="848" width="158" height="52" rx="2" ry="2" fill="#17857E" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1374" y="870" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Spacing &amp;</text>
+<text x="1374" y="887" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">A4 Margins</text>
+    </g>
+  
+    <g>
+      <rect x="1295" y="930" width="158" height="52" rx="2" ry="2" fill="#17857E" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1374" y="952" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Section Order</text>
+<text x="1374" y="969" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">&amp; Visibility</text>
+    </g>
+  
+    <g>
+      <rect x="1295" y="1012" width="158" height="52" rx="2" ry="2" fill="#17857E" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1374" y="1034" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Gemini AI</text>
+<text x="1374" y="1051" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Summary / Bullets</text>
+    </g>
+  
+    <g>
+      <rect x="1510" y="848" width="158" height="52" rx="2" ry="2" fill="#D81B60" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1589" y="870" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Inline CV</text>
+<text x="1589" y="887" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Title Rename</text>
+    </g>
+  
+    <g>
+      <rect x="1510" y="930" width="158" height="52" rx="2" ry="2" fill="#D81B60" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1589" y="952" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Sync Status</text>
+<text x="1589" y="969" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">&amp; Manual Retry</text>
+    </g>
+  
+    <g>
+      <rect x="1510" y="1012" width="158" height="52" rx="2" ry="2" fill="#D81B60" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1589" y="1034" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">A4 Preview</text>
+<text x="1589" y="1051" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Zoom &amp; Fit</text>
+    </g>
+  
+    <g>
+      <rect x="1510" y="1094" width="158" height="52" rx="2" ry="2" fill="#D81B60" stroke="#222222" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <text x="1589" y="1116" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">Export ATS PDF</text>
+<text x="1589" y="1133" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FFFFFF">&amp; Quota Badge</text>
+    </g>
+  
+    <g>
+      <rect x="1575" y="252" width="190" height="56" rx="2" ry="2" fill="#DF5A49" stroke="none"/>
+      <text x="1670" y="276" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Admin Overview</text>
+<text x="1670" y="293" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">(/admin)</text>
+    </g>
+  
+    <g>
+      <rect x="1575" y="344" width="190" height="56" rx="2" ry="2" fill="#DF5A49" stroke="none"/>
+      <text x="1670" y="368" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Users, CVs &amp;</text>
+<text x="1670" y="385" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Template KPIs</text>
+    </g>
+  
+    <g>
+      <rect x="1575" y="436" width="190" height="56" rx="2" ry="2" fill="#DF5A49" stroke="none"/>
+      <text x="1670" y="460" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Monthly AI &amp;</text>
+<text x="1670" y="477" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">PDF Usage Stats</text>
+    </g>
+  
+    <g>
+      <rect x="1575" y="528" width="190" height="56" rx="2" ry="2" fill="#DF5A49" stroke="none"/>
+      <text x="1670" y="552" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Recent Signups</text>
+<text x="1670" y="569" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">&amp; Quick Actions</text>
+    </g>
+  
+    <g>
+      <rect x="1845" y="252" width="190" height="56" rx="2" ry="2" fill="#2E6B8A" stroke="none"/>
+      <text x="1940" y="276" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Template Studio</text>
+<text x="1940" y="293" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">(/admin/templates)</text>
+    </g>
+  
+    <g>
+      <rect x="1845" y="344" width="190" height="56" rx="2" ry="2" fill="#2E6B8A" stroke="none"/>
+      <text x="1940" y="368" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Create / Edit</text>
+<text x="1940" y="385" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">HTML &amp; CSS</text>
+    </g>
+  
+    <g>
+      <rect x="1845" y="436" width="190" height="56" rx="2" ry="2" fill="#2E6B8A" stroke="none"/>
+      <text x="1940" y="460" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Version Bump &amp;</text>
+<text x="1940" y="477" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Active Toggle</text>
+    </g>
+  
+    <g>
+      <rect x="1845" y="528" width="190" height="56" rx="2" ry="2" fill="#2E6B8A" stroke="none"/>
+      <text x="1940" y="552" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Live Sample-CV</text>
+<text x="1940" y="569" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Preview &amp; Delete</text>
+    </g>
+  
+    <g>
+      <rect x="2115" y="252" width="200" height="56" rx="2" ry="2" fill="#4B2354" stroke="none"/>
+      <text x="2215" y="276" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">User Directory</text>
+<text x="2215" y="293" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">(/admin/users)</text>
+    </g>
+  
+    <g>
+      <rect x="2115" y="344" width="200" height="56" rx="2" ry="2" fill="#4B2354" stroke="none"/>
+      <text x="2215" y="368" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Search &amp; Filter</text>
+<text x="2215" y="385" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Users &amp; Stats</text>
+    </g>
+  
+    <g>
+      <rect x="2115" y="436" width="200" height="56" rx="2" ry="2" fill="#4B2354" stroke="none"/>
+      <text x="2215" y="460" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Manage Role</text>
+<text x="2215" y="477" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">(user / admin)</text>
+    </g>
+  
+    <g>
+      <rect x="2115" y="528" width="200" height="56" rx="2" ry="2" fill="#4B2354" stroke="none"/>
+      <text x="2215" y="552" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Manage Plan</text>
+<text x="2215" y="569" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">(free / pro)</text>
+    </g>
+  
+    <g>
+      <rect x="2115" y="620" width="200" height="56" rx="2" ry="2" fill="#4B2354" stroke="none"/>
+      <text x="2215" y="644" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Suspend / Revoke</text>
+<text x="2215" y="661" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">User Sessions</text>
+    </g>
+  
+    <g>
+      <rect x="2115" y="712" width="200" height="56" rx="2" ry="2" fill="#4B2354" stroke="none"/>
+      <text x="2215" y="736" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Reset Monthly</text>
+<text x="2215" y="753" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF">Quota / Delete</text>
+    </g>
+  
+    <g transform="translate(70, 1085)">
+      <rect x="0" y="0" width="540" height="84" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+      <text x="16" y="25" font-size="14" font-weight="700" fill="#1E293B">NexCV Site Map Legend</text>
+      <rect x="16" y="40" width="22" height="16" rx="2" fill="#46C2E8"/>
+      <text x="46" y="53" font-size="13" fill="#334155">Level 1 Sections</text>
+      <rect x="172" y="40" width="22" height="16" rx="2" fill="#2E3B6E"/>
+      <text x="202" y="53" font-size="13" fill="#334155">Level 2 Views / Flows</text>
+      <rect x="358" y="40" width="22" height="16" rx="2" fill="#DF9E27" stroke="#222" stroke-width="1.4" stroke-dasharray="4,3"/>
+      <text x="388" y="53" font-size="13" fill="#334155">Level 3 Sub-Modules</text>
+      <text x="16" y="74" font-size="12" fill="#64748B">Includes User Profile (/profile), Admin Dashboard (/admin), Templates &amp; User Management</text>
+    </g>
+  
+</svg>

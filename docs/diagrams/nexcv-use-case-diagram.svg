@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1580" viewBox="0 0 1680 1580" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1680" height="1580" fill="#FFFFFF"/>
+
+  <!-- System Boundary -->
+  <rect x="420" y="30" width="740" height="1520" rx="12" ry="12" fill="#FFFFFF" stroke="#111111" stroke-width="2.6"/>
+  <text x="790" y="64" text-anchor="middle" font-size="21" font-weight="700" fill="#111111">NexCV Resume Builder System</text>
+
+  <!-- Association & Generalization Lines -->
+  <line x1="178" y1="270" x2="580" y2="112" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="280" x2="580" y2="202" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="293" x2="580" y2="402" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="307" x2="580" y2="492" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="810" x2="580" y2="586" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="822" x2="580" y2="680" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="834" x2="580" y2="774" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="846" x2="580" y2="994" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="858" x2="580" y2="1094" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="1332" x2="580" y2="1196" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="1346" x2="580" y2="1290" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="1360" x2="580" y2="1384" stroke="#111111" stroke-width="2"/>
+  <line x1="178" y1="1374" x2="580" y2="1478" stroke="#111111" stroke-width="2"/>
+  <line x1="1000" y1="312" x2="1462" y2="291" stroke="#111111" stroke-width="2"/>
+  <line x1="1000" y1="492" x2="1462" y2="504.5" stroke="#111111" stroke-width="2"/>
+  <line x1="1000" y1="586" x2="1462" y2="517.5" stroke="#111111" stroke-width="2"/>
+  <line x1="1000" y1="680" x2="1462" y2="678" stroke="#111111" stroke-width="2"/>
+  <line x1="1000" y1="774" x2="1462" y2="841" stroke="#111111" stroke-width="2"/>
+  <line x1="1000" y1="994" x2="1462" y2="1006" stroke="#111111" stroke-width="2"/>
+  <line x1="1000" y1="1094" x2="1462" y2="1265" stroke="#111111" stroke-width="2"/>
+  <line x1="1000" y1="1196" x2="1462" y2="1278" stroke="#111111" stroke-width="2"/>
+  <line x1="1000" y1="1290" x2="1462" y2="1291" stroke="#111111" stroke-width="2"/>
+  <line x1="1000" y1="1384" x2="1462" y2="1304" stroke="#111111" stroke-width="2"/>
+  <line x1="1000" y1="1478" x2="1462" y2="1317" stroke="#111111" stroke-width="2"/>
+  
+    <g>
+      <line x1="140" y1="744" x2="140" y2="418" stroke="#111111" stroke-width="2"/>
+      <polygon points="140,403 131,418 149,418" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
+    </g>
+  
+    <g>
+      <line x1="140" y1="1264" x2="140" y2="963" stroke="#111111" stroke-width="2"/>
+      <polygon points="140,948 131,963 149,963" fill="#FFFFFF" stroke="#111111" stroke-width="2"/>
+    </g>
+  
+    <g>
+      <line x1="790" y1="233" x2="790" y2="281" stroke="#111111" stroke-width="2" stroke-dasharray="7,5"/>
+      <polyline points="783,270 790,281 797,270" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="804" y="262" text-anchor="start" font-size="14" font-style="italic" fill="#111111">&lt;&lt;include&gt;&gt;</text>
+    </g>
+  
+    <g>
+      <line x1="790" y1="805" x2="790" y2="853" stroke="#111111" stroke-width="2" stroke-dasharray="7,5"/>
+      <polyline points="783,842 790,853 797,842" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="804" y="834" text-anchor="start" font-size="14" font-style="italic" fill="#111111">&lt;&lt;include&gt;&gt;</text>
+    </g>
+  
+    <g>
+      <line x1="790" y1="963" x2="790" y2="915" stroke="#111111" stroke-width="2" stroke-dasharray="7,5"/>
+      <polyline points="783,926 790,915 797,926" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="804" y="944" text-anchor="start" font-size="14" font-style="italic" fill="#111111">&lt;&lt;include&gt;&gt;</text>
+    </g>
+
+  <!-- Use Case Ovals -->
+  
+    <g>
+      <ellipse cx="790" cy="112" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="107" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Browse &amp; Select</text>
+<text x="790" y="126" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Dynamic Template</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="202" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="197" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Edit 9 CV Sections</text>
+<text x="790" y="216" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">&amp; Design Layout</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="312" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="307" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Render Sanitized</text>
+<text x="790" y="326" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Live A4 Preview</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="402" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="397" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Manage Local</text>
+<text x="790" y="416" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Guest Drafts</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="492" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="487" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Register / Login</text>
+<text x="790" y="506" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">/ Logout</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="586" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="581" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Manage Profile, Password</text>
+<text x="790" y="600" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">&amp; Quota View</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="680" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="675" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Upload / Remove</text>
+<text x="790" y="694" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Profile Photo</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="774" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="769" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Export ATS-Friendly</text>
+<text x="790" y="788" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">A4 PDF</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="884" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="879" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Enforce Monthly</text>
+<text x="790" y="898" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Usage Quota</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="994" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="989" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">AI Summary &amp;</text>
+<text x="790" y="1008" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Bullet Assist</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="1094" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="1089" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Manage Cloud CVs</text>
+<text x="790" y="1108" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">&amp; Autosave Sync</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="1196" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="1191" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">View Admin Dashboard</text>
+<text x="790" y="1210" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">&amp; Platform KPIs</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="1290" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="1285" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Manage Dynamic</text>
+<text x="790" y="1304" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Templates (CRUD)</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="1384" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="1379" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Manage Users</text>
+<text x="790" y="1398" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">(Roles &amp; Plans)</text>
+    </g>
+  
+    <g>
+      <ellipse cx="790" cy="1478" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+      <text x="790" y="1473" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Suspend / Delete User</text>
+<text x="790" y="1492" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">&amp; Reset Quota</text>
+    </g>
+
+  <!-- Primary Actors (Left) -->
+  
+    <g stroke="#111111" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="140" cy="235" r="20" fill="#FFFFFF"/>
+      <line x1="140" y1="255" x2="140" y2="303"/>
+      <line x1="108" y1="269" x2="172" y2="269"/>
+      <line x1="140" y1="303" x2="116" y2="341"/>
+      <line x1="140" y1="303" x2="164" y2="341"/>
+    </g>
+    <text x="140" y="361" text-anchor="middle" font-size="16" font-weight="600" fill="#111111">Guest Job</text>
+<text x="140" y="381" text-anchor="middle" font-size="16" font-weight="600" fill="#111111">Seeker</text>
+  
+    <g stroke="#111111" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="140" cy="780" r="20" fill="#FFFFFF"/>
+      <line x1="140" y1="800" x2="140" y2="848"/>
+      <line x1="108" y1="814" x2="172" y2="814"/>
+      <line x1="140" y1="848" x2="116" y2="886"/>
+      <line x1="140" y1="848" x2="164" y2="886"/>
+    </g>
+    <text x="140" y="906" text-anchor="middle" font-size="16" font-weight="600" fill="#111111">Authenticated</text>
+<text x="140" y="926" text-anchor="middle" font-size="16" font-weight="600" fill="#111111">User</text>
+  
+    <g stroke="#111111" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="140" cy="1300" r="20" fill="#FFFFFF"/>
+      <line x1="140" y1="1320" x2="140" y2="1368"/>
+      <line x1="108" y1="1334" x2="172" y2="1334"/>
+      <line x1="140" y1="1368" x2="116" y2="1406"/>
+      <line x1="140" y1="1368" x2="164" y2="1406"/>
+    </g>
+    <text x="140" y="1426" text-anchor="middle" font-size="16" font-weight="600" fill="#111111">System</text>
+<text x="140" y="1446" text-anchor="middle" font-size="16" font-weight="600" fill="#111111">Admin</text>
+
+  <!-- Secondary Service Actors (Right) -->
+  
+    <g stroke="#111111" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="1495" cy="260" r="15" fill="#FFFFFF"/>
+      <line x1="1495" y1="275" x2="1495" y2="309"/>
+      <line x1="1470" y1="286" x2="1520" y2="286"/>
+      <line x1="1495" y1="309" x2="1476" y2="336"/>
+      <line x1="1495" y1="309" x2="1514" y2="336"/>
+    </g>
+    <text x="1495" y="356" text-anchor="middle" font-size="14.5" font-weight="400" fill="#111111">&lt;&lt;service&gt;&gt;</text>
+<text x="1495" y="374" text-anchor="middle" font-size="14.5" font-weight="600" fill="#111111">Shared HTML Engine</text>
+  
+    <g stroke="#111111" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="1495" cy="480" r="15" fill="#FFFFFF"/>
+      <line x1="1495" y1="495" x2="1495" y2="529"/>
+      <line x1="1470" y1="506" x2="1520" y2="506"/>
+      <line x1="1495" y1="529" x2="1476" y2="556"/>
+      <line x1="1495" y1="529" x2="1514" y2="556"/>
+    </g>
+    <text x="1495" y="576" text-anchor="middle" font-size="14.5" font-weight="400" fill="#111111">&lt;&lt;service&gt;&gt;</text>
+<text x="1495" y="594" text-anchor="middle" font-size="14.5" font-weight="600" fill="#111111">JWT Authentication</text>
+  
+    <g stroke="#111111" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="1495" cy="647" r="15" fill="#FFFFFF"/>
+      <line x1="1495" y1="662" x2="1495" y2="696"/>
+      <line x1="1470" y1="673" x2="1520" y2="673"/>
+      <line x1="1495" y1="696" x2="1476" y2="723"/>
+      <line x1="1495" y1="696" x2="1514" y2="723"/>
+    </g>
+    <text x="1495" y="743" text-anchor="middle" font-size="14.5" font-weight="400" fill="#111111">&lt;&lt;service&gt;&gt;</text>
+<text x="1495" y="761" text-anchor="middle" font-size="14.5" font-weight="600" fill="#111111">Media File Storage</text>
+  
+    <g stroke="#111111" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="1495" cy="810" r="15" fill="#FFFFFF"/>
+      <line x1="1495" y1="825" x2="1495" y2="859"/>
+      <line x1="1470" y1="836" x2="1520" y2="836"/>
+      <line x1="1495" y1="859" x2="1476" y2="886"/>
+      <line x1="1495" y1="859" x2="1514" y2="886"/>
+    </g>
+    <text x="1495" y="906" text-anchor="middle" font-size="14.5" font-weight="400" fill="#111111">&lt;&lt;service&gt;&gt;</text>
+<text x="1495" y="924" text-anchor="middle" font-size="14.5" font-weight="600" fill="#111111">Puppeteer PDF Engine</text>
+  
+    <g stroke="#111111" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="1495" cy="975" r="15" fill="#FFFFFF"/>
+      <line x1="1495" y1="990" x2="1495" y2="1024"/>
+      <line x1="1470" y1="1001" x2="1520" y2="1001"/>
+      <line x1="1495" y1="1024" x2="1476" y2="1051"/>
+      <line x1="1495" y1="1024" x2="1514" y2="1051"/>
+    </g>
+    <text x="1495" y="1071" text-anchor="middle" font-size="14.5" font-weight="400" fill="#111111">&lt;&lt;service&gt;&gt;</text>
+<text x="1495" y="1089" text-anchor="middle" font-size="14.5" font-weight="600" fill="#111111">Google Gemini AI</text>
+  
+    <g stroke="#111111" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="1495" cy="1260" r="15" fill="#FFFFFF"/>
+      <line x1="1495" y1="1275" x2="1495" y2="1309"/>
+      <line x1="1470" y1="1286" x2="1520" y2="1286"/>
+      <line x1="1495" y1="1309" x2="1476" y2="1336"/>
+      <line x1="1495" y1="1309" x2="1514" y2="1336"/>
+    </g>
+    <text x="1495" y="1356" text-anchor="middle" font-size="14.5" font-weight="400" fill="#111111">&lt;&lt;service&gt;&gt;</text>
+<text x="1495" y="1374" text-anchor="middle" font-size="14.5" font-weight="600" fill="#111111">MongoDB Persistence</text>
+</svg>

@@ -1,6 +1,7 @@
 # NexCV (`nexcv-mern`) — Scope & Architecture Diagrams
 
 > **Companion Plan:** [../plan.md](../plan.md)  
+> **Site Map, Use Cases & User Stories:** [./sitemap-usecases-user-stories.md](./sitemap-usecases-user-stories.md)  
 > **Purpose:** Visual boundaries for **In-Scope vs. Out-of-Scope**, system architecture, data model relationships, and core runtime/sync flows.
 
 ---
@@ -16,8 +17,8 @@ flowchart LR
         IN3["9-Section Structured CV Builder & Live A4 Preview (Sprint 1)"]
         IN4["Single Shared Zod + HTML/CSS Renderer (@nexcv/shared — Sprint 0)"]
         IN5["MongoDB CV CRUD & Resilient Per-Draft Autosave (Sprint 2)"]
-        IN6["Starter Template Seeding & Admin Template Studio (Sprint 3)"]
-        IN7["Validated Profile Photo Uploads (Sprint 4)"]
+        IN6["Admin Dashboard, Template Studio, Seeding & User Management (Sprint 3)"]
+        IN7["User Profile Page (/profile) & Validated Photo Uploads (Sprint 4)"]
         IN8["Server-Side Puppeteer A4 ATS PDF Export & Quotas (Sprint 5)"]
         IN9["Gemini AI Summary & Bullet Assist + Monthly Quotas (Sprint 6)"]
         IN10["Consumer Landing Redesign, WCAG 2.2 AA, E2E & Go-Live (Sprints 7–9)"]
@@ -44,7 +45,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Authoring** | 9 structured resume sections, section ordering/visibility, design tokens, live A4 preview | Free-form drag-and-drop canvas (Canva-style), cover letters, portfolio sites |
 | **Templates** | Dynamic HTML/CSS templates stored and versioned in MongoDB; Admin CRUD API | Hardcoded React/HTML templates in client code; public user template marketplace |
-| **Auth & Accounts** | Email + password auth, `bcryptjs`, httpOnly access/refresh JWT cookies, `user`/`admin` roles | OAuth social logins (Google/LinkedIn/GitHub), SAML/SSO, team workspaces |
+| **Auth & Accounts** | Email + password auth, `bcryptjs`, httpOnly access/refresh JWT cookies, `user`/`admin` roles, User Profile (`/profile`), Admin Dashboard (`/admin`) & User Management (`/admin/users`) | OAuth social logins (Google/LinkedIn/GitHub), SAML/SSO, team workspaces |
 | **Persistence & Sync** | Guest `localStorage` drafts + authenticated MongoDB CRUD with debounced autosave & retry | Real-time multi-cursor collaboration, offline CRDT conflict merging |
 | **Export** | Server-side Puppeteer A4 PDF with exact preview parity & selectable ATS text | DOCX, LaTeX, PNG/SVG image export, public hosted resume links |
 | **AI Features** | Gemini AI summary drafting & experience bullet improvement with monthly quotas | Full job-description auto-tailoring pipelines, interview coaching, LinkedIn scraping |
@@ -57,7 +58,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph CLIENT["Client SPA (@nexcv/client — React 18 + Vite + Tailwind v4)"]
-        UI["Pages: StudioHome, Login/Register, Dashboard, Split-Pane Builder"]
+        UI["Pages: Landing, Auth, Profile (/profile), Dashboard, Builder, Admin Portal (/admin, /admin/templates, /admin/users)"]
         TQ["TanStack Query Cache (auth, cvs, templates)"]
         ZS["Zustand Store (cvBuilderStore + Guest localStorage)"]
         SYNC["useBuilderSync + Per-Draft Sync Queue"]
@@ -71,8 +72,8 @@ flowchart TB
 
     subgraph SERVER["Backend API (@nexcv/server — Express + TypeScript)"]
         MW["Middleware: Helmet, CORS, RateLimit, CookieParser, Zod Validate, JWT Auth"]
-        RT["Routes: /health, /auth, /cvs, /templates, /admin/templates"]
-        SVC["Services: AuthService, CvService, TemplateService"]
+        RT["Routes: /health, /auth, /users/me, /cvs, /templates, /admin/stats, /admin/templates, /admin/users"]
+        SVC["Services: AuthService, UserProfileService, CvService, TemplateService, AdminService"]
         PDF["Sprint 5: Puppeteer PDF Export Service + Quota Guard"]
         AI["Sprint 6: Gemini AI Service + Quota Guard"]
         REPO["Repositories: User, Cv, Template, UsageQuota"]
@@ -108,30 +109,43 @@ flowchart TB
 
 ---
 
-## 3. Data Model Overview (MongoDB Collections)
+## 3. Data Model Overview (MongoDB Collections & Embedded Sub-Schemas)
+
+![NexCV Entity-Relationship Diagram](./diagrams/nexcv-er-diagram.svg)
 
 ```mermaid
 erDiagram
-    USER ||--o{ CV : owns
-    USER ||--o{ USAGE_QUOTA : tracks
-    TEMPLATE ||--o{ CV : "styled by (templateSlug)"
+    USER ||--o{ CV : "owns (userId, cascade delete)"
+    USER ||--o{ USAGE_QUOTA : "tracks monthly (userId, cascade delete)"
+    TEMPLATE |o--o{ CV : "styles (templateSlug, logical ref)"
+    CV ||--|| CV_DESIGN : "embeds (design)"
+    CV ||--|| CV_CONTENT : "embeds (content)"
+    TEMPLATE ||--|| TEMPLATE_DEFAULT_DESIGN : "embeds (defaultDesign)"
 
     USER {
         ObjectId _id PK
         string name
         string email UK
-        string passwordHash
-        string role
+        string passwordHash "select: false"
+        string plan "free | pro"
+        string role "user | admin"
+        boolean isSuspended "Sprint 3 Admin Mgmt"
+        number tokenVersion "Session revoke / Logout All"
+        string avatarUrl "Sprint 4 Profile Photo (nullable)"
         Date createdAt
+        Date updatedAt
     }
 
     CV {
         ObjectId _id PK
         ObjectId userId FK
         string title
-        string templateSlug
-        object design
-        object content
+        string templateSlug FK "nullable"
+        object design "Embedded CvDesign"
+        object content "Embedded CvContent (9 sections)"
+        boolean isPublic
+        string shareSlug UK "partial unique (nullable)"
+        Date createdAt
         Date updatedAt
     }
 
@@ -139,21 +153,70 @@ erDiagram
         ObjectId _id PK
         string slug UK
         string name
-        string html
-        string css
-        number version
+        string description
+        string category "ats | modern | tech | executive"
+        string tier "free | pro"
+        string version "semver e.g. 1.0.0"
+        string previewImageUrl "nullable"
+        string[] tags
+        object defaultDesign "Embedded TemplateDefaultDesign"
+        string html "sanitized"
+        string css "scoped"
         boolean isActive
+        Date createdAt
+        Date updatedAt
     }
 
     USAGE_QUOTA {
         ObjectId _id PK
-        ObjectId userId FK
-        string monthKey
+        ObjectId userId FK "Compound UK with monthKey"
+        string monthKey "YYYY-MM (Compound UK)"
         number aiSummaryCount
         number aiBulletsCount
         number pdfExportCount
+        Date createdAt
+        Date updatedAt
+    }
+
+    CV_DESIGN {
+        string accentColor
+        string fontFamily
+        number fontScale
+        number lineHeight
+        number sectionGap
+        string[] sectionOrder
+        string[] hiddenSections
+    }
+
+    CV_CONTENT {
+        object personal "fullName, headline, contacts, photoUrl"
+        string summary
+        array experience
+        array education
+        array skills
+        array projects
+        array certifications
+        array languages
+        array references
+    }
+
+    TEMPLATE_DEFAULT_DESIGN {
+        string accentColor
+        string fontFamily
+        number fontScale
+        number lineHeight
+        number sectionGap
     }
 ```
+
+### Schema & Index Summary (Including Admin & Profile Features)
+
+| Collection | Key Indexes | Admin Dashboard / User Mgmt / Profile Usage |
+| :--- | :--- | :--- |
+| **`users`** | `{ email: 1 }` (Unique) | `/profile` edits `name`, `passwordHash`, `avatarUrl`, `tokenVersion` (logout-all); `/admin/users` edits `role`, `plan`, `isSuspended`, `tokenVersion`; `/admin` counts total/active/suspended users & recent signups |
+| **`cvs`** | `{ userId: 1, updatedAt: -1 }`, `{ shareSlug: 1 }` (Partial Unique) | Owned per user (`userId`); `content.personal.photoUrl` stores Sprint 4 CV photo; `/admin` counts total CVs; cascade-deleted on user deletion |
+| **`templates`** | `{ slug: 1 }` (Unique), `{ isActive: 1, category: 1, updatedAt: -1 }` | Managed in `/admin/templates` (HTML/CSS, semver `version`, `isActive`); `/admin` counts active/inactive templates |
+| **`usagequotas`** | `{ userId: 1, monthKey: 1 }` (Compound Unique) | Displayed in `/profile` quota cards; aggregated monthly on `/admin` KPI dashboard; resettable per user in `/admin/users`; cascade-deleted on user deletion |
 
 ---
 
@@ -205,8 +268,8 @@ sequenceDiagram
 flowchart LR
     S0["Sprint 0: Monorepo & Shared Engine (Done)"] --> S1["Sprint 1: UI Kit & Local Builder (Done)"]
     S1 --> S2["Sprint 2: MongoDB, Auth & Sync Hardening (Done)"]
-    S2 --> S3["Sprint 3: Template Seeding & Admin Studio"]
-    S3 --> S4["Sprint 4: Profile Photo Uploads"]
+    S2 --> S3["Sprint 3: Admin Dashboard, Templates & User Mgmt"]
+    S3 --> S4["Sprint 4: User Profile Page & Photo Uploads"]
     S4 --> S5["Sprint 5: Puppeteer PDF Export & Quotas"]
     S5 --> S6["Sprint 6: Gemini AI Assistant & Quotas"]
     S6 --> S7["Sprint 7: Consumer Landing & UI/UX Polish"]
