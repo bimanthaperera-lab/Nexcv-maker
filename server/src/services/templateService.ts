@@ -1,5 +1,6 @@
 import type {
   CreateTemplateInput,
+  ListAdminTemplatesQuery,
   TemplateBundle,
   TemplateMetadata,
   UpdateTemplateInput,
@@ -29,6 +30,23 @@ export class TemplateService {
 
   async getPublicTemplateBySlug(slug: string): Promise<TemplateBundle> {
     const template = await this.templateRepo.findBySlug(slug.toLowerCase(), false);
+    if (!template) {
+      throw new AppError(404, 'NOT_FOUND', `Template "${slug}" was not found`);
+    }
+    return template;
+  }
+
+  async listAdminTemplates(query: ListAdminTemplatesQuery): Promise<TemplateMetadata[]> {
+    return this.templateRepo.listMetadata({
+      ...(query.category ? { category: query.category } : {}),
+      ...(query.tier ? { tier: query.tier } : {}),
+      status: query.status,
+      includeInactive: true,
+    });
+  }
+
+  async getAdminTemplateBySlug(slug: string): Promise<TemplateBundle> {
+    const template = await this.templateRepo.findBySlug(slug.toLowerCase(), true);
     if (!template) {
       throw new AppError(404, 'NOT_FOUND', `Template "${slug}" was not found`);
     }

@@ -23,12 +23,16 @@ export const ResetPasswordInputSchema = z.object({
   password: PasswordSchema,
 });
 
+export const UserPlanSchema = z.enum(['free', 'pro']);
+export const UserRoleSchema = z.enum(['user', 'admin']);
+
 export const UserProfileSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   email: z.string().email(),
-  plan: z.enum(['free', 'pro']),
-  role: z.enum(['user', 'admin']),
+  plan: UserPlanSchema,
+  role: UserRoleSchema,
+  isSuspended: z.boolean().default(false),
   avatarUrl: z.string().url().nullable().optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
@@ -38,4 +42,6 @@ export type RegisterInput = z.infer<typeof RegisterInputSchema>;
 export type LoginInput = z.infer<typeof LoginInputSchema>;
 export type ForgotPasswordInput = z.infer<typeof ForgotPasswordInputSchema>;
 export type ResetPasswordInput = z.infer<typeof ResetPasswordInputSchema>;
+export type UserPlan = z.infer<typeof UserPlanSchema>;
+export type UserRole = z.infer<typeof UserRoleSchema>;
 export type UserProfile = z.infer<typeof UserProfileSchema>;

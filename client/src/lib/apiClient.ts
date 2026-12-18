@@ -1,4 +1,10 @@
-import type { ApiErrorResponse, ApiSuccess, ErrorCode } from '@nexcv/shared';
+import type {
+  ApiErrorResponse,
+  ApiListSuccess,
+  ApiSuccess,
+  ErrorCode,
+  PaginationMeta,
+} from '@nexcv/shared';
 
 export type ClientErrorCode = ErrorCode | 'NETWORK_ERROR' | 'INVALID_RESPONSE';
 
@@ -28,6 +34,11 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   timeoutMs?: number;
   skipAuthRefresh?: boolean;
+}
+
+export interface ApiListResult<T> {
+  items: T[];
+  pagination: PaginationMeta;
 }
 
 let inFlightRefresh: Promise<boolean> | null = null;
@@ -92,6 +103,27 @@ function isApiSuccess<T>(value: unknown): value is ApiSuccess<T> {
   return isRecord(value) && 'data' in value;
 }
 
+function isPaginationMeta(value: unknown): value is PaginationMeta {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value.page === 'number' &&
+    typeof value.pageSize === 'number' &&
+    typeof value.totalItems === 'number' &&
+    typeof value.totalPages === 'number'
+  );
+}
+
+function isApiListSuccess<T>(value: unknown): value is ApiListSuccess<T> {
+  return (
+    isRecord(value) &&
+    value.success === true &&
+    Array.isArray(value.data) &&
+    isPaginationMeta(value.pagination)
+  );
+}
+
 function prepareBody(
   body: unknown,
   headers: Headers,
@@ -126,10 +158,10 @@ async function parseJsonSafely(response: Response): Promise<unknown> {
   }
 }
 
-export async function apiRequest<T>(
+async function executeApiRequest(
   path: string,
   options: ApiRequestOptions = {},
-): Promise<T> {
+): Promise<{ status: number; payload: unknown }> {
   const {
     body,
     headers: initHeaders,
@@ -185,12 +217,12 @@ export async function apiRequest<T>(
   if (shouldAttemptRefresh(path, response.status, skipAuthRefresh)) {
     const refreshed = await attemptSessionRefresh();
     if (refreshed) {
-      return apiRequest<T>(path, { ...options, skipAuthRefresh: true });
+      return executeApiRequest(path, { ...options, skipAuthRefresh: true });
     }
   }
 
   if (response.status === 204) {
-    return undefined as T;
+    return { status: 204, payload: null };
   }
 
   const payload = await parseJsonSafely(response);
@@ -211,13 +243,46 @@ export async function apiRequest<T>(
     });
   }
 
+  return { status: response.status, payload };
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  const { status, payload } = await executeApiRequest(path, options);
+
+  if (status === 204) {
+    return undefined as T;
+  }
+
   if (isApiSuccess<T>(payload)) {
     return payload.data;
   }
 
   throw new ApiClientError({
     message: 'Server returned an unexpected response envelope.',
-    status: response.status,
+    status,
+    code: 'INVALID_RESPONSE',
+  });
+}
+
+export async function apiListRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<ApiListResult<T>> {
+  const { status, payload } = await executeApiRequest(path, options);
+
+  if (isApiListSuccess<T>(payload)) {
+    return {
+      items: payload.data,
+      pagination: payload.pagination,
+    };
+  }
+
+  throw new ApiClientError({
+    message: 'Server returned an unexpected list response envelope.',
+    status,
     code: 'INVALID_RESPONSE',
   });
 }

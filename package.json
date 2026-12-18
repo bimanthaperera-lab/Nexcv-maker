@@ -15,7 +15,8 @@
     "build": "npm run build -w @nexcv/shared && npm run build -w @nexcv/server && npm run build -w @nexcv/client",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "lint": "eslint shared/src server/src client/src"
+    "lint": "eslint shared/src server/src client/src",
+    "seed:templates": "npm run seed:templates -w @nexcv/server"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

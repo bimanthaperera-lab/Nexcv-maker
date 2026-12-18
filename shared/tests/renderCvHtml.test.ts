@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AdminStatsResponseSchema,
+  AdminUpdateUserInputSchema,
+  AdminUserListQuerySchema,
+  ListAdminTemplatesQuerySchema,
+  UserProfileSchema,
   createDefaultCvDesign,
   createEmptyCvContent,
   escapeHtml,
@@ -436,5 +441,190 @@ describe('renderCvHtml', () => {
     expect(body).not.toMatch(/\bonfocus\s*=/i);
     expect(body).not.toMatch(/javascript:/i);
     expect(body).not.toContain('alert(');
+  });
+
+  it('exposes section presence flags respecting content emptiness and hiddenSections', () => {
+    const cv = makeSampleCv();
+    cv.content.education = [
+      {
+        id: 'edu-1',
+        institution: 'University of London',
+        degree: 'BSc',
+        fieldOfStudy: 'Mathematics',
+        location: 'London',
+        startDate: '2015',
+        endDate: '2019',
+        gpa: '4.0',
+        highlights: ['First-class honors'],
+      },
+    ];
+    cv.content.skills = [{ id: 'sk-1', category: 'Core', items: ['TypeScript', 'Node.js'] }];
+    cv.content.projects = [
+      {
+        id: 'pr-1',
+        name: 'Engine',
+        role: 'Author',
+        url: 'https://ada.dev/engine',
+        startDate: '2021',
+        endDate: '',
+        description: 'Analytical engine simulator',
+        technologies: ['TypeScript', 'Rust'],
+        highlights: ['Open sourced'],
+      },
+    ];
+    cv.content.certifications = [
+      { id: 'c-1', name: 'AWS SA', issuer: 'AWS', issueDate: '2023', expiryDate: '', credentialId: '', url: '' },
+    ];
+    cv.content.languages = [{ id: 'l-1', name: 'English', proficiency: 'Native' }];
+    cv.content.references = [
+      { id: 'r-1', name: 'Charles Babbage', title: 'Professor', company: 'Cambridge', email: '', phone: '', relationship: 'Mentor' },
+    ];
+
+    const flagTemplate = {
+      html: [
+        '{{#hasPersonal}}[P]{{/hasPersonal}}',
+        '{{#hasSummary}}[SU]{{/hasSummary}}',
+        '{{#hasExperience}}[EX]{{/hasExperience}}',
+        '{{#hasEducation}}[ED]{{/hasEducation}}',
+        '{{#hasSkills}}[SK]{{/hasSkills}}',
+        '{{#hasProjects}}[PR]{{/hasProjects}}',
+        '{{#hasCertifications}}[CE]{{/hasCertifications}}',
+        '{{#hasLanguages}}[LA]{{/hasLanguages}}',
+        '{{#hasReferences}}[RE]{{/hasReferences}}',
+      ].join(''),
+      css: '',
+    };
+
+    const fullHtml = renderCvHtml(cv, flagTemplate);
+    expect(fullHtml).toContain('[P][SU][EX][ED][SK][PR][CE][LA][RE]');
+
+    cv.design.hiddenSections = ['personal', 'summary', 'experience', 'projects'];
+    const hiddenHtml = renderCvHtml(cv, flagTemplate);
+    expect(hiddenHtml).not.toContain('[P]');
+    expect(hiddenHtml).not.toContain('[SU]');
+    expect(hiddenHtml).not.toContain('[EX]');
+    expect(hiddenHtml).not.toContain('[PR]');
+    expect(hiddenHtml).toContain('[ED][SK][CE][LA][RE]');
+
+    const emptyCv: CvRenderInput = {
+      title: 'Empty CV',
+      design: createDefaultCvDesign(),
+      content: createEmptyCvContent(),
+    };
+    emptyCv.content.summary = '<p>   </p>';
+    const emptyHtml = renderCvHtml(emptyCv, flagTemplate);
+    expect(emptyHtml).not.toMatch(/\[(P|SU|EX|ED|SK|PR|CE|LA|RE)\]/);
+  });
+
+  it('computes derived dateRange, hasHighlights, itemsText, and technologiesText helpers', () => {
+    const cv = makeSampleCv();
+    cv.content.experience[0]!.endDate = '';
+    cv.content.experience.push({
+      id: 'exp-3',
+      company: 'Solo Lab',
+      role: 'Consultant',
+      location: '',
+      startDate: '2018-01',
+      endDate: '',
+      current: false,
+      summary: '',
+      highlights: [],
+    });
+    cv.content.education = [
+      {
+        id: 'edu-1',
+        institution: 'Oxford',
+        degree: 'MSc',
+        fieldOfStudy: 'CS',
+        location: 'UK',
+        startDate: '2016',
+        endDate: '2018',
+        gpa: '',
+        highlights: ['Dean list'],
+      },
+    ];
+    cv.content.skills = [
+      { id: 'sk-1', category: 'Languages', items: ['TypeScript', 'Python', 'Go'] },
+      { id: 'sk-2', category: 'Empty', items: [] },
+    ];
+    cv.content.projects = [
+      {
+        id: 'pr-1',
+        name: 'NexCV',
+        role: 'Lead',
+        url: '',
+        startDate: '2024',
+        endDate: '2025',
+        description: 'CV builder',
+        technologies: ['React', 'Express', 'MongoDB'],
+        highlights: ['100% typed'],
+      },
+    ];
+
+    const html = renderCvHtml(cv, {
+      html: [
+        '{{#experience}}<div class="exp">{{company}}|{{dateRange}}|{{#hasHighlights}}H{{/hasHighlights}}{{^hasHighlights}}NH{{/hasHighlights}}</div>{{/experience}}',
+        '{{#education}}<div class="edu">{{institution}}|{{dateRange}}|{{#hasHighlights}}H{{/hasHighlights}}</div>{{/education}}',
+        '{{#skills}}<div class="sk">{{category}}|{{#hasItems}}{{itemsText}}{{/hasItems}}{{^hasItems}}NONE{{/hasItems}}</div>{{/skills}}',
+        '{{#projects}}<div class="pr">{{name}}|{{dateRange}}|{{#hasTechnologies}}{{technologiesText}}{{/hasTechnologies}}|{{#hasHighlights}}H{{/hasHighlights}}</div>{{/projects}}',
+      ].join(''),
+      css: '',
+    });
+
+    expect(html).toContain('<div class="exp">Babbage Labs|2022-01 – Present|H</div>');
+    expect(html).toContain('<div class="exp">Royal Society|2019-06 – 2021-12|NH</div>');
+    expect(html).toContain('<div class="exp">Solo Lab|2018-01|NH</div>');
+    expect(html).toContain('<div class="edu">Oxford|2016 – 2018|H</div>');
+    expect(html).toContain('<div class="sk">Languages|TypeScript, Python, Go</div>');
+    expect(html).toContain('<div class="sk">Empty|NONE</div>');
+    expect(html).toContain('<div class="pr">NexCV|2024 – 2025|React · Express · MongoDB|H</div>');
+  });
+});
+
+describe('Admin & auth shared schemas', () => {
+  it('defaults UserProfileSchema.isSuspended to false and parses AdminStatsResponseSchema', () => {
+    const profile = UserProfileSchema.parse({
+      id: 'u-1',
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      plan: 'pro',
+      role: 'admin',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-02T00:00:00.000Z',
+    });
+    expect(profile.isSuspended).toBe(false);
+
+    const stats = AdminStatsResponseSchema.parse({
+      users: { total: 10, active: 9, suspended: 1, admins: 2, freePlan: 7, proPlan: 3 },
+      cvs: { total: 24 },
+      templates: { total: 5, active: 4, inactive: 1 },
+      monthlyUsage: { monthKey: '2026-12', pdfExportCount: 40, aiSummaryCount: 12, aiBulletsCount: 18 },
+      recentSignups: [
+        {
+          id: 'u-2',
+          name: 'Grace Hopper',
+          email: 'grace@example.com',
+          plan: 'free',
+          role: 'user',
+          isSuspended: false,
+          createdAt: '2026-12-10T10:00:00.000Z',
+        },
+      ],
+    });
+    expect(stats.templates.active).toBe(4);
+    expect(stats.recentSignups).toHaveLength(1);
+  });
+
+  it('validates AdminUpdateUserInputSchema, AdminUserListQuerySchema, and ListAdminTemplatesQuerySchema', () => {
+    expect(AdminUpdateUserInputSchema.safeParse({}).success).toBe(false);
+    expect(AdminUpdateUserInputSchema.parse({ role: 'admin' })).toEqual({ role: 'admin' });
+    expect(AdminUpdateUserInputSchema.parse({ plan: 'pro' })).toEqual({ plan: 'pro' });
+
+    const listQuery = AdminUserListQuerySchema.parse({ search: '   ', page: '2', limit: '50' });
+    expect(listQuery).toEqual({ search: undefined, status: 'all', page: 2, limit: 50 });
+    expect(AdminUserListQuerySchema.safeParse({ limit: 101 }).success).toBe(false);
+
+    const tplQuery = ListAdminTemplatesQuerySchema.parse({ category: 'ats' });
+    expect(tplQuery).toEqual({ category: 'ats', status: 'all' });
   });
 });

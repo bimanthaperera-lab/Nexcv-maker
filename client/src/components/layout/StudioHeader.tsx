@@ -70,6 +70,22 @@ export function StudioHeader() {
                 {item.label}
               </NavLink>
             ))}
+            {user?.role === 'admin' && (
+              <NavLink
+                to="/admin"
+                end={false}
+                className={({ isActive }) =>
+                  cn(
+                    'rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors duration-150',
+                    isActive
+                      ? 'bg-surface-subtle text-ink'
+                      : 'text-ink-secondary hover:text-ink hover:bg-canvas',
+                  )
+                }
+              >
+                Admin
+              </NavLink>
+            )}
           </nav>
         </div>
 

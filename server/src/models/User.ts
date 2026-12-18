@@ -9,6 +9,7 @@ export interface UserAttrs {
   passwordHash: string;
   plan: UserPlan;
   role: UserRole;
+  isSuspended: boolean;
   tokenVersion: number;
   avatarUrl: string | null;
 }
@@ -52,6 +53,12 @@ const userSchema = new Schema<UserDoc>(
       enum: ['user', 'admin'],
       default: 'user',
       required: true,
+    },
+    isSuspended: {
+      type: Boolean,
+      default: false,
+      required: true,
+      index: true,
     },
     tokenVersion: {
       type: Number,

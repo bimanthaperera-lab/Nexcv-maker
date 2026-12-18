@@ -30,6 +30,14 @@ export interface CvRepository {
     input: UpdateCvRecordInput,
   ): Promise<CvDocument | null>;
   deleteForUser(id: string, userId: string): Promise<boolean>;
+  countTotal(): Promise<number>;
+  countByUserIds(userIds: string[]): Promise<Record<string, number>>;
+  deleteManyByUserId(userId: string): Promise<number>;
+}
+
+interface CvCountAggRow {
+  _id: mongoose.Types.ObjectId;
+  count: number;
 }
 
 function toCvDocument(doc: CvDoc): CvDocument {
@@ -120,5 +128,42 @@ export class MongooseCvRepository implements CvRepository {
     }
     const result = await CvModel.deleteOne({ _id: id, userId });
     return result.deletedCount === 1;
+  }
+
+  async countTotal(): Promise<number> {
+    return CvModel.countDocuments({});
+  }
+
+  async countByUserIds(userIds: string[]): Promise<Record<string, number>> {
+    if (userIds.length === 0) {
+      return {};
+    }
+
+    const validObjectIds = Array.from(
+      new Set(userIds.filter((id) => mongoose.isValidObjectId(id))),
+    ).map((id) => new mongoose.Types.ObjectId(id));
+
+    if (validObjectIds.length === 0) {
+      return {};
+    }
+
+    const rows = await CvModel.aggregate<CvCountAggRow>([
+      { $match: { userId: { $in: validObjectIds } } },
+      { $group: { _id: '$userId', count: { $sum: 1 } } },
+    ]);
+
+    const counts: Record<string, number> = {};
+    for (const row of rows) {
+      counts[String(row._id)] = row.count;
+    }
+    return counts;
+  }
+
+  async deleteManyByUserId(userId: string): Promise<number> {
+    if (!mongoose.isValidObjectId(userId)) {
+      return 0;
+    }
+    const result = await CvModel.deleteMany({ userId });
+    return result.deletedCount ?? 0;
   }
 }

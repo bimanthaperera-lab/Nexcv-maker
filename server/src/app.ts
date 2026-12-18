@@ -4,6 +4,8 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 
 import type { Env } from './config/env.js';
+import { createAdminStatsController } from './controllers/adminStatsController.js';
+import { createAdminUsersController } from './controllers/adminUsersController.js';
 import { createAuthController } from './controllers/authController.js';
 import { createCvController } from './controllers/cvController.js';
 import { createTemplateController } from './controllers/templateController.js';
@@ -17,9 +19,15 @@ import {
   type TemplateRepository,
 } from './repositories/templateRepository.js';
 import {
+  MongooseUsageQuotaRepository,
+  type UsageQuotaRepository,
+} from './repositories/usageQuotaRepository.js';
+import {
   MongooseUserRepository,
   type UserRepository,
 } from './repositories/userRepository.js';
+import { createAdminStatsRouter } from './routes/adminStatsRoutes.js';
+import { createAdminUsersRouter } from './routes/adminUsersRoutes.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createCvRouter } from './routes/cvRoutes.js';
 import { createHealthRouter } from './routes/healthRoutes.js';
@@ -27,6 +35,8 @@ import {
   createAdminTemplateRouter,
   createPublicTemplateRouter,
 } from './routes/templateRoutes.js';
+import { AdminStatsService } from './services/adminStatsService.js';
+import { AdminUsersService } from './services/adminUsersService.js';
 import { AuthService } from './services/authService.js';
 import { CvService } from './services/cvService.js';
 import { TemplateService } from './services/templateService.js';
@@ -38,6 +48,7 @@ export interface AppDependencies {
   userRepo?: UserRepository;
   templateRepo?: TemplateRepository;
   cvRepo?: CvRepository;
+  usageQuotaRepo?: UsageQuotaRepository;
   bypassDbCheck?: boolean;
   authRateLimit?: RateLimitConfig;
 }
@@ -48,17 +59,31 @@ export function createApp(env: Env, deps: AppDependencies = {}): Express {
   const userRepo = deps.userRepo ?? new MongooseUserRepository();
   const templateRepo = deps.templateRepo ?? new MongooseTemplateRepository();
   const cvRepo = deps.cvRepo ?? new MongooseCvRepository();
+  const usageQuotaRepo = deps.usageQuotaRepo ?? new MongooseUsageQuotaRepository();
   const requireDb = createRequireDb(deps.bypassDbCheck ?? false);
-  const requireAuth = createRequireAuth(env);
+  const requireAuth = createRequireAuth(env, userRepo);
   const authRateLimiter = createAuthRateLimiter(env, deps.authRateLimit);
 
   const authService = new AuthService(userRepo, env);
   const templateService = new TemplateService(templateRepo);
   const cvService = new CvService(cvRepo);
+  const adminStatsService = new AdminStatsService({
+    userRepo,
+    cvRepo,
+    templateRepo,
+    usageQuotaRepo,
+  });
+  const adminUsersService = new AdminUsersService({
+    userRepo,
+    cvRepo,
+    usageQuotaRepo,
+  });
 
   const authController = createAuthController(authService, env);
   const templateController = createTemplateController(templateService);
   const cvController = createCvController(cvService);
+  const adminStatsController = createAdminStatsController(adminStatsService);
+  const adminUsersController = createAdminUsersController(adminUsersService);
 
   app.disable('x-powered-by');
   app.use(helmet());
@@ -93,6 +118,22 @@ export function createApp(env: Env, deps: AppDependencies = {}): Express {
     '/api/v1/admin/templates',
     createAdminTemplateRouter({
       controller: templateController,
+      requireAuth,
+      requireDb,
+    }),
+  );
+  app.use(
+    '/api/v1/admin/stats',
+    createAdminStatsRouter({
+      controller: adminStatsController,
+      requireAuth,
+      requireDb,
+    }),
+  );
+  app.use(
+    '/api/v1/admin/users',
+    createAdminUsersRouter({
+      controller: adminUsersController,
       requireAuth,
       requireDb,
     }),

@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
 export interface TabItem<T extends string = string> {
@@ -28,6 +28,7 @@ export function Tabs<T extends string = string>({
   panelClassName,
 }: TabsProps<T>) {
   const baseId = useId();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeItem = items.find((item) => item.value === value) ?? items[0];
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -52,6 +53,7 @@ export function Tabs<T extends string = string>({
     const target = items[nextIndex];
     if (target) {
       onChange(target.value);
+      tabRefs.current[nextIndex]?.focus();
     }
   };
 
@@ -74,6 +76,9 @@ export function Tabs<T extends string = string>({
           return (
             <button
               key={item.value}
+              ref={(element) => {
+                tabRefs.current[index] = element;
+              }}
               id={tabId}
               type="button"
               role="tab"

@@ -13,6 +13,13 @@ export const TemplateCategorySchema = z.enum([
 ]);
 
 export const TemplateTierSchema = z.enum(['free', 'pro']);
+export const AdminTemplateStatusFilterSchema = z.enum(['all', 'active', 'inactive']);
+
+export const ListAdminTemplatesQuerySchema = z.object({
+  category: TemplateCategorySchema.optional(),
+  tier: TemplateTierSchema.optional(),
+  status: AdminTemplateStatusFilterSchema.default('all'),
+});
 
 export const TemplateDefaultDesignSchema = z.object({
   accentColor: HexColorSchema.default('#2563EB'),
@@ -88,6 +95,8 @@ export const UpdateTemplateInputSchema = z.object({
 
 export type TemplateCategory = z.infer<typeof TemplateCategorySchema>;
 export type TemplateTier = z.infer<typeof TemplateTierSchema>;
+export type AdminTemplateStatusFilter = z.infer<typeof AdminTemplateStatusFilterSchema>;
+export type ListAdminTemplatesQuery = z.infer<typeof ListAdminTemplatesQuerySchema>;
 export type TemplateDefaultDesign = z.infer<typeof TemplateDefaultDesignSchema>;
 export type TemplateMetadata = z.infer<typeof TemplateMetadataSchema>;
 export type TemplateBundle = z.infer<typeof TemplateBundleSchema>;

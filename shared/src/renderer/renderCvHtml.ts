@@ -189,23 +189,76 @@ function renderNodes(nodes: AstNode[], contextStack: unknown[]): string {
   return output;
 }
 
+function formatDateRange(startDate: string, endDate: string, current = false): string {
+  const start = startDate.trim();
+  const end = current ? 'Present' : endDate.trim();
+  if (start && end) return `${start} – ${end}`;
+  return start || end;
+}
+
+function hasTextContent(htmlOrText: string): boolean {
+  return htmlOrText.replace(/<[^>]*>/g, '').trim().length > 0;
+}
+
 function buildRenderContext(cv: CvRenderInput): Record<string, unknown> {
   const hidden = new Set(cv.design.hiddenSections);
 
+  const personal = hidden.has('personal') ? undefined : cv.content.personal;
+  const summary = hidden.has('summary') ? '' : cv.content.summary;
+  const experience = hidden.has('experience')
+    ? []
+    : cv.content.experience.map((item) => ({
+        ...item,
+        hasHighlights: item.highlights.length > 0,
+        dateRange: formatDateRange(item.startDate, item.endDate, item.current),
+      }));
+  const education = hidden.has('education')
+    ? []
+    : cv.content.education.map((item) => ({
+        ...item,
+        hasHighlights: item.highlights.length > 0,
+        dateRange: formatDateRange(item.startDate, item.endDate),
+      }));
+  const skills = hidden.has('skills')
+    ? []
+    : cv.content.skills.map((item) => ({
+        ...item,
+        hasItems: item.items.length > 0,
+        itemsText: item.items.join(', '),
+      }));
+  const projects = hidden.has('projects')
+    ? []
+    : cv.content.projects.map((item) => ({
+        ...item,
+        hasTechnologies: item.technologies.length > 0,
+        technologiesText: item.technologies.join(' · '),
+        hasHighlights: item.highlights.length > 0,
+        dateRange: formatDateRange(item.startDate, item.endDate),
+      }));
+  const certifications = hidden.has('certifications') ? [] : cv.content.certifications;
+  const languages = hidden.has('languages') ? [] : cv.content.languages;
+  const references = hidden.has('references') ? [] : cv.content.references;
+
   const visibleContent = {
-    personal: hidden.has('personal') ? undefined : cv.content.personal,
-    summary: hidden.has('summary') ? '' : cv.content.summary,
-    experience: hidden.has('experience') ? [] : cv.content.experience,
-    education: hidden.has('education') ? [] : cv.content.education,
-    skills: hidden.has('skills') ? [] : cv.content.skills,
-    projects: hidden.has('projects') ? [] : cv.content.projects,
-    certifications: hidden.has('certifications') ? [] : cv.content.certifications,
-    languages: hidden.has('languages') ? [] : cv.content.languages,
-    references: hidden.has('references') ? [] : cv.content.references,
+    personal, summary, experience, education, skills,
+    projects, certifications, languages, references,
+  };
+
+  const sectionFlags = {
+    hasPersonal: personal !== undefined && Object.values(personal).some((v) => v.trim().length > 0),
+    hasSummary: hasTextContent(summary),
+    hasExperience: experience.length > 0,
+    hasEducation: education.length > 0,
+    hasSkills: skills.length > 0,
+    hasProjects: projects.length > 0,
+    hasCertifications: certifications.length > 0,
+    hasLanguages: languages.length > 0,
+    hasReferences: references.length > 0,
   };
 
   return {
     ...visibleContent,
+    ...sectionFlags,
     title: cv.title,
     design: cv.design,
     content: visibleContent,

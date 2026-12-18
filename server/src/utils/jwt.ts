@@ -13,6 +13,7 @@ const AccessPayloadSchema = z.object({
   sub: z.string().min(1),
   role: z.enum(['user', 'admin']),
   plan: z.enum(['free', 'pro']),
+  tv: z.number().int().min(0),
   typ: z.literal('access'),
 });
 
@@ -26,6 +27,10 @@ export interface AuthenticatedUser {
   id: string;
   role: UserRole;
   plan: UserPlan;
+}
+
+export interface AccessTokenPayload extends AuthenticatedUser {
+  tv: number;
 }
 
 export interface RefreshTokenPayload {
@@ -54,12 +59,13 @@ export function parseDurationToMs(duration: string, fallbackMs: number): number 
   return amount * multiplier;
 }
 
-export function signAccessToken(user: AuthenticatedUser, env: Env): string {
+export function signAccessToken(user: AccessTokenPayload, env: Env): string {
   return jwt.sign(
     {
       sub: user.id,
       role: user.role,
       plan: user.plan,
+      tv: user.tv,
       typ: 'access',
     },
     env.JWT_ACCESS_SECRET,
@@ -89,7 +95,7 @@ export function signRefreshToken(
   );
 }
 
-export function verifyAccessToken(token: string, env: Env): AuthenticatedUser {
+export function verifyAccessToken(token: string, env: Env): AccessTokenPayload {
   try {
     const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET, {
       algorithms: ['HS256'],
@@ -98,10 +104,18 @@ export function verifyAccessToken(token: string, env: Env): AuthenticatedUser {
     if (!parsed.success) {
       throw new AppError(401, 'UNAUTHORIZED', 'Invalid access token');
     }
+    if (
+      typeof parsed.data.tv !== 'number' ||
+      !Number.isInteger(parsed.data.tv) ||
+      parsed.data.tv < 0
+    ) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Invalid access token');
+    }
     return {
       id: parsed.data.sub,
       role: parsed.data.role,
       plan: parsed.data.plan,
+      tv: parsed.data.tv,
     };
   } catch (err) {
     if (err instanceof AppError) {

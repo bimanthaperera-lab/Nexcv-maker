@@ -1,5 +1,6 @@
 import {
   CreateTemplateInputSchema,
+  ListAdminTemplatesQuerySchema,
   TemplateCategorySchema,
   TemplateSlugParamSchema,
   TemplateTierSchema,
@@ -47,6 +48,16 @@ export function createAdminTemplateRouter(deps: TemplateRouterDeps): Router {
 
   router.use(deps.requireDb, deps.requireAuth, requireRole('admin'));
 
+  router.get(
+    '/',
+    validateRequest({ query: ListAdminTemplatesQuerySchema }),
+    deps.controller.listAdmin,
+  );
+  router.get(
+    '/:slug',
+    validateRequest({ params: TemplateSlugParamSchema }),
+    deps.controller.getAdminBySlug,
+  );
   router.post(
     '/',
     validateRequest({ body: CreateTemplateInputSchema }),

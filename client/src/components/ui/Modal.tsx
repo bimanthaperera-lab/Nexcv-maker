@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../../lib/cn';
 
@@ -19,6 +19,9 @@ const SIZE_CLASSES: Record<NonNullable<ModalProps['size']>, string> = {
   lg: 'max-w-2xl',
 };
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({
   open,
   onClose,
@@ -30,15 +33,77 @@ export function Modal({
 }: ModalProps) {
   const titleId = useId();
   const descriptionId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+
+  if (open && !wasOpenRef.current) {
+    if (
+      typeof document !== 'undefined' &&
+      document.activeElement instanceof HTMLElement &&
+      !dialogRef.current?.contains(document.activeElement)
+    ) {
+      previouslyFocusedRef.current = document.activeElement;
+    }
+  }
+  wasOpenRef.current = open;
 
   useEffect(() => {
     if (!open) {
       return undefined;
     }
 
+    const dialogElement = dialogRef.current;
+
+    const getFocusableElements = (): HTMLElement[] => {
+      const container = dialogRef.current;
+      if (!container) {
+        return [];
+      }
+      return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (element) => element.getAttribute('aria-hidden') !== 'true',
+      );
+    };
+
+    if (!dialogRef.current?.contains(document.activeElement)) {
+      const initialFocusable = getFocusableElements()[0] ?? dialogRef.current;
+      initialFocusable?.focus();
+    }
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+
+      if (event.key !== 'Tab') {
+        return;
+      }
+
+      const container = dialogRef.current;
+      const focusable = getFocusableElements();
+      if (focusable.length === 0) {
+        event.preventDefault();
+        container?.focus();
+        return;
+      }
+
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      const active = document.activeElement;
+
+      if (event.shiftKey) {
+        if (!container?.contains(active) || active === first || active === container) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!container?.contains(active) || active === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
 
@@ -49,8 +114,15 @@ export function Modal({
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', handleKeyDown);
+      if (!dialogElement?.isConnected) {
+        const toRestore = previouslyFocusedRef.current;
+        previouslyFocusedRef.current = null;
+        if (toRestore?.isConnected) {
+          toRestore.focus();
+        }
+      }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) {
     return null;
@@ -67,12 +139,14 @@ export function Modal({
         className="fixed inset-0 bg-ink/25 backdrop-blur-[2px]"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
         className={cn(
-          'relative z-10 w-full rounded-xl border border-border bg-surface shadow-studio-md',
+          'relative z-10 w-full rounded-xl border border-border bg-surface shadow-studio-md outline-none',
           SIZE_CLASSES[size],
         )}
       >

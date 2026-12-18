@@ -1,4 +1,5 @@
 import type {
+  AdminTemplateStatusFilter,
   CreateTemplateInput,
   TemplateBundle,
   TemplateCategory,
@@ -13,6 +14,18 @@ export interface ListTemplatesFilter {
   category?: TemplateCategory;
   tier?: TemplateTier;
   includeInactive?: boolean;
+  status?: AdminTemplateStatusFilter;
+}
+
+export interface TemplateStats {
+  total: number;
+  active: number;
+  inactive: number;
+}
+
+export interface UpsertTemplateResult {
+  template: TemplateBundle;
+  created: boolean;
 }
 
 export interface TemplateRepository {
@@ -21,6 +34,13 @@ export interface TemplateRepository {
   create(input: CreateTemplateInput): Promise<TemplateBundle>;
   updateBySlug(slug: string, input: UpdateTemplateInput): Promise<TemplateBundle | null>;
   deleteBySlug(slug: string): Promise<boolean>;
+  countStats(): Promise<TemplateStats>;
+  upsertBySlug(input: CreateTemplateInput): Promise<UpsertTemplateResult>;
+}
+
+interface TemplateStatsAggRow {
+  total: number;
+  active: number;
 }
 
 const DEFAULT_TEMPLATE_DESIGN = {
@@ -66,7 +86,11 @@ function toBundle(doc: TemplateDoc): TemplateBundle {
 export class MongooseTemplateRepository implements TemplateRepository {
   async listMetadata(filter: ListTemplatesFilter = {}): Promise<TemplateMetadata[]> {
     const query: Record<string, unknown> = {};
-    if (!filter.includeInactive) {
+    if (filter.status === 'active') {
+      query.isActive = true;
+    } else if (filter.status === 'inactive') {
+      query.isActive = false;
+    } else if (filter.status === undefined && !filter.includeInactive) {
       query.isActive = true;
     }
     if (filter.category) {
@@ -149,5 +173,55 @@ export class MongooseTemplateRepository implements TemplateRepository {
   async deleteBySlug(slug: string): Promise<boolean> {
     const result = await TemplateModel.deleteOne({ slug: slug.toLowerCase() });
     return result.deletedCount === 1;
+  }
+
+  async countStats(): Promise<TemplateStats> {
+    const [row] = await TemplateModel.aggregate<TemplateStatsAggRow>([
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          active: { $sum: { $cond: [{ $eq: ['$isActive', true] }, 1, 0] } },
+        },
+      },
+    ]);
+
+    const total = row?.total ?? 0;
+    const active = row?.active ?? 0;
+    return {
+      total,
+      active,
+      inactive: total - active,
+    };
+  }
+
+  async upsertBySlug(input: CreateTemplateInput): Promise<UpsertTemplateResult> {
+    const normalizedSlug = input.slug.trim().toLowerCase();
+    const existing = await TemplateModel.findOne({ slug: normalizedSlug });
+
+    if (!existing) {
+      const created = await this.create({
+        ...input,
+        slug: normalizedSlug,
+      });
+      return { template: created, created: true };
+    }
+
+    existing.name = input.name;
+    existing.description = input.description;
+    existing.category = input.category;
+    existing.tier = input.tier;
+    existing.version = input.version;
+    existing.previewImageUrl = input.previewImageUrl ?? null;
+    existing.tags = [...input.tags];
+    existing.defaultDesign = {
+      ...DEFAULT_TEMPLATE_DESIGN,
+      ...input.defaultDesign,
+    };
+    existing.html = input.html;
+    existing.css = input.css;
+    await existing.save();
+
+    return { template: toBundle(existing), created: false };
   }
 }

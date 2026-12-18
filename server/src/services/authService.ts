@@ -2,7 +2,11 @@ import type { LoginInput, RegisterInput, UserProfile } from '@nexcv/shared';
 import bcrypt from 'bcryptjs';
 
 import type { Env } from '../config/env.js';
-import { toUserProfile, type UserRepository } from '../repositories/userRepository.js';
+import {
+  toUserProfile,
+  type StoredUserRecord,
+  type UserRepository,
+} from '../repositories/userRepository.js';
 import { AppError } from '../utils/appError.js';
 import {
   signAccessToken,
@@ -62,6 +66,10 @@ export class AuthService {
       throw new AppError(401, 'UNAUTHORIZED', 'Invalid email or password');
     }
 
+    if (user.isSuspended) {
+      throw new AppError(403, 'FORBIDDEN', 'Account suspended');
+    }
+
     return this.buildSession(user);
   }
 
@@ -77,6 +85,10 @@ export class AuthService {
     );
 
     if (!rotated) {
+      const existing = await this.userRepo.findById(payload.userId);
+      if (existing?.isSuspended) {
+        throw new AppError(403, 'FORBIDDEN', 'Account suspended');
+      }
       throw new AppError(401, 'UNAUTHORIZED', 'Session has expired or been revoked');
     }
 
@@ -105,23 +117,20 @@ export class AuthService {
     if (!user) {
       throw new AppError(401, 'UNAUTHORIZED', 'User account no longer exists');
     }
+    if (user.isSuspended) {
+      throw new AppError(403, 'FORBIDDEN', 'Account suspended');
+    }
     return toUserProfile(user);
   }
 
-  private buildSession(record: {
-    id: string;
-    name: string;
-    email: string;
-    passwordHash: string;
-    plan: 'free' | 'pro';
-    role: 'user' | 'admin';
-    tokenVersion: number;
-    avatarUrl: string | null;
-    createdAt: string;
-    updatedAt: string;
-  }): AuthSessionResult {
+  private buildSession(record: StoredUserRecord): AuthSessionResult {
     const accessToken = signAccessToken(
-      { id: record.id, role: record.role, plan: record.plan },
+      {
+        id: record.id,
+        role: record.role,
+        plan: record.plan,
+        tv: record.tokenVersion,
+      },
       this.env,
     );
     const refreshToken = signRefreshToken(record.id, record.tokenVersion, this.env);
