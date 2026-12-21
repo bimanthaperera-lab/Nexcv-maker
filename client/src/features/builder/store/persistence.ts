@@ -1,6 +1,11 @@
 import { CvContentSchema, CvDesignSchema, type CvContent } from '@nexcv/shared';
 import { z } from 'zod';
-import { createItemId, createNewDraft, type StudioCvDraft } from './types';
+import {
+  createItemId,
+  createNewDraft,
+  isDefaultTypographyDesign,
+  type StudioCvDraft,
+} from './types';
 
 export const STORAGE_KEY = 'nexcv_studio_drafts_v1';
 
@@ -15,6 +20,7 @@ const PersistedDraftSchema = z.object({
   content: CvContentSchema,
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
+  hasCustomDesign: z.boolean().optional(),
 });
 
 export function cloneContentWithFreshIds(content: CvContent): CvContent {
@@ -44,7 +50,15 @@ export function hydratePersistedState(
           for (const entry of record.drafts) {
             const parsedDraft = PersistedDraftSchema.safeParse(entry);
             if (parsedDraft.success) {
-              recovered.push(parsedDraft.data);
+              const draft = parsedDraft.data;
+              const hasCustomDesign =
+                draft.hasCustomDesign !== undefined
+                  ? draft.hasCustomDesign
+                  : !isDefaultTypographyDesign(draft.design) || draft.templateSlug !== null;
+              recovered.push({
+                ...draft,
+                hasCustomDesign,
+              });
             }
           }
           if (recovered.length > 0) {

@@ -1,31 +1,130 @@
-import type { TemplateMetadata } from '@nexcv/shared';
-import { useQuery } from '@tanstack/react-query';
-import { Check, Database, Loader2, Sparkles } from 'lucide-react';
-import { useState } from 'react';
-import toast from 'react-hot-toast';
+import type { TemplateCategory, TemplateMetadata } from '@nexcv/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertCircle, RefreshCw } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Badge, Button } from '../../../components/ui';
 import { cn } from '../../../lib/cn';
-import { getTemplateBundleApi, listTemplatesApi } from '../api/templateApi';
+import {
+  getTemplateBundleApi,
+  listTemplatesApi,
+  templateBundleQueryKey,
+  TEMPLATES_LIST_QUERY_KEY,
+} from '../api/templateApi';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
+import { TemplatePreviewCard } from './TemplatePreviewCard';
+
+type CategoryFilter = 'all' | TemplateCategory;
+
+const CATEGORY_TABS: ReadonlyArray<{ value: CategoryFilter; label: string }> = [
+  { value: 'all', label: 'All' },
+  { value: 'ats', label: 'ATS' },
+  { value: 'modern', label: 'Modern' },
+  { value: 'tech', label: 'Tech' },
+  { value: 'executive', label: 'Executive' },
+];
+
+const SKELETON_CARD_KEYS = [0, 1, 2, 3] as const;
+
+function TemplatePickerSkeleton() {
+  return (
+    <div role="status" aria-label="Loading templates" className="grid grid-cols-2 gap-2.5">
+      {SKELETON_CARD_KEYS.map((key) => (
+        <div key={key} className="overflow-hidden rounded-lg border border-border bg-surface">
+          <div className="border-b border-border bg-canvas p-2">
+            <div className="aspect-[210/297] w-full animate-pulse rounded-[2px] bg-surface-subtle" />
+          </div>
+          <div className="space-y-2 p-2.5">
+            <div className="h-3 w-3/4 animate-pulse rounded bg-surface-subtle" />
+            <div className="flex items-center gap-1">
+              <div className="h-4 w-10 animate-pulse rounded-full bg-surface-subtle" />
+              <div className="h-4 w-8 animate-pulse rounded-full bg-surface-subtle" />
+            </div>
+            <div className="flex items-center gap-1.5 pt-0.5">
+              <div className="h-2 w-2 animate-pulse rounded-full bg-surface-subtle" />
+              <div className="h-2.5 w-14 animate-pulse rounded bg-surface-subtle" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function TemplatePicker() {
+  const queryClient = useQueryClient();
   const draft = useCvBuilderStore((state) => state.getActiveDraft());
   const activeTemplateBundle = useCvBuilderStore((state) => state.activeTemplateBundle);
   const setActiveTemplateBundle = useCvBuilderStore((state) => state.setActiveTemplateBundle);
-  const setTemplateSlug = useCvBuilderStore((state) => state.setTemplateSlug);
+  const applyTemplateSelection = useCvBuilderStore((state) => state.applyTemplateSelection);
+
+  const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [loadingSlug, setLoadingSlug] = useState<string | null>(null);
+  const [selectionError, setSelectionError] = useState<string | null>(null);
+
+  const latestSelectionRef = useRef(0);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    return () => {
+      latestSelectionRef.current += 1;
+    };
+  }, []);
 
   const templatesQuery = useQuery<TemplateMetadata[]>({
-    queryKey: ['templates'],
+    queryKey: TEMPLATES_LIST_QUERY_KEY,
     queryFn: () => listTemplatesApi(),
     retry: false,
     staleTime: 60_000,
   });
 
+  const templates = useMemo(() => templatesQuery.data ?? [], [templatesQuery.data]);
+  const isCatalogLoaded =
+    !templatesQuery.isPending && !templatesQuery.isError && templates.length > 0;
+  const hasDynamicTemplate = activeTemplateBundle !== null || draft.templateSlug !== null;
+
+  const categoryCounts = useMemo<Record<CategoryFilter, number>>(() => {
+    const counts: Record<CategoryFilter, number> = { all: templates.length, ats: 0, modern: 0, tech: 0, executive: 0 };
+    for (const tpl of templates) counts[tpl.category] += 1;
+    return counts;
+  }, [templates]);
+
+  const filteredTemplates = useMemo(
+    () => (activeCategory === 'all' ? templates : templates.filter((tpl) => tpl.category === activeCategory)),
+    [templates, activeCategory],
+  );
+
+  const activeCategoryLabel = CATEGORY_TABS.find((tab) => tab.value === activeCategory)?.label ?? activeCategory;
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    const lastIndex = CATEGORY_TABS.length - 1;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % CATEGORY_TABS.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + CATEGORY_TABS.length) % CATEGORY_TABS.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = lastIndex;
+
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = CATEGORY_TABS[nextIndex];
+    if (!nextTab) return;
+    setActiveCategory(nextTab.value);
+    tabRefs.current[nextIndex]?.focus();
+  };
+
   const handleSelectTemplate = async (template: TemplateMetadata) => {
+    const requestId = latestSelectionRef.current + 1;
+    latestSelectionRef.current = requestId;
     setLoadingSlug(template.slug);
+    setSelectionError(null);
+
     try {
-      const bundle = await getTemplateBundleApi(template.slug);
+      const bundle = await queryClient.fetchQuery({
+        queryKey: templateBundleQueryKey(template.slug),
+        queryFn: () => getTemplateBundleApi(template.slug),
+        staleTime: Infinity,
+      });
+      if (latestSelectionRef.current !== requestId) return;
+
       setActiveTemplateBundle({
         slug: bundle.slug,
         name: bundle.name,
@@ -33,101 +132,134 @@ export function TemplatePicker() {
         css: bundle.css,
         version: bundle.version,
       });
-      setTemplateSlug(bundle.slug);
-      toast.success(`Switched template to ${bundle.name}.`);
-    } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : 'Unable to load template from MongoDB.';
-      toast.error(message);
+      applyTemplateSelection(bundle.slug, bundle.defaultDesign);
+    } catch {
+      if (latestSelectionRef.current !== requestId) return;
+      setSelectionError(`Unable to apply ${template.name}. Please try again.`);
     } finally {
-      setLoadingSlug(null);
+      if (latestSelectionRef.current === requestId) {
+        setLoadingSlug(null);
+      }
     }
   };
 
   const handleClearTemplate = () => {
+    latestSelectionRef.current += 1;
+    setLoadingSlug(null);
+    setSelectionError(null);
     setActiveTemplateBundle(null);
-    setTemplateSlug(null);
+    applyTemplateSelection(null);
   };
 
-  const templates = templatesQuery.data ?? [];
-
   return (
-    <section className="rounded-lg border border-border bg-canvas/70 p-3.5 space-y-3">
+    <section aria-label="Templates" className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-          <Database className="h-3.5 w-3.5 text-ink-secondary" aria-hidden="true" />
-          <span>Dynamic template</span>
-        </div>
+        <h3 className="text-xs font-semibold text-ink">Templates</h3>
         <div className="flex items-center gap-1.5">
-          {activeTemplateBundle && (
-            <Button size="sm" variant="ghost" onClick={handleClearTemplate}>
-              Wireframe
+          {hasDynamicTemplate && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={handleClearTemplate}
+              className="h-6 px-2 text-[11px]"
+            >
+              Use wireframe
             </Button>
           )}
-          <Badge variant={activeTemplateBundle ? 'success' : 'neutral'} mono>
-            {activeTemplateBundle ? `v${activeTemplateBundle.version}` : 'MongoDB'}
-          </Badge>
+          {activeTemplateBundle && (
+            <Badge variant="neutral" mono className="tabular-nums">
+              v{activeTemplateBundle.version}
+            </Badge>
+          )}
         </div>
       </div>
 
-      {templatesQuery.isLoading ? (
-        <div className="flex items-center gap-2 py-2 text-xs text-ink-secondary">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          <span>Loading published templates from MongoDB...</span>
-        </div>
-      ) : templatesQuery.isError ? (
-        <p className="text-xs leading-relaxed text-ink-secondary">
-          Connect MongoDB to load dynamic templates. While offline, your live preview uses the
-          neutral Studio wireframe sheet.
-        </p>
-      ) : templates.length === 0 ? (
-        <p className="text-xs leading-relaxed text-ink-secondary">
-          No published templates in MongoDB yet. Templates are loaded dynamically from the database
-          (never hardcoded) and will appear here as soon as they are seeded or published via the
-          Admin API.
-        </p>
-      ) : (
-        <div className="grid gap-2">
-          {templates.map((tpl) => {
-            const selected = draft.templateSlug === tpl.slug;
-            const busy = loadingSlug === tpl.slug;
+      {isCatalogLoaded && (
+        <div role="tablist" aria-label="Filter templates by category" className="flex flex-wrap items-center gap-1">
+          {CATEGORY_TABS.map((tab, index) => {
+            const isActive = activeCategory === tab.value;
             return (
               <button
-                key={tpl.slug}
+                key={tab.value}
+                ref={(el) => { tabRefs.current[index] = el; }}
                 type="button"
-                disabled={busy}
-                onClick={() => void handleSelectTemplate(tpl)}
+                role="tab"
+                aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => setActiveCategory(tab.value)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  'flex w-full items-start justify-between gap-3 rounded-md border p-2.5 text-left transition-colors',
-                  selected
-                    ? 'border-accent bg-surface ring-1 ring-accent/25'
-                    : 'border-border bg-surface hover:border-border-strong',
+                  'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs transition-colors cursor-pointer',
+                  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                  isActive
+                    ? 'border-accent/25 bg-accent-soft font-medium text-accent'
+                    : 'border-transparent bg-transparent text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                 )}
               >
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-xs font-semibold text-ink">{tpl.name}</span>
-                    {tpl.tier === 'pro' && (
-                      <Sparkles className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
-                    )}
-                  </div>
-                  {tpl.description && (
-                    <p className="line-clamp-2 text-[11px] text-ink-secondary">{tpl.description}</p>
-                  )}
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <Badge variant="neutral" mono>
-                    {tpl.category}
-                  </Badge>
-                  {busy ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
-                  ) : selected ? (
-                    <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                  ) : null}
-                </div>
+                <span>{tab.label}</span>
+                <span aria-hidden="true" className={cn('font-mono tabular-nums text-[10px]', isActive ? 'text-accent/80' : 'text-ink-muted')}>
+                  {categoryCounts[tab.value]}
+                </span>
               </button>
             );
           })}
+        </div>
+      )}
+
+      {isCatalogLoaded && draft.hasCustomDesign && (
+        <p className="text-[11px] text-ink-secondary">Custom design preserved when switching templates.</p>
+      )}
+
+      {selectionError && (
+        <div role="alert" className="flex items-start gap-2 rounded-md border border-danger/25 bg-danger-soft px-3 py-2 text-xs text-danger">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{selectionError}</span>
+        </div>
+      )}
+
+      {templatesQuery.isPending ? (
+        <TemplatePickerSkeleton />
+      ) : templatesQuery.isError ? (
+        <div role="alert" className="space-y-2.5 rounded-lg border border-danger/25 bg-surface p-3.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+            <AlertCircle className="h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
+            <span>Unable to load templates</span>
+          </div>
+          <p className="text-xs leading-relaxed text-ink-secondary">
+            The neutral Studio wireframe remains active so you can continue editing your resume.
+          </p>
+          <Button size="sm" variant="secondary" leftIcon={<RefreshCw className="h-3.5 w-3.5" />} loading={templatesQuery.isFetching} onClick={() => void templatesQuery.refetch()}>
+            Retry
+          </Button>
+        </div>
+      ) : templates.length === 0 ? (
+        <div className="space-y-2.5 rounded-lg border border-dashed border-border-strong bg-canvas/60 p-4 text-center">
+          <p className="text-xs font-semibold text-ink">No published templates available</p>
+          <p className="text-xs leading-relaxed text-ink-secondary">
+            The neutral Studio wireframe stays active while no published templates are listed.
+          </p>
+          <Button size="sm" variant="secondary" leftIcon={<RefreshCw className="h-3.5 w-3.5" />} loading={templatesQuery.isFetching} onClick={() => void templatesQuery.refetch()}>
+            Refresh
+          </Button>
+        </div>
+      ) : filteredTemplates.length === 0 ? (
+        <div className="space-y-2 rounded-lg border border-dashed border-border-strong bg-canvas/60 p-3.5 text-center">
+          <p className="text-xs text-ink-secondary">No templates in {activeCategoryLabel} yet.</p>
+          <Button size="sm" variant="secondary" onClick={() => setActiveCategory('all')}>
+            Show all
+          </Button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2.5">
+          {filteredTemplates.map((template) => (
+            <TemplatePreviewCard
+              key={template.slug}
+              template={template}
+              isSelected={draft.templateSlug === template.slug}
+              isLoadingSelection={loadingSlug === template.slug}
+              onSelect={(selected) => void handleSelectTemplate(selected)}
+            />
+          ))}
         </div>
       )}
     </section>

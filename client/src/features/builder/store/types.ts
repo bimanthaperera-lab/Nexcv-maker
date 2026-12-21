@@ -13,6 +13,7 @@ import {
   type ProjectItem,
   type ReferenceItem,
   type SkillGroup,
+  type TemplateDefaultDesign,
 } from '@nexcv/shared';
 
 export type SyncStatus = 'local' | 'saving' | 'saved' | 'error';
@@ -26,6 +27,18 @@ export interface StudioCvDraft {
   createdAt: string;
   updatedAt: string;
   isServerBacked?: boolean;
+  hasCustomDesign?: boolean;
+}
+
+export function isDefaultTypographyDesign(design: CvDesign): boolean {
+  const defaults = createDefaultCvDesign();
+  return (
+    design.accentColor.trim().toLowerCase() === defaults.accentColor.trim().toLowerCase() &&
+    design.fontFamily === defaults.fontFamily &&
+    design.fontScale === defaults.fontScale &&
+    design.lineHeight === defaults.lineHeight &&
+    design.sectionGap === defaults.sectionGap
+  );
 }
 
 export function cvDocumentToDraft(doc: CvDocument): StudioCvDraft {
@@ -38,6 +51,7 @@ export function cvDocumentToDraft(doc: CvDocument): StudioCvDraft {
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     isServerBacked: true,
+    hasCustomDesign: !isDefaultTypographyDesign(doc.design) || doc.templateSlug !== null,
   };
 }
 
@@ -72,6 +86,7 @@ export function createNewDraft(title = 'Untitled Resume'): StudioCvDraft {
     content: createEmptyCvContent(),
     createdAt: now,
     updatedAt: now,
+    hasCustomDesign: false,
   };
 }
 
@@ -111,6 +126,7 @@ export interface CvBuilderStoreState {
   setPreviewZoom: (zoom: number) => void;
   setActiveTemplateBundle: (bundle: ActiveTemplateBundle | null) => void;
   setTemplateSlug: (slug: string | null) => void;
+  applyTemplateSelection: (slug: string | null, defaultDesign?: TemplateDefaultDesign) => void;
 
   updateTitle: (title: string) => void;
   updatePersonal: (patch: Partial<PersonalInfo>) => void;

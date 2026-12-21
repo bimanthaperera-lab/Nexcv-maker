@@ -31,7 +31,7 @@ Real-world delivery is organized into **8 Release Phases** executed as **complex
 1. **Architecture & Shared Contracts** — Sprint 0 *(Done)*
 2. **Core UI Primitives & Local Builder MVP** — Sprint 1 *(Done)*
 3. **Database Design, Auth, Core APIs & Sync Hardening** — Sprint 2 *(Done)*
-4. **Admin Portal (Dashboard, Templates & Users) & Builder Picker** — Sprints 3–7 *(30 tasks -> 5 sprints)*
+4. **Admin Portal (Dashboard, Templates & Users) & Builder Picker** — Sprints 3–7 *(Done — 30 tasks -> 5 sprints)*
 5. **Account Settings Modal, Dashboard Quotas & CV Photo Pipeline** — Sprints 8–11 *(18 tasks -> 4 vertical/security sprints; no separate `/profile` page)*
 6. **Puppeteer A4 PDF Export & Gemini AI Assistant** — Sprints 12–17 *(29 tasks -> 6 vertical/core sprints)*
 7. **Consumer UI/UX Redesign, WCAG 2.2 AA, E2E & Performance** — Sprints 18–22 *(27 tasks -> 5 UI/QA/perf sprints)*
@@ -77,9 +77,9 @@ flowchart LR
 | **[Sprint 3](#sprint-3--starter-template-seeding--admin-stats-api-done)** | Admin Portal & Templates | Starter Template Seeding & Admin Stats API | Medium | 6 / 6 | **Done** (`8d416de`) | 5 seeded ATS templates (`npm run seed:templates`) & `GET /api/v1/admin/stats` KPI endpoint |
 | **[Sprint 4](#sprint-4--admin-portal-shell-dashboard--template-studio-core-done)** | Admin Portal & Templates | Admin Portal Shell, `/admin` Dashboard & Template Studio Core | Medium | 6 / 6 | **Done** (`8d416de`) | Runnable `/admin` KPI dashboard & `/admin/templates` live editor/preview |
 | **[Sprint 5](#sprint-5--account-suspension-security--admin-users-core-api-done)** | Admin Portal & Templates | Account Suspension Security & Admin Users Core API | High | 6 / 6 | **Done** (`8d416de`) | Live `isSuspended` lockout across auth/refresh & core `/api/v1/admin/users` APIs |
-| **[Sprint 6](#sprint-6--admin-user-management-end-to-end-adminusers-done)** | Admin Portal & Templates | Admin User Management End-to-End (`/admin/users`) | Medium | 6 / 6 | **Done** | Runnable `/admin/users` directory with role/plan controls, suspend/revoke/quota/delete modals & backend tests |
-| **[Sprint 7](#sprint-7--template-studio-safety-visual-templatepicker--admin-qa-in-progress)** | Admin Portal & Templates | Template Studio Safety, Visual `TemplatePicker` & Admin QA | Medium | 1 / 6 | **In Progress (Next)** | Runnable visual `TemplatePicker` with category filters/fallbacks, frontend admin/picker tests & Admin QA |
-| **[Sprint 8](#sprint-8--account-settings-modal-dashboard-quota-strip--security-apis-planned)** | Account Settings & CV Media | Account Settings Modal, Dashboard Quota Strip & Security APIs | High | 0 / 5 | **Planned** | Compact monthly quota strip on `/dashboard` + lightweight `AccountSettingsModal` (edit name, change password with `tokenVersion++`, Sign Out All Devices, password-confirmed Delete Account) |
+| **[Sprint 6](#sprint-6--admin-user-management-end-to-end-adminusers-done)** | Admin Portal & Templates | Admin User Management End-to-End (`/admin/users`) | Medium | 6 / 6 | **Done** (`5598139`) | Runnable `/admin/users` directory with role/plan controls, suspend/revoke/quota/delete modals & backend tests |
+| **[Sprint 7](#sprint-7--template-studio-safety-visual-templatepicker--admin-qa-done)** | Admin Portal & Templates | Template Studio Safety, Visual `TemplatePicker` & Admin QA | Medium | 6 / 6 | **Done** | Runnable visual `TemplatePicker` with category filters/fallbacks, frontend admin/picker tests & Admin QA |
+| **[Sprint 8](#sprint-8--account-settings-modal-dashboard-quota-strip--security-apis-planned)** | Account Settings & CV Media | Account Settings Modal, Dashboard Quota Strip & Security APIs | High | 0 / 5 | **Planned (Next)** | Compact monthly quota strip on `/dashboard` + lightweight `AccountSettingsModal` (edit name, change password with `tokenVersion++`, Sign Out All Devices, password-confirmed Delete Account) |
 | **[Sprint 9](#sprint-9--hardened-cv-photo-upload-api-security-core-planned)** | Account Settings & CV Media | Hardened CV Photo Upload API (Security Core) | High | 0 / 5 | **Planned** | Magic-byte-verified `POST /api/v1/uploads/photo` with 2 MB limit, UUID filenames, safe headers & rate limit |
 | **[Sprint 10](#sprint-10--cv-photo-ownership-cleanup--builder-upload-ui-planned)** | Account Settings & CV Media | CV Photo Ownership, Cleanup & Builder Upload UI | Medium | 0 / 5 | **Planned** | Runnable CV headshot upload/preview/replace/delete inside CV Builder (`PersonalSectionForm` -> A4 preview) with path-safety & orphan cleanup |
 | **[Sprint 11](#sprint-11--account-settings--cv-media-security-test-suite--phase-qa-planned)** | Account Settings & CV Media | Account Settings & CV Media Security Test Suite & Phase QA | Medium | 0 / 3 | **Planned** | Full backend security tests (spoofed bytes, traversal, IDOR, auth rotation), frontend tests & Phase QA |
@@ -274,21 +274,21 @@ flowchart LR
 
 ---
 
-### Sprint 7 — Template Studio Safety, Visual `TemplatePicker` & Admin QA `[IN PROGRESS]`
+### Sprint 7 — Template Studio Safety, Visual `TemplatePicker` & Admin QA `[DONE]`
 
-> **Release Phase:** Admin Portal & Templates (5 of 5) | **Complexity:** Medium (UI + Tests + QA) | **Progress:** `1 / 6 tasks done`  
+> **Release Phase:** Admin Portal & Templates (5 of 5) | **Complexity:** Medium (UI + Tests + QA) | **Progress:** `6 / 6 tasks done`  
 > **Runnable Deliverable:** Switch dynamic templates in the Builder via scaled visual specimen cards with category filters and resilient error/empty fallbacks, backed by frontend unit tests and full Admin Portal QA.  
-> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
+> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review (`PASS`) -> Commit & Push `dev`.
 
 #### Template Studio Safety & Upgraded Builder `TemplatePicker`
 - [x] **S7-T01** `[Frontend]` Add safe delete confirmation modal and unsaved-changes warning in Template Studio.
-- [ ] **S7-T02** `[Frontend]` Upgrade `TemplatePicker` cards with scaled live/thumbnail visual previews, category filter tabs (`All`, `ATS`, `Modern`, `Tech`, `Executive`), and tier/category badges.
-- [ ] **S7-T03** `[Frontend]` Highlight active template selection cleanly and sync `defaultDesign` preview hints without clobbering user content.
-- [ ] **S7-T04** `[Frontend]` Add graceful skeleton loading, empty-catalog state, and API error fallback with retry so Builder never crashes if templates fail to load.
+- [x] **S7-T02** `[Frontend]` Upgrade `TemplatePicker` cards with scaled live/thumbnail visual previews, category filter tabs (`All`, `ATS`, `Modern`, `Tech`, `Executive`), and tier/category badges.
+- [x] **S7-T03** `[Frontend]` Highlight active template selection cleanly and sync `defaultDesign` preview hints without clobbering user content.
+- [x] **S7-T04** `[Frontend]` Add graceful skeleton loading, empty-catalog state, and API error fallback with retry so Builder never crashes if templates fail to load.
 
 #### Frontend Tests & Admin Portal Verification Gate
-- [ ] **S7-T05** `[Test]` Add frontend unit/component tests for `AdminRouteGuard`, `AdminDashboardPage`, `AdminUsersPage`, and `TemplatePicker` fallback states.
-- [ ] **S7-T06** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 7 to `dev`.
+- [x] **S7-T05** `[Test]` Add frontend unit/component tests for `AdminRouteGuard`, `AdminDashboardPage`, `AdminUsersPage`, and `TemplatePicker` fallback states.
+- [x] **S7-T06** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 7 to `dev`.
 
 ---
 

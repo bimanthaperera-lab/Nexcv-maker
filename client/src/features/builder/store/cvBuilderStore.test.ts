@@ -1,7 +1,24 @@
+import { createDefaultCvDesign, type CvDocument, type TemplateDefaultDesign } from '@nexcv/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hydratePersistedState, useCvBuilderStore } from './cvBuilderStore';
 import { getDraftCompletionPercent, getSectionCompletionCount } from './sectionMeta';
-import { createItemId, createNewDraft } from './types';
+import { createItemId, createNewDraft, cvDocumentToDraft, isDefaultTypographyDesign } from './types';
+
+const CLASSIC_DEFAULT_DESIGN: TemplateDefaultDesign = {
+  accentColor: '#1E293B',
+  fontFamily: 'Inter',
+  fontScale: 0.95,
+  lineHeight: 1.4,
+  sectionGap: 14,
+};
+
+const EXECUTIVE_DEFAULT_DESIGN: TemplateDefaultDesign = {
+  accentColor: '#0F172A',
+  fontFamily: 'Merriweather',
+  fontScale: 1.05,
+  lineHeight: 1.6,
+  sectionGap: 20,
+};
 
 describe('useCvBuilderStore', () => {
   beforeEach(() => {
@@ -227,5 +244,156 @@ describe('useCvBuilderStore', () => {
     store.resetToLocalDrafts();
     expect(useCvBuilderStore.getState().getActiveDraft().isServerBacked).toBeUndefined();
     expect(useCvBuilderStore.getState().syncStatus).toBe('local');
+  });
+
+  it('TC-TPL-008: applies template defaultDesign on brand-new unmodified CV while preserving content and layout', () => {
+    const store = useCvBuilderStore.getState();
+    store.updatePersonal({ fullName: 'Maya Lin', headline: 'Staff Engineer' });
+    store.updateSummary('Deterministic A4 typesetting.');
+    store.reorderSections(1, 2);
+    store.toggleSectionVisibility('references');
+    const expectedOrder = [...useCvBuilderStore.getState().getActiveDraft().design.sectionOrder];
+    const expectedHidden = [...useCvBuilderStore.getState().getActiveDraft().design.hiddenSections];
+
+    store.applyTemplateSelection('classic-minimal', CLASSIC_DEFAULT_DESIGN);
+    let active = useCvBuilderStore.getState().getActiveDraft();
+    expect(active.templateSlug).toBe('classic-minimal');
+    expect(active.hasCustomDesign).toBe(false);
+    expect(active.design).toMatchObject(CLASSIC_DEFAULT_DESIGN);
+    expect(active.design.sectionOrder).toEqual(expectedOrder);
+    expect(active.design.hiddenSections).toEqual(expectedHidden);
+    expect(active.content.personal.fullName).toBe('Maya Lin');
+    expect(active.content.summary).toBe('Deterministic A4 typesetting.');
+
+    store.applyTemplateSelection('executive-serif', EXECUTIVE_DEFAULT_DESIGN);
+    active = useCvBuilderStore.getState().getActiveDraft();
+    expect(active.templateSlug).toBe('executive-serif');
+    expect(active.hasCustomDesign).toBe(false);
+    expect(active.design).toMatchObject(EXECUTIVE_DEFAULT_DESIGN);
+    expect(active.design.sectionOrder).toEqual(expectedOrder);
+    expect(active.design.hiddenSections).toEqual(expectedHidden);
+    expect(active.content.personal.fullName).toBe('Maya Lin');
+  });
+
+  it('TC-TPL-009: preserves customized design when switching templates with strict per-CV isolation', () => {
+    const store = useCvBuilderStore.getState();
+    const firstId = store.getActiveDraft().id;
+    store.updatePersonal({ fullName: 'Kasun Perera' });
+    store.updateDesign({ accentColor: '#DC2626', fontFamily: 'Playfair Display', fontScale: 1.15 });
+
+    store.applyTemplateSelection('executive-serif', EXECUTIVE_DEFAULT_DESIGN);
+    const customized = useCvBuilderStore.getState().getActiveDraft();
+    expect(customized.templateSlug).toBe('executive-serif');
+    expect(customized.hasCustomDesign).toBe(true);
+    expect(customized.design).toMatchObject({
+      accentColor: '#DC2626',
+      fontFamily: 'Playfair Display',
+      fontScale: 1.15,
+    });
+    expect(customized.content.personal.fullName).toBe('Kasun Perera');
+
+    // A second fresh CV draft remains unaffected and still receives template defaults
+    const secondId = store.createDraft('Fresh Second CV');
+    expect(useCvBuilderStore.getState().getActiveDraft().hasCustomDesign).toBe(false);
+    store.applyTemplateSelection('executive-serif', EXECUTIVE_DEFAULT_DESIGN);
+    const second = useCvBuilderStore.getState().getActiveDraft();
+    expect(second.id).toBe(secondId);
+    expect(second.design).toMatchObject(EXECUTIVE_DEFAULT_DESIGN);
+    expect(second.hasCustomDesign).toBe(false);
+
+    // Duplicating customized CV copies hasCustomDesign independently; reset clears it
+    const copyId = store.duplicateDraft(firstId);
+    expect(useCvBuilderStore.getState().drafts.find((d) => d.id === copyId)?.hasCustomDesign).toBe(
+      true,
+    );
+    store.resetActiveDraft();
+    expect(useCvBuilderStore.getState().getActiveDraft().hasCustomDesign).toBe(false);
+  });
+
+  it('clears templateSlug via applyTemplateSelection(null) without altering design or hasCustomDesign', () => {
+    const store = useCvBuilderStore.getState();
+    store.updateDesign({ accentColor: '#059669', fontFamily: 'Merriweather' });
+    store.applyTemplateSelection('classic-minimal', CLASSIC_DEFAULT_DESIGN);
+    const beforeClear = useCvBuilderStore.getState().getActiveDraft();
+
+    store.applyTemplateSelection(null);
+    const afterClear = useCvBuilderStore.getState().getActiveDraft();
+    expect(afterClear.templateSlug).toBeNull();
+    expect(afterClear.hasCustomDesign).toBe(true);
+    expect(afterClear.design).toEqual(beforeClear.design);
+  });
+
+  it('derives cloud CV hasCustomDesign cleanly and preserves in-memory flag on same-timestamp upsert', () => {
+    const store = useCvBuilderStore.getState();
+    const now = '2026-04-01T10:00:00.000Z';
+    const baseDoc: CvDocument = {
+      id: '65f000000000000000000010',
+      userId: '65f000000000000000000099',
+      title: 'Existing Cloud CV',
+      templateSlug: 'classic-minimal',
+      design: { ...createDefaultCvDesign(), accentColor: '#7C3AED' },
+      content: store.getActiveDraft().content,
+      isPublic: false,
+      shareSlug: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    expect(isDefaultTypographyDesign({ ...createDefaultCvDesign(), accentColor: ' #2563eb ' })).toBe(true);
+    expect(cvDocumentToDraft(baseDoc).hasCustomDesign).toBe(true);
+
+    store.hydrateServerDrafts([baseDoc]);
+    store.applyTemplateSelection('executive-serif', EXECUTIVE_DEFAULT_DESIGN);
+    expect(useCvBuilderStore.getState().getActiveDraft().design.accentColor).toBe('#7C3AED');
+
+    const freshCloudDoc: CvDocument = {
+      ...baseDoc,
+      id: '65f000000000000000000011',
+      title: 'Brand-New Cloud CV',
+      templateSlug: null,
+      design: createDefaultCvDesign(),
+    };
+    expect(cvDocumentToDraft(freshCloudDoc).hasCustomDesign).toBe(false);
+    store.upsertServerDraft(freshCloudDoc, true);
+    store.applyTemplateSelection('executive-serif', EXECUTIVE_DEFAULT_DESIGN);
+    expect(useCvBuilderStore.getState().getActiveDraft().design).toMatchObject(EXECUTIVE_DEFAULT_DESIGN);
+
+    // Same id + updatedAt preserves in-memory hasCustomDesign (false) on upsert
+    const syncedDoc: CvDocument = {
+      ...freshCloudDoc,
+      templateSlug: 'executive-serif',
+      updatedAt: useCvBuilderStore.getState().getActiveDraft().updatedAt,
+    };
+    store.upsertServerDraft(syncedDoc, true);
+    expect(useCvBuilderStore.getState().getActiveDraft().hasCustomDesign).toBe(false);
+
+    // Newer server updatedAt recomputes via cvDocumentToDraft
+    store.upsertServerDraft({ ...syncedDoc, updatedAt: '2026-04-01T11:00:00.000Z' }, true);
+    expect(useCvBuilderStore.getState().getActiveDraft().hasCustomDesign).toBe(true);
+  });
+
+  it('derives hasCustomDesign safely when hydrating legacy localStorage drafts', () => {
+    const cleanLegacy = createNewDraft('Legacy Clean');
+    delete cleanLegacy.hasCustomDesign;
+    const customColorLegacy = {
+      ...createNewDraft('Legacy Custom Color'),
+      design: { ...createDefaultCvDesign(), accentColor: '#18181B' },
+    };
+    delete customColorLegacy.hasCustomDesign;
+    const templatedLegacy = { ...createNewDraft('Legacy Templated'), templateSlug: 'classic-minimal' };
+    delete templatedLegacy.hasCustomDesign;
+    const explicitUnmodified = {
+      ...createNewDraft('Explicit Unmodified'),
+      templateSlug: 'classic-minimal',
+      hasCustomDesign: false,
+    };
+
+    const hydrated = hydratePersistedState(
+      JSON.stringify({
+        drafts: [cleanLegacy, customColorLegacy, templatedLegacy, explicitUnmodified],
+        activeDraftId: cleanLegacy.id,
+      }),
+    );
+    expect(hydrated.drafts.map((d) => d.hasCustomDesign)).toEqual([false, true, true, false]);
   });
 });

@@ -16,6 +16,7 @@ import {
   createItemId,
   createNewDraft,
   cvDocumentToDraft,
+  isDefaultTypographyDesign,
   type CvBuilderStoreState,
   type StudioCvDraft,
 } from './types';
@@ -111,6 +112,8 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
         id: createItemId(),
         title: `${source.title} (Copy)`.slice(0, 160),
         content: cloneContentWithFreshIds(source.content),
+        hasCustomDesign:
+          source.hasCustomDesign ?? !isDefaultTypographyDesign(source.design),
         createdAt: now,
         updatedAt: now,
       };
@@ -175,15 +178,22 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
       const converted = cvDocumentToDraft(doc);
       set((state) => {
         const serverOnly = state.drafts.filter((d) => d.isServerBacked);
-        const exists = serverOnly.some((d) => d.id === converted.id);
+        const existing = state.drafts.find((d) => d.id === converted.id);
+        const merged: StudioCvDraft =
+          existing &&
+          existing.updatedAt === converted.updatedAt &&
+          existing.hasCustomDesign !== undefined
+            ? { ...converted, hasCustomDesign: existing.hasCustomDesign }
+            : converted;
+        const exists = serverOnly.some((d) => d.id === merged.id);
         const nextDrafts = exists
-          ? serverOnly.map((d) => (d.id === converted.id ? converted : d))
-          : [converted, ...serverOnly];
+          ? serverOnly.map((d) => (d.id === merged.id ? merged : d))
+          : [merged, ...serverOnly];
         return {
           drafts: nextDrafts,
-          activeDraftId: select ? converted.id : state.activeDraftId,
+          activeDraftId: select ? merged.id : state.activeDraftId,
           syncStatus: 'saved',
-          lastSavedAt: converted.updatedAt,
+          lastSavedAt: merged.updatedAt,
         };
       });
     },
@@ -221,6 +231,30 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
       mutateActiveDraft((draft) => ({ ...draft, templateSlug }));
     },
 
+    applyTemplateSelection: (templateSlug, defaultDesign) => {
+      mutateActiveDraft((draft) => {
+        if (templateSlug === null) {
+          return { ...draft, templateSlug: null };
+        }
+        if (!draft.hasCustomDesign && defaultDesign) {
+          return {
+            ...draft,
+            templateSlug,
+            hasCustomDesign: false,
+            design: {
+              ...draft.design,
+              accentColor: defaultDesign.accentColor,
+              fontFamily: defaultDesign.fontFamily,
+              fontScale: defaultDesign.fontScale,
+              lineHeight: defaultDesign.lineHeight,
+              sectionGap: defaultDesign.sectionGap,
+            },
+          };
+        }
+        return { ...draft, templateSlug };
+      });
+    },
+
     updateTitle: (title) => {
       const trimmed = title.slice(0, 160);
       mutateActiveDraft((draft) => ({ ...draft, title: trimmed }));
@@ -249,6 +283,7 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
     updateDesign: (patch) => {
       mutateActiveDraft((draft) => ({
         ...draft,
+        hasCustomDesign: true,
         design: { ...draft.design, ...patch },
       }));
     },
@@ -298,6 +333,7 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
     resetActiveDraft: () => {
       mutateActiveDraft((draft) => ({
         ...draft,
+        hasCustomDesign: false,
         design: createDefaultCvDesign(),
         content: createEmptyCvContent(),
       }));
