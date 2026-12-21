@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-    subgraph IN["IN-SCOPE (NexCV v2 — Sprints 0 to 9)"]
+    subgraph IN["IN-SCOPE (NexCV v2 — Sprints 0 to 25)"]
         direction TB
         IN1["Guest Local Studio Mode (localStorage Drafts — Sprint 1)"]
         IN2["JWT httpOnly Cookie Auth (Register, Login, Refresh, Logout — Sprint 2)"]
@@ -18,10 +18,10 @@ flowchart LR
         IN4["Single Shared Zod + HTML/CSS Renderer (@nexcv/shared — Sprint 0)"]
         IN5["MongoDB CV CRUD & Resilient Per-Draft Autosave (Sprint 2)"]
         IN6["Admin Dashboard, Template Studio, Seeding & User Management (Sprint 3)"]
-        IN7["User Profile Page (/profile) & Validated Photo Uploads (Sprint 4)"]
-        IN8["Server-Side Puppeteer A4 ATS PDF Export & Quotas (Sprint 5)"]
-        IN9["Gemini AI Summary & Bullet Assist + Monthly Quotas (Sprint 6)"]
-        IN10["Consumer Landing Redesign, WCAG 2.2 AA, E2E & Go-Live (Sprints 7–9)"]
+        IN7["Account Settings Modal, Dashboard Quotas & Builder CV Photo Uploads (Sprints 8–11)"]
+        IN8["Server-Side Puppeteer A4 ATS PDF Export & Quotas (Sprints 12–14)"]
+        IN9["Gemini AI Summary & Bullet Assist + Monthly Quotas (Sprints 15–17)"]
+        IN10["Consumer Landing Redesign, WCAG 2.2 AA, E2E & Go-Live (Sprints 18–25)"]
     end
 
     subgraph OUT["OUT-OF-SCOPE (Explicit Non-Goals for v2)"]
@@ -33,7 +33,7 @@ flowchart LR
         OUT5["Third-Party OAuth / SSO / Enterprise SAML"]
         OUT6["Native iOS / Android Mobile Apps"]
         OUT7["Hardcoded Static CV Templates in Client Bundle"]
-        OUT8["Cover Letter & Portfolio Website Builder"]
+        OUT8["Cover Letter, Portfolio Website Builder & Dedicated /profile Page"]
     end
 
     IN -. "Strict v2 Product Boundary" .- OUT
@@ -45,7 +45,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **Authoring** | 9 structured resume sections, section ordering/visibility, design tokens, live A4 preview | Free-form drag-and-drop canvas (Canva-style), cover letters, portfolio sites |
 | **Templates** | Dynamic HTML/CSS templates stored and versioned in MongoDB; Admin CRUD API | Hardcoded React/HTML templates in client code; public user template marketplace |
-| **Auth & Accounts** | Email + password auth, `bcryptjs`, httpOnly access/refresh JWT cookies, `user`/`admin` roles, User Profile (`/profile`), Admin Dashboard (`/admin`) & User Management (`/admin/users`) | OAuth social logins (Google/LinkedIn/GitHub), SAML/SSO, team workspaces |
+| **Auth & Accounts** | Email + password auth, `bcryptjs`, httpOnly access/refresh JWT cookies, `user`/`admin` roles, Dashboard Quota Strip & Account Settings Modal, Admin Dashboard (`/admin`) & User Management (`/admin/users`) | Dedicated `/profile` route/page, OAuth social logins (Google/LinkedIn/GitHub), SAML/SSO, team workspaces |
 | **Persistence & Sync** | Guest `localStorage` drafts + authenticated MongoDB CRUD with debounced autosave & retry | Real-time multi-cursor collaboration, offline CRDT conflict merging |
 | **Export** | Server-side Puppeteer A4 PDF with exact preview parity & selectable ATS text | DOCX, LaTeX, PNG/SVG image export, public hosted resume links |
 | **AI Features** | Gemini AI summary drafting & experience bullet improvement with monthly quotas | Full job-description auto-tailoring pipelines, interview coaching, LinkedIn scraping |
@@ -58,7 +58,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph CLIENT["Client SPA (@nexcv/client — React 18 + Vite + Tailwind v4)"]
-        UI["Pages: Landing, Auth, Profile (/profile), Dashboard, Builder, Admin Portal (/admin, /admin/templates, /admin/users)"]
+        UI["Pages: Landing, Auth, Dashboard (+ Account Settings Modal), Builder, Admin Portal (/admin, /admin/templates, /admin/users)"]
         TQ["TanStack Query Cache (auth, cvs, templates)"]
         ZS["Zustand Store (cvBuilderStore + Guest localStorage)"]
         SYNC["useBuilderSync + Per-Draft Sync Queue"]
@@ -72,17 +72,17 @@ flowchart TB
 
     subgraph SERVER["Backend API (@nexcv/server — Express + TypeScript)"]
         MW["Middleware: Helmet, CORS, RateLimit, CookieParser, Zod Validate, JWT Auth"]
-        RT["Routes: /health, /auth, /users/me, /cvs, /templates, /admin/stats, /admin/templates, /admin/users"]
-        SVC["Services: AuthService, UserProfileService, CvService, TemplateService, AdminService"]
-        PDF["Sprint 5: Puppeteer PDF Export Service + Quota Guard"]
-        AI["Sprint 6: Gemini AI Service + Quota Guard"]
+        RT["Routes: /health, /auth, /users/me, /uploads/photo, /cvs, /templates, /admin/stats, /admin/templates, /admin/users"]
+        SVC["Services: AuthService, AccountService, UploadService, CvService, TemplateService, AdminService"]
+        PDF["Sprints 12–14: Puppeteer PDF Export Service + Quota Guard"]
+        AI["Sprints 15–17: Gemini AI Service + Quota Guard"]
         REPO["Repositories: User, Cv, Template, UsageQuota"]
     end
 
     subgraph DATA["Persistence & External Services"]
         MONGO[("MongoDB (users, cvs, templates, usagequotas)")]
-        FS[("Local Uploads Storage (Sprint 4)")]
-        GEMINI["Google Gemini API (Sprint 6)"]
+        FS[("Local CV Photo Storage (Sprints 9–10)")]
+        GEMINI["Google Gemini API (Sprints 15–17)"]
     end
 
     UI --> TQ
@@ -131,7 +131,7 @@ erDiagram
         string role "user | admin"
         boolean isSuspended "Sprint 3 Admin Mgmt"
         number tokenVersion "Session revoke / Logout All"
-        string avatarUrl "Sprint 4 Profile Photo (nullable)"
+        string avatarUrl "Optional legacy field (unused in v2; CV photos live in Cv.content.personal.photoUrl)"
         Date createdAt
         Date updatedAt
     }
@@ -209,14 +209,14 @@ erDiagram
     }
 ```
 
-### Schema & Index Summary (Including Admin & Profile Features)
+### Schema & Index Summary (Including Admin & Account Features)
 
-| Collection | Key Indexes | Admin Dashboard / User Mgmt / Profile Usage |
+| Collection | Key Indexes | Admin Dashboard / User Mgmt / Account Settings Usage |
 | :--- | :--- | :--- |
-| **`users`** | `{ email: 1 }` (Unique) | `/profile` edits `name`, `passwordHash`, `avatarUrl`, `tokenVersion` (logout-all); `/admin/users` edits `role`, `plan`, `isSuspended`, `tokenVersion`; `/admin` counts total/active/suspended users & recent signups |
-| **`cvs`** | `{ userId: 1, updatedAt: -1 }`, `{ shareSlug: 1 }` (Partial Unique) | Owned per user (`userId`); `content.personal.photoUrl` stores Sprint 4 CV photo; `/admin` counts total CVs; cascade-deleted on user deletion |
+| **`users`** | `{ email: 1 }` (Unique) | Account Settings modal edits `name`, `passwordHash`, `tokenVersion` (logout-all); `/admin/users` edits `role`, `plan`, `isSuspended`, `tokenVersion`; `/admin` counts total/active/suspended users & recent signups |
+| **`cvs`** | `{ userId: 1, updatedAt: -1 }`, `{ shareSlug: 1 }` (Partial Unique) | Owned per user (`userId`); `content.personal.photoUrl` stores Builder CV headshot photo; `/admin` counts total CVs; cascade-deleted on user deletion |
 | **`templates`** | `{ slug: 1 }` (Unique), `{ isActive: 1, category: 1, updatedAt: -1 }` | Managed in `/admin/templates` (HTML/CSS, semver `version`, `isActive`); `/admin` counts active/inactive templates |
-| **`usagequotas`** | `{ userId: 1, monthKey: 1 }` (Compound Unique) | Displayed in `/profile` quota cards; aggregated monthly on `/admin` KPI dashboard; resettable per user in `/admin/users`; cascade-deleted on user deletion |
+| **`usagequotas`** | `{ userId: 1, monthKey: 1 }` (Compound Unique) | Displayed in `/dashboard` quota strip & Builder badges; aggregated monthly on `/admin` KPI dashboard; resettable per user in `/admin/users`; cascade-deleted on user deletion |
 
 ---
 
@@ -262,17 +262,17 @@ sequenceDiagram
 
 ---
 
-## 5. Sprint Delivery Dependency Flow (Sprints 0–9)
+## 5. Phase Delivery Dependency Flow (Sprints 0–25)
 
 ```mermaid
 flowchart LR
     S0["Sprint 0: Monorepo & Shared Engine (Done)"] --> S1["Sprint 1: UI Kit & Local Builder (Done)"]
     S1 --> S2["Sprint 2: MongoDB, Auth & Sync Hardening (Done)"]
-    S2 --> S3["Sprint 3: Admin Dashboard, Templates & User Mgmt"]
-    S3 --> S4["Sprint 4: User Profile Page & Photo Uploads"]
-    S4 --> S5["Sprint 5: Puppeteer PDF Export & Quotas"]
-    S5 --> S6["Sprint 6: Gemini AI Assistant & Quotas"]
-    S6 --> S7["Sprint 7: Consumer Landing & UI/UX Polish"]
-    S7 --> S8["Sprint 8: WCAG 2.2 AA, E2E & Perf"]
-    S8 --> S9["Sprint 9: Security Audit, CI/CD & Go-Live"]
+    S2 --> S3["Sprints 3–7: Admin Portal, Templates & Picker"]
+    S3 --> S4["Sprints 8–11: Account Settings Modal, Quotas & CV Photo Uploads"]
+    S4 --> S5["Sprints 12–14: Puppeteer PDF Export & Quotas"]
+    S5 --> S6["Sprints 15–17: Gemini AI Assistant & Quotas"]
+    S6 --> S7["Sprints 18–19: Consumer Landing & UI/UX Polish"]
+    S7 --> S8["Sprints 20–22: WCAG 2.2 AA, E2E & Perf"]
+    S8 --> S9["Sprints 23–25: Security Audit, CI/CD & Go-Live"]
 ```

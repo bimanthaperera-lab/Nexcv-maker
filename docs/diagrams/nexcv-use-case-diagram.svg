@@ -94,14 +94,14 @@
   
     <g>
       <ellipse cx="790" cy="586" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
-      <text x="790" y="581" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Manage Profile, Password</text>
-<text x="790" y="600" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">&amp; Quota View</text>
+      <text x="790" y="581" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Account Settings Modal</text>
+<text x="790" y="600" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">&amp; Dashboard Quotas</text>
     </g>
   
     <g>
       <ellipse cx="790" cy="680" rx="210" ry="31" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
       <text x="790" y="675" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Upload / Remove</text>
-<text x="790" y="694" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">Profile Photo</text>
+<text x="790" y="694" text-anchor="middle" font-size="15" font-weight="500" fill="#111111">CV Photo (Builder)</text>
     </g>
   
     <g>

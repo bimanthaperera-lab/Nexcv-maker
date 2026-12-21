@@ -3,13 +3,13 @@
 > **Companion Documents:**  
 > - Agile Delivery Plan: [../plan.md](../plan.md)  
 > - Scope & Architecture Diagrams: [./scope-and-diagrams.md](./scope-and-diagrams.md)  
-> **Scope:** Visual Site Map, UML Use Case Diagram, Route Guard Matrix, Use Case Specifications, and formal Agile User Stories with Acceptance Criteria across Sprints 0–9 — including **User Profile Page (`/profile`)**, **Admin Dashboard (`/admin`)**, **Admin Template Studio (`/admin/templates`)**, and **Admin User Management (`/admin/users`)**.
+> **Scope:** Visual Site Map, UML Use Case Diagram, Route Guard Matrix, Use Case Specifications, and formal Agile User Stories with Acceptance Criteria across Sprints 0–25 — including **Dashboard Quotas & Account Settings Modal**, **Admin Dashboard (`/admin`)**, **Admin Template Studio (`/admin/templates`)**, and **Admin User Management (`/admin/users`)**. *(No dedicated `/profile` page in this release.)*
 
 ---
 
 ## 1. Application Site Map (Information Architecture)
 
-Visual hierarchical site map covering Public Pages, Account & User Profile (`/profile`), Resume Dashboard, Split-Pane CV Builder (9 sections, Design & AI, Toolbar & PDF Export), Admin Dashboard (`/admin`), Admin Template Studio (`/admin/templates`), and Admin User Management (`/admin/users`).
+Visual hierarchical site map covering Public Pages, Account Auth & Settings Modal (launched from Header / Dashboard — no dedicated `/profile` route), Resume Dashboard (with Monthly Quota Strip), Split-Pane CV Builder (9 sections including CV Photo Upload, Design & AI, Toolbar & PDF Export), Admin Dashboard (`/admin`), Admin Template Studio (`/admin/templates`), and Admin User Management (`/admin/users`).
 
 ![NexCV Application Site Map](./diagrams/nexcv-sitemap.svg)
 
@@ -17,16 +17,15 @@ Visual hierarchical site map covering Public Pages, Account & User Profile (`/pr
 
 | Route | View / Component | Access Level | Runtime Behavior | Delivery Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `/` | `StudioHomePage` → Consumer Landing | Public | Introduces NexCV, showcases seeded templates, routes to Builder or Auth | Done (Sprint 1), Redesign in Sprint 7 |
+| `/` | `StudioHomePage` → Consumer Landing | Public | Introduces NexCV, showcases seeded templates, routes to Builder or Auth | Done (Sprint 1), Redesign in Sprint 18 |
 | `/login` | `LoginPage` | Public (Guest) | Authenticates via `POST /api/v1/auth/login` (httpOnly JWT cookies) | Done (Sprint 2) |
 | `/register` | `RegisterPage` | Public (Guest) | Registers account via `POST /api/v1/auth/register` | Done (Sprint 2) |
-| `/dashboard` | `DashboardPage` | Public (Hybrid) | Lists `localStorage` drafts for Guests; lists MongoDB CVs via `/api/v1/cvs` for Signed-in Users | Done (Sprints 1–2) |
+| `/dashboard` | `DashboardPage` | Public (Hybrid) | Lists `localStorage` drafts for Guests; lists MongoDB CVs via `/api/v1/cvs`, compact monthly quota strip, and **Account Settings** modal trigger (edit display name, change password, logout-all, delete account) for Signed-in Users | Done (Sprints 1–2); Quotas & Modal in Sprint 8 |
 | `/builder` | `BuilderPage` | Public (Hybrid) | Opens active local draft or creates a starter draft | Done (Sprints 1–2) |
-| `/builder/:id` | `BuilderPage` | Public (Hybrid) | Loads local draft or authenticated cloud CV with serialized autosave & retry | Done (Sprints 1–2) |
-| `/profile` | `ProfilePage` | Authenticated (`user`/`admin`) | Edit name & avatar, change password, inspect plan & monthly quotas, sign out all devices, delete account | Planned (Sprint 4) |
-| `/admin` | `AdminDashboardPage` | `admin` role only | Role-guarded Admin Overview: platform KPIs (users, CVs, templates), monthly AI/PDF usage stats, recent signups, quick links | Planned (Sprint 3) |
-| `/admin/templates` | `AdminTemplatesPage` | `admin` role only | Role-guarded CRUD UI for `/api/v1/admin/templates` (HTML/CSS editor, version, active toggle, live preview) | Planned (Sprint 3) |
-| `/admin/users` | `AdminUsersPage` | `admin` role only | Role-guarded User Directory for `/api/v1/admin/users` (search, role/plan updates, suspend/revoke sessions, quota reset, safe delete) | Planned (Sprint 3) |
+| `/builder/:id` | `BuilderPage` | Public (Hybrid) | Loads local draft or authenticated cloud CV with serialized autosave, CV photo upload (Sprint 10), PDF export & AI assist | Done (Sprints 1–2) |
+| `/admin` | `AdminDashboardPage` | `admin` role only | Role-guarded Admin Overview: platform KPIs (users, CVs, templates), monthly AI/PDF usage stats, recent signups, quick links | Done (Sprint 4) |
+| `/admin/templates` | `AdminTemplatesPage` | `admin` role only | Role-guarded CRUD UI for `/api/v1/admin/templates` (HTML/CSS editor, version, active toggle, live preview) | Done (Sprint 4) |
+| `/admin/users` | `AdminUsersPage` | `admin` role only | Role-guarded User Directory for `/api/v1/admin/users` (search, role/plan updates, suspend/revoke sessions, quota reset, safe delete) | Done (Sprint 6) |
 | `*` | Fallback Redirect | Public | Redirects unknown routes safely to `/` | Done (Sprint 1) |
 
 ---
@@ -40,12 +39,12 @@ Classic UML Use Case Diagram showing primary human actors (`Guest Job Seeker`, `
 ### Actors
 - **Primary Actors:**
   - **Guest Job Seeker:** Unauthenticated visitor who can explore dynamic templates, manage local drafts in browser storage, edit all 9 sections, customize design, and view the live A4 preview.
-  - **Authenticated User** *(extends Guest Job Seeker)*: Registered job seeker who unlocks cloud CV persistence, debounced autosave with retry, account & profile management (`/profile`), profile photo uploads, Puppeteer ATS PDF export, and Gemini AI writing assistance subject to monthly quotas.
+  - **Authenticated User** *(extends Guest Job Seeker)*: Registered job seeker who unlocks cloud CV persistence, debounced autosave with retry, Dashboard monthly quota strip & Account Settings modal (display name, password rotation, logout-all, account deletion), CV headshot photo uploads in Builder, Puppeteer ATS PDF export, and Gemini AI writing assistance subject to monthly quotas.
   - **System Admin** *(extends Authenticated User)*: Privileged administrator (`role: admin`) who monitors platform KPIs on the **Admin Dashboard (`/admin`)**, manages dynamic HTML/CSS templates (`/admin/templates`), **and** manages platform users, roles, plans, account suspension, session revocation, and monthly quota resets (`/admin/users`).
 - **Secondary (`<<service>>`) Actors:**
   - **Shared HTML Engine (`@nexcv/shared`)** — Deterministic sanitized HTML/CSS rendering for live preview and PDF parity.
   - **JWT Authentication** — httpOnly access/refresh token issuance, rotation, and `tokenVersion` revocation.
-  - **Media File Storage** — Magic-byte validated avatar storage and cleanup (`UPLOAD_DIR`).
+  - **Media File Storage** — Magic-byte validated CV photo storage and cleanup (`UPLOAD_DIR`).
   - **Puppeteer PDF Engine** — Headless Chromium server-side A4 ATS PDF export.
   - **Google Gemini AI** — Server-side summary generation and experience bullet enhancement.
   - **MongoDB Persistence** — Collections for `users`, `cvs`, `templates`, and `usagequotas`.
@@ -59,11 +58,11 @@ Classic UML Use Case Diagram showing primary human actors (`Guest Job Seeker`, `
 | **UC-03** | Render Sanitized Live A4 Preview | System (`include`) | `@nexcv/shared` `renderCvHtml` + `sanitizeHtml` | Sprints 0–1 (Done) |
 | **UC-04** | Manage Local Guest Drafts | Guest | `DashboardPage`, `cvBuilderStore` + `localStorage` | Sprint 1 (Done) |
 | **UC-05** | Register / Login / Logout | Guest, User, Admin | `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`, `GET /me` | Sprint 2 (Done) |
-| **UC-06** | Manage Profile, Password & Quota View | User, Admin | `GET/PATCH /api/v1/users/me`, `PATCH /me/password`, `POST /auth/logout-all`, `DELETE /me`, `/profile` | Sprint 4 |
-| **UC-07** | Upload / Remove Profile Photo | User | `POST /api/v1/uploads/avatar`, `DELETE /:filename` | Sprint 4 |
-| **UC-08** | Export ATS-Friendly A4 PDF | User | `POST /api/v1/cvs/:id/export/pdf` + Puppeteer | Sprint 5 |
-| **UC-09** | Enforce Monthly Usage Quota | System (`include`) | `UsageQuota` repository (atomic monthly counters) | Sprints 5–6 |
-| **UC-10** | AI Summary & Bullet Assist | User | `POST /api/v1/ai/summary`, `POST /api/v1/ai/bullets` | Sprint 6 |
+| **UC-06** | Manage Account Settings, Password & Quota View | User, Admin | `GET/PATCH /api/v1/users/me`, `PATCH /me/password`, `POST /auth/logout-all`, `DELETE /me`, `/dashboard` quota strip & `AccountSettingsModal` | Sprint 8 |
+| **UC-07** | Upload / Remove CV Headshot Photo (Builder) | User | `POST /api/v1/uploads/photo`, `DELETE /:filename`, `PersonalSectionForm` | Sprints 9–10 |
+| **UC-08** | Export ATS-Friendly A4 PDF | User | `POST /api/v1/cvs/:id/export/pdf` + Puppeteer | Sprints 12–14 |
+| **UC-09** | Enforce Monthly Usage Quota | System (`include`) | `UsageQuota` repository (atomic monthly counters) | Sprints 14, 16 |
+| **UC-10** | AI Summary & Bullet Assist | User | `POST /api/v1/ai/summary`, `POST /api/v1/ai/bullets` | Sprints 15–17 |
 | **UC-11** | Manage Cloud CVs & Autosave Sync | User | `GET/POST/PATCH/DELETE /api/v1/cvs`, `useBuilderSync`, `builderSyncQueue` | Sprint 2 (Done) |
 | **UC-12** | View Admin Dashboard & Platform KPIs | System Admin | `GET /api/v1/admin/stats`, `/admin` | Sprint 3 |
 | **UC-13** | Manage Dynamic Templates (CRUD) | System Admin | `POST/PATCH/DELETE /api/v1/admin/templates`, `/admin/templates` | Sprints 2–3 |
@@ -74,7 +73,7 @@ Classic UML Use Case Diagram showing primary human actors (`Guest Job Seeker`, `
 
 ## 3. Agile User Stories & Acceptance Criteria
 
-Stories are organized by **Epic** and mapped to the **10-Sprint Roadmap** in [../plan.md](../plan.md).
+Stories are organized by **Epic** and mapped to the **26-Sprint Delivery Roadmap (Sprints 0–25)** in [../plan.md](../plan.md).
 
 ---
 
@@ -212,48 +211,47 @@ Stories are organized by **Epic** and mapped to the **10-Sprint Roadmap** in [..
 
 ---
 
-### Epic 4 — User Profile Page, Profile Photo Uploads & Media Security (Sprint 4) `[PLANNED]`
+### Epic 4 — Account Settings Modal, Dashboard Quotas & CV Photo Uploads (Sprints 8–11) `[PLANNED]`
 
-#### US-401: Upload Validated Profile Photo Safely
+#### US-401: Upload Validated CV Headshot Photo Safely (Builder Only)
 > **As an** Authenticated User,  
-> **I want to** upload a JPEG, PNG, or WebP profile photo (up to 2 MB) from my Profile page (`/profile`) or the Builder's Personal Info section,  
-> **So that** my account avatar and templates supporting headshots display my photo clearly in live preview and PDF export.
+> **I want to** upload a JPEG, PNG, or WebP headshot photo (up to 2 MB) inside the Builder's Personal Info section,  
+> **So that** CV templates supporting headshots display my photo clearly in live preview and PDF export without needing a separate profile page.
 
-- **Priority:** High | **Status:** Planned (Sprint 4)
+- **Priority:** High | **Status:** Planned (Sprints 9–10)
 - **Acceptance Criteria:**
-  - **Given** I upload a valid JPEG/PNG/WebP image ≤ 2 MB via `POST /api/v1/uploads/avatar`, **When** the server validates MIME type and magic-byte file signature, **Then** the image is stored under a non-guessable UUID filename and returned for immediate preview.
-  - **Given** I upload an oversized file (> 2 MB) or a spoofed executable/SVG disguised as `.png`, **When** magic-byte validation runs, **Then** the upload is rejected with a clear `400` validation error and nothing is written to disk.
+  - **Given** I upload a valid JPEG/PNG/WebP image ≤ 2 MB via `POST /api/v1/uploads/photo`, **When** the server validates MIME type and magic-byte file signature, **Then** the image is stored under a non-guessable UUID filename and rendered cleanly in `LiveA4Preview` via `personal.photoUrl`.
+  - **Given** I upload an oversized file (> 2 MB) or a spoofed executable/SVG disguised as `.png`, **When** magic-byte validation runs, **Then** the upload is rejected with a clear `400` / `413` validation error and nothing is written to disk.
 
-#### US-402: Replace & Delete Owned Profile Photos Without Orphan Leaks
+#### US-402: Replace & Delete Owned CV Photos Without Orphan Leaks
 > **As an** Authenticated User,  
-> **I want to** replace or remove my profile photo at any time,  
+> **I want to** replace or remove my CV headshot photo at any time inside the Builder,  
 > **So that** I stay in control of my personal image and old files are cleaned up securely.
 
-- **Priority:** Medium | **Status:** Planned (Sprint 4)
+- **Priority:** Medium | **Status:** Planned (Sprint 10)
 - **Acceptance Criteria:**
-  - **Given** I click **Remove Photo** or upload a replacement, **When** `DELETE /api/v1/uploads/avatar/:filename` executes, **Then** the server verifies ownership and rejects path-traversal inputs (`../`) before deleting the file.
+  - **Given** I click **Remove Photo** or upload a replacement, **When** `DELETE /api/v1/uploads/photo/:filename` executes, **Then** the server verifies ownership against my owned CVs and rejects path-traversal inputs (`../`) before deleting the file.
 
-#### US-403: User Profile Page — Edit Details, View Plan & Monthly Usage Quotas
+#### US-403: Dashboard Monthly Quota Strip & Account Settings Modal (No Separate `/profile` Page)
 > **As an** Authenticated User,  
-> **I want** a dedicated `/profile` page where I can update my display name and avatar and view my current plan (`free` / `pro`) plus monthly PDF & AI quota usage,  
-> **So that** I can manage my personal identity and track my monthly limits in one place.
+> **I want** to see my current plan (`free` / `pro`) and monthly PDF & AI quota usage directly on `/dashboard` and update my display name from a lightweight **Account Settings** modal,  
+> **So that** I don't need to navigate to an unnecessary standalone profile page just to check limits or edit my name.
 
-- **Priority:** High | **Status:** Planned (Sprint 4)
+- **Priority:** High | **Status:** Planned (Sprint 8)
 - **Acceptance Criteria:**
-  - **Given** an unauthenticated Guest visits `/profile`, **When** the auth guard runs, **Then** they are redirected to `/login`.
-  - **Given** I update my display name on `/profile`, **When** `PATCH /api/v1/users/me` succeeds with Zod validation, **Then** the header and auth profile cache reflect the updated name immediately.
-  - **Given** I open `/profile`, **When** account data loads, **Then** my `email`, `plan`, and current-month `UsageQuota` counters (`pdfExportCount`, `aiSummaryCount`, `aiBulletsCount`) are clearly displayed.
+  - **Given** I am signed in on `/dashboard`, **When** `GET /api/v1/users/me` loads, **Then** a compact quota strip shows my `plan` and current-month `UsageQuota` counters (`pdfExportCount`, `aiSummaryCount`, `aiBulletsCount`) alongside my resumes.
+  - **Given** I open the **Account Settings** modal from `StudioHeader` or `/dashboard` and update my display name, **When** `PATCH /api/v1/users/me` succeeds with strict Zod validation (ignoring/rejecting `role`, `plan`, `isSuspended`), **Then** the header and auth cache reflect the updated name immediately.
 
-#### US-404: Account Security — Change Password, Sign Out All Devices & Delete Account
+#### US-404: Account Security — Change Password, Sign Out All Devices & Delete Account (Modal)
 > **As an** Authenticated User,  
-> **I want to** change my password securely, revoke all other active sessions, or permanently delete my account from `/profile`,  
-> **So that** I retain full security and ownership over my personal data.
+> **I want to** change my password securely, revoke all other active sessions, or permanently delete my account from the **Account Settings** modal,  
+> **So that** I retain full security and ownership over my personal data without cluttering the app with extra routes.
 
-- **Priority:** High | **Status:** Planned (Sprint 4)
+- **Priority:** High | **Status:** Planned (Sprint 8)
 - **Acceptance Criteria:**
   - **Given** I submit my current password and a valid new password via `PATCH /api/v1/users/me/password`, **When** `bcryptjs` verifies the current password, **Then** the new hash is saved, `tokenVersion` is incremented, and fresh auth cookies are issued for the current session while older sessions are invalidated.
   - **Given** I click **Sign Out All Devices**, **When** `POST /api/v1/auth/logout-all` runs, **Then** `tokenVersion` increments, cookies clear, and local query/builder state resets cleanly.
-  - **Given** I confirm permanent account deletion with my current password via `DELETE /api/v1/users/me`, **When** the request succeeds, **Then** my `User`, owned `Cv`, `UsageQuota`, and uploaded avatar files are deleted and I am logged out.
+  - **Given** I confirm permanent account deletion with my current password via `DELETE /api/v1/users/me`, **When** the request succeeds, **Then** my `User`, owned `Cv`, `UsageQuota`, and uploaded CV photo files are deleted and I am logged out.
 
 ---
 

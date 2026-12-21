@@ -21,7 +21,7 @@
   <!-- Header & Legend Bar -->
   <rect x="60" y="24" width="1840" height="74" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#cardShadow)"/>
   <text x="84" y="54" font-size="22" font-weight="800" fill="#0F172A">NexCV — Entity-Relationship Diagram (ERD)</text>
-  <text x="84" y="79" font-size="13" fill="#475569">MongoDB Collections, Embedded Sub-Schemas &amp; Relationships  •  Updated with Admin Dashboard, Admin User Management &amp; User Profile (/profile)</text>
+  <text x="84" y="79" font-size="13" fill="#475569">MongoDB Collections, Embedded Sub-Schemas &amp; Relationships  •  Updated with Admin Portal &amp; Account Settings Modal</text>
 
   <!-- Legend Pills (Right side of header) -->
   <g transform="translate(1155, 42)">
@@ -222,7 +222,7 @@
       
       <line x1="60" y1="507" x2="540" y2="507" stroke="#CBD5E1" stroke-width="1"/>
       <path d="M 60 507 H 540 V 531 Q 540 541 530 541 H 70 Q 60 541 60 531 Z" fill="#F1F5F9"/>
-      <text x="74" y="528" font-size="11" font-weight="500" fill="#475569">Index: { email: 1 } UNIQUE  •  Used by /profile, /admin, /admin/users</text>
+      <text x="74" y="528" font-size="11" font-weight="500" fill="#475569">Index: { email: 1 } UNIQUE  •  Used by Account Settings Modal, /admin, /admin/users</text>
     
     </g>
   
@@ -677,9 +677,9 @@
       <g>
         <rect x="1315" y="1120" width="585" height="106" rx="10" fill="#FDF2F8" stroke="#F9A8D4" stroke-width="1.5"/>
         <rect x="1315" y="1120" width="6" height="106" rx="3" fill="#9D174D"/>
-        <text x="1335" y="1148" font-size="13.5" font-weight="700" fill="#9D174D">User Profile (/profile) &amp; Media Pipeline (Sprint 4)</text>
+        <text x="1335" y="1148" font-size="13.5" font-weight="700" fill="#9D174D">Account Settings Modal &amp; CV Photo Pipeline (Sprints 8–11)</text>
         <text x="1335" y="1175" font-size="12" fill="#1E293B">Updates USERS.name, rotates passwordHash &amp; tokenVersion (Logout All Devices)</text>
-        <text x="1335" y="1200" font-size="11.5" fill="#475569">Uploads avatarUrl &amp; CV personal.photoUrl (local storage) • Displays plan &amp; USAGE_QUOTAS</text>
+        <text x="1335" y="1200" font-size="11.5" fill="#475569">Uploads CV personal.photoUrl in Builder (local storage) • Displays plan &amp; USAGE_QUOTAS on /dashboard</text>
       </g>
     
 </svg>

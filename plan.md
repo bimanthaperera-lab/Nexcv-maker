@@ -6,7 +6,7 @@
 > **Sprint Sizing Rule (Complexity-Weighted Vertical Slices):** Size sprints by **complexity**, not a rigid task count — **2–4 tasks** for heavy core/DB/auth/security/infra work, **4–6 tasks** for medium full-stack vertical slices, and **6–8 tasks** for simpler UI/polish milestones. Group related tasks (Validation + Backend + UI) so every sprint ends with a **complete, runnable mini-feature** -> **Automated Checks -> Independent P0/P1 Review -> Commit & Push `dev`**.  
 > **Related Diagrams:** [docs/scope-and-diagrams.md](./docs/scope-and-diagrams.md) (Scope Boundary, System Architecture, ER Diagram, Data & Sync Flows)  
 > **Site Map, Use Cases & User Stories:** [docs/sitemap-usecases-user-stories.md](./docs/sitemap-usecases-user-stories.md) (App Site Map, UML Use Case Diagram, Epics 1–8 User Stories & Acceptance Criteria)  
-> **Master Test Plan & Test Cases:** [docs/test-cases.md](./docs/test-cases.md) (145 Traceable Test Cases across Suites 01–12 covering Sprints 0–26)
+> **Master Test Plan & Test Cases:** [docs/test-cases.md](./docs/test-cases.md) (144 Traceable Test Cases across Suites 01–12 covering Sprints 0–25)
 
 ---
 
@@ -18,7 +18,7 @@
 | Persona | Primary Goal | Key Flows |
 | :--- | :--- | :--- |
 | **Guest Job Seeker** | Try the split-pane builder immediately with zero friction | Product landing page, local draft creation, 9-section editing, live A4 preview, browser storage persistence |
-| **Authenticated User** | Manage multiple tailored resumes synced securely across devices | Cookie-based JWT auth, multi-CV dashboard CRUD, debounced MongoDB autosave, `/profile` account & quota management, profile photo upload, PDF export, AI assistance |
+| **Authenticated User** | Manage multiple tailored resumes synced securely across devices | Cookie-based JWT auth, multi-CV dashboard CRUD with monthly quota strip, debounced MongoDB autosave, Account Settings modal (name, password, logout-all, delete account), CV headshot photo upload in Builder, PDF export, AI assistance |
 | **System Admin** | Monitor platform metrics, manage dynamic HTML/CSS templates, and administer user accounts | Admin Dashboard (`/admin`, `/api/v1/admin/stats`), Admin Template Studio (`/admin/templates`, `/api/v1/admin/templates`), Admin User Management (`/admin/users`, `/api/v1/admin/users`: roles, plans, suspension, session revocation, quota reset) |
 
 ---
@@ -26,16 +26,16 @@
 ## 2. Agile Lifecycle & Quality Gates
 
 ### Development Lifecycle Order
-Real-world delivery is organized into **8 Release Phases** executed as **complexity-weighted, vertically sliced sprints (Sprints 0–26)** tagged by layer (`[Shared]`, `[DB]`, `[Backend]`, `[Frontend]`, `[Security]`, `[Test]`, `[QA]`, `[DevOps]`):
+Real-world delivery is organized into **8 Release Phases** executed as **complexity-weighted, vertically sliced sprints (Sprints 0–25)** tagged by layer (`[Shared]`, `[DB]`, `[Backend]`, `[Frontend]`, `[Security]`, `[Test]`, `[QA]`, `[DevOps]`):
 
 1. **Architecture & Shared Contracts** — Sprint 0 *(Done)*
 2. **Core UI Primitives & Local Builder MVP** — Sprint 1 *(Done)*
 3. **Database Design, Auth, Core APIs & Sync Hardening** — Sprint 2 *(Done)*
 4. **Admin Portal (Dashboard, Templates & Users) & Builder Picker** — Sprints 3–7 *(30 tasks -> 5 sprints)*
-5. **User Profile Page, Account Security & Avatar Pipeline** — Sprints 8–12 *(21 tasks -> 5 vertical/security sprints)*
-6. **Puppeteer A4 PDF Export & Gemini AI Assistant** — Sprints 13–18 *(29 tasks -> 6 vertical/core sprints)*
-7. **Consumer UI/UX Redesign, WCAG 2.2 AA, E2E & Performance** — Sprints 19–23 *(27 tasks -> 5 UI/QA/perf sprints)*
-8. **Security Hardening, CI/CD & Production Go-Live** — Sprints 24–26 *(12 tasks -> 3 focused security/infra/release sprints)*
+5. **Account Settings Modal, Dashboard Quotas & CV Photo Pipeline** — Sprints 8–11 *(18 tasks -> 4 vertical/security sprints; no separate `/profile` page)*
+6. **Puppeteer A4 PDF Export & Gemini AI Assistant** — Sprints 12–17 *(29 tasks -> 6 vertical/core sprints)*
+7. **Consumer UI/UX Redesign, WCAG 2.2 AA, E2E & Performance** — Sprints 18–22 *(27 tasks -> 5 UI/QA/perf sprints)*
+8. **Security Hardening, CI/CD & Production Go-Live** — Sprints 23–25 *(12 tasks -> 3 focused security/infra/release sprints)*
 
 ### Complexity-Weighted Vertical Slicing & Review Gate
 - **Complexity-Based Sizing (Not Rigid Counts):**
@@ -67,7 +67,7 @@ flowchart LR
 
 ---
 
-## 3. Master Release Roadmap (Sprints 0–26 — 167 Total Tasks)
+## 3. Master Release Roadmap (Sprints 0–25 — 164 Total Tasks)
 
 | Sprint | Release Phase | Theme | Complexity | Tasks | Status | Runnable Deliverable |
 | :--- | :--- | :--- | :---: | :---: | :--- | :--- |
@@ -77,27 +77,26 @@ flowchart LR
 | **[Sprint 3](#sprint-3--starter-template-seeding--admin-stats-api-done)** | Admin Portal & Templates | Starter Template Seeding & Admin Stats API | Medium | 6 / 6 | **Done** (`8d416de`) | 5 seeded ATS templates (`npm run seed:templates`) & `GET /api/v1/admin/stats` KPI endpoint |
 | **[Sprint 4](#sprint-4--admin-portal-shell-dashboard--template-studio-core-done)** | Admin Portal & Templates | Admin Portal Shell, `/admin` Dashboard & Template Studio Core | Medium | 6 / 6 | **Done** (`8d416de`) | Runnable `/admin` KPI dashboard & `/admin/templates` live editor/preview |
 | **[Sprint 5](#sprint-5--account-suspension-security--admin-users-core-api-done)** | Admin Portal & Templates | Account Suspension Security & Admin Users Core API | High | 6 / 6 | **Done** (`8d416de`) | Live `isSuspended` lockout across auth/refresh & core `/api/v1/admin/users` APIs |
-| **[Sprint 6](#sprint-6--admin-user-management-end-to-end-adminusers-in-progress)** | Admin Portal & Templates | Admin User Management End-to-End (`/admin/users`) | Medium | 3 / 6 | **In Progress (Next)** | Runnable `/admin/users` directory with role/plan controls, suspend/revoke/quota/delete modals & backend tests |
-| **[Sprint 7](#sprint-7--template-studio-safety-visual-templatepicker--admin-qa-in-progress)** | Admin Portal & Templates | Template Studio Safety, Visual `TemplatePicker` & Admin QA | Medium | 1 / 6 | **In Progress** | Runnable visual `TemplatePicker` with category filters/fallbacks, frontend admin/picker tests & Admin QA |
-| **[Sprint 8](#sprint-8--user-profile-view--edit-end-to-end-profile-planned)** | Profile & Media Pipeline | User Profile View & Edit End-to-End (`/profile`) | Medium | 0 / 4 | **Planned** | Runnable `/profile` page displaying user details, editable display name & live monthly quota meters |
-| **[Sprint 9](#sprint-9--account-security--self-delete-end-to-end-planned)** | Profile & Media Pipeline | Account Security & Self-Delete End-to-End | High | 0 / 3 | **Planned** | Runnable password change (`tokenVersion++`), Sign Out All Devices & password-confirmed Delete Account flow |
-| **[Sprint 10](#sprint-10--hardened-avatar-upload-api-security-core-planned)** | Profile & Media Pipeline | Hardened Avatar Upload API (Security Core) | High | 0 / 5 | **Planned** | Magic-byte-verified `POST /api/v1/uploads/avatar` with 2 MB limit, UUID filenames, safe headers & rate limit |
-| **[Sprint 11](#sprint-11--avatar-ownership-cleanup--builderprofile-upload-ui-planned)** | Profile & Media Pipeline | Avatar Ownership, Cleanup & Builder/Profile Upload UI | Medium | 0 / 6 | **Planned** | Runnable photo upload/preview/replace/delete in both CV Builder A4 preview & `/profile` with path-safety & cleanup |
-| **[Sprint 12](#sprint-12--profile--media-security-test-suite--phase-qa-planned)** | Profile & Media Pipeline | Profile & Media Security Test Suite & Phase QA | Medium | 0 / 3 | **Planned** | Full backend security tests (spoofed bytes, traversal, IDOR, auth rotation), frontend tests & Phase QA |
-| **[Sprint 13](#sprint-13--puppeteer-a4-pdf-engine--real-builder-download-end-to-end-planned)** | Core Export Engine | Puppeteer A4 PDF Engine & Real Builder Download End-to-End | High | 0 / 5 | **Planned** | Click **Export PDF** in Builder to stream a real pixel-exact A4 PDF with inlined local profile photos |
-| **[Sprint 14](#sprint-14--puppeteer-ssrf-isolation--browser-lifecycle-hardening-planned)** | Core Export Engine | Puppeteer SSRF Isolation & Browser Lifecycle Hardening | High | 0 / 3 | **Planned** | Outbound SSRF blocking, render timeouts, bounded concurrency semaphore & clean `SIGINT`/`SIGTERM` shutdown |
-| **[Sprint 15](#sprint-15--atomic-monthly-pdf-quotas-builder-quota-ux--pdf-qa-planned)** | Core Export Engine | Atomic Monthly PDF Quotas, Builder Quota UX & PDF QA | Medium | 0 / 7 | **Planned** | Plan-based atomic `pdfExportCount` with rollback, Builder quota badge & `429`/timeout UX, PDF/SSRF tests & QA |
-| **[Sprint 16](#sprint-16--ai-summary-assist-end-to-end-gemini-core--diff-ui-planned)** | AI Capabilities | AI Summary Assist End-to-End (Gemini Core & Diff UI) | High | 0 / 6 | **Planned** | Click **AI Enhance Summary** in Builder with prompt-safe Gemini backend & preview-before-apply diff panel |
-| **[Sprint 17](#sprint-17--ai-bullet-enhancer-rate-limits--atomic-ai-quotas-end-to-end-planned)** | AI Capabilities | AI Bullet Enhancer, Rate Limits & Atomic AI Quotas End-to-End | High | 0 / 5 | **Planned** | Inline Experience bullet rewriter wired to `/api/v1/ai/bullets` with AI rate limits & atomic monthly quotas |
-| **[Sprint 18](#sprint-18--ai-guestquota-ux-mocked-ai-tests--ai-qa-planned)** | AI Capabilities | AI Guest/Quota UX, Mocked AI Tests & AI QA | Medium | 0 / 3 | **Planned** | Clear guest/`429` UX in AI panels, mocked Gemini backend + frontend Apply/Discard tests & AI QA |
-| **[Sprint 19](#sprint-19--consumer-landing-page-redesign--production-navigation-shell-planned)** | UI/UX Redesign & Polish | Consumer Landing Page Redesign & Production Navigation Shell | Low–Med (UI) | 0 / 7 | **Planned** | Runnable consumer storefront `/` with live preview & dynamic templates + role-aware `StudioHeader` & mobile drawer |
-| **[Sprint 20](#sprint-20--auth-dashboard--mobile-builder-responsive-polish--qa-planned)** | UI/UX Redesign & Polish | Auth, Dashboard & Mobile Builder Responsive Polish + QA | Low–Med (UI) | 0 / 6 | **Planned** | Polished Login/Register/Dashboard + mobile/tablet Builder Edit/Preview toggle verified at `375px`/`768px`/`1280px` |
-| **[Sprint 21](#sprint-21--wcag-22-aa-accessibility-audit--remediation-planned)** | QA, A11y & Performance | WCAG 2.2 AA Accessibility Audit & Remediation | Medium | 0 / 5 | **Planned** | `axe-core` audit, contrast/focus/keyboard/ARIA remediation & verified zero critical/serious violations |
-| **[Sprint 22](#sprint-22--playwright-e2e-critical-journey-suite-planned)** | QA, A11y & Performance | Playwright E2E Critical Journey Suite | High | 0 / 4 | **Planned** | Automated Playwright suite covering Guest->Cloud, Profile/PDF/AI, and Admin Portal journeys |
-| **[Sprint 23](#sprint-23--performance-tuning-bundle-db-indexes--puppeteer--qa-planned)** | QA, A11y & Performance | Performance Tuning (Bundle, DB Indexes & Puppeteer) & QA | Med–High | 0 / 5 | **Planned** | `React.lazy` code splitting, memoized A4 preview, verified MongoDB index plans, Puppeteer benchmarks & QA |
-| **[Sprint 24](#sprint-24--owasp-security-audit-dependency-scan--secret-hygiene-planned)** | Security & Go-Live | OWASP Security Audit, Dependency Scan & Secret Hygiene | High | 0 / 4 | **Planned** | Full OWASP Top 10, sanitizer/upload/SSRF audit, `npm audit` remediation & zero leaked secrets |
-| **[Sprint 25](#sprint-25--production-security-config-github-actions-ci--docker-stack-planned)** | Security & Go-Live | Production Security Config, GitHub Actions CI & Docker Stack | High | 0 / 4 | **Planned** | Production Helmet/CSP/rate limits, Zod startup `env.ts`, `.github/workflows/ci.yml` & multi-stage Docker stack |
-| **[Sprint 26](#sprint-26--cold-start-verification-ops-runbook--v100-go-live-planned)** | Security & Go-Live | Cold-Start Verification, Ops Runbook & `v1.0.0` Go-Live | Medium | 0 / 4 | **Planned** | Verified Docker cold-start + seeding, ops runbook, full staging smoke checklist & `v1.0.0` production release |
+| **[Sprint 6](#sprint-6--admin-user-management-end-to-end-adminusers-done)** | Admin Portal & Templates | Admin User Management End-to-End (`/admin/users`) | Medium | 6 / 6 | **Done** | Runnable `/admin/users` directory with role/plan controls, suspend/revoke/quota/delete modals & backend tests |
+| **[Sprint 7](#sprint-7--template-studio-safety-visual-templatepicker--admin-qa-in-progress)** | Admin Portal & Templates | Template Studio Safety, Visual `TemplatePicker` & Admin QA | Medium | 1 / 6 | **In Progress (Next)** | Runnable visual `TemplatePicker` with category filters/fallbacks, frontend admin/picker tests & Admin QA |
+| **[Sprint 8](#sprint-8--account-settings-modal-dashboard-quota-strip--security-apis-planned)** | Account Settings & CV Media | Account Settings Modal, Dashboard Quota Strip & Security APIs | High | 0 / 5 | **Planned** | Compact monthly quota strip on `/dashboard` + lightweight `AccountSettingsModal` (edit name, change password with `tokenVersion++`, Sign Out All Devices, password-confirmed Delete Account) |
+| **[Sprint 9](#sprint-9--hardened-cv-photo-upload-api-security-core-planned)** | Account Settings & CV Media | Hardened CV Photo Upload API (Security Core) | High | 0 / 5 | **Planned** | Magic-byte-verified `POST /api/v1/uploads/photo` with 2 MB limit, UUID filenames, safe headers & rate limit |
+| **[Sprint 10](#sprint-10--cv-photo-ownership-cleanup--builder-upload-ui-planned)** | Account Settings & CV Media | CV Photo Ownership, Cleanup & Builder Upload UI | Medium | 0 / 5 | **Planned** | Runnable CV headshot upload/preview/replace/delete inside CV Builder (`PersonalSectionForm` -> A4 preview) with path-safety & orphan cleanup |
+| **[Sprint 11](#sprint-11--account-settings--cv-media-security-test-suite--phase-qa-planned)** | Account Settings & CV Media | Account Settings & CV Media Security Test Suite & Phase QA | Medium | 0 / 3 | **Planned** | Full backend security tests (spoofed bytes, traversal, IDOR, auth rotation), frontend tests & Phase QA |
+| **[Sprint 12](#sprint-12--puppeteer-a4-pdf-engine--real-builder-download-end-to-end-planned)** | Core Export Engine | Puppeteer A4 PDF Engine & Real Builder Download End-to-End | High | 0 / 5 | **Planned** | Click **Export PDF** in Builder to stream a real pixel-exact A4 PDF with inlined local CV photos |
+| **[Sprint 13](#sprint-13--puppeteer-ssrf-isolation--browser-lifecycle-hardening-planned)** | Core Export Engine | Puppeteer SSRF Isolation & Browser Lifecycle Hardening | High | 0 / 3 | **Planned** | Outbound SSRF blocking, render timeouts, bounded concurrency semaphore & clean `SIGINT`/`SIGTERM` shutdown |
+| **[Sprint 14](#sprint-14--atomic-monthly-pdf-quotas-builder-quota-ux--pdf-qa-planned)** | Core Export Engine | Atomic Monthly PDF Quotas, Builder Quota UX & PDF QA | Medium | 0 / 7 | **Planned** | Plan-based atomic `pdfExportCount` with rollback, Builder quota badge & `429`/timeout UX, PDF/SSRF tests & QA |
+| **[Sprint 15](#sprint-15--ai-summary-assist-end-to-end-gemini-core--diff-ui-planned)** | AI Capabilities | AI Summary Assist End-to-End (Gemini Core & Diff UI) | High | 0 / 6 | **Planned** | Click **AI Enhance Summary** in Builder with prompt-safe Gemini backend & preview-before-apply diff panel |
+| **[Sprint 16](#sprint-16--ai-bullet-enhancer-rate-limits--atomic-ai-quotas-end-to-end-planned)** | AI Capabilities | AI Bullet Enhancer, Rate Limits & Atomic AI Quotas End-to-End | High | 0 / 5 | **Planned** | Inline Experience bullet rewriter wired to `/api/v1/ai/bullets` with AI rate limits & atomic monthly quotas |
+| **[Sprint 17](#sprint-17--ai-guestquota-ux-mocked-ai-tests--ai-qa-planned)** | AI Capabilities | AI Guest/Quota UX, Mocked AI Tests & AI QA | Medium | 0 / 3 | **Planned** | Clear guest/`429` UX in AI panels, mocked Gemini backend + frontend Apply/Discard tests & AI QA |
+| **[Sprint 18](#sprint-18--consumer-landing-page-redesign--production-navigation-shell-planned)** | UI/UX Redesign & Polish | Consumer Landing Page Redesign & Production Navigation Shell | Low–Med (UI) | 0 / 7 | **Planned** | Runnable consumer storefront `/` with live preview & dynamic templates + role-aware `StudioHeader` & mobile drawer |
+| **[Sprint 19](#sprint-19--auth-dashboard--mobile-builder-responsive-polish--qa-planned)** | UI/UX Redesign & Polish | Auth, Dashboard & Mobile Builder Responsive Polish + QA | Low–Med (UI) | 0 / 6 | **Planned** | Polished Login/Register/Dashboard + mobile/tablet Builder Edit/Preview toggle verified at `375px`/`768px`/`1280px` |
+| **[Sprint 20](#sprint-20--wcag-22-aa-accessibility-audit--remediation-planned)** | QA, A11y & Performance | WCAG 2.2 AA Accessibility Audit & Remediation | Medium | 0 / 5 | **Planned** | `axe-core` audit, contrast/focus/keyboard/ARIA remediation & verified zero critical/serious violations |
+| **[Sprint 21](#sprint-21--playwright-e2e-critical-journey-suite-planned)** | QA, A11y & Performance | Playwright E2E Critical Journey Suite | High | 0 / 4 | **Planned** | Automated Playwright suite covering Guest->Cloud, Account Settings/CV Photo/PDF/AI, and Admin Portal journeys |
+| **[Sprint 22](#sprint-22--performance-tuning-bundle-db-indexes--puppeteer--qa-planned)** | QA, A11y & Performance | Performance Tuning (Bundle, DB Indexes & Puppeteer) & QA | Med–High | 0 / 5 | **Planned** | `React.lazy` code splitting, memoized A4 preview, verified MongoDB index plans, Puppeteer benchmarks & QA |
+| **[Sprint 23](#sprint-23--owasp-security-audit-dependency-scan--secret-hygiene-planned)** | Security & Go-Live | OWASP Security Audit, Dependency Scan & Secret Hygiene | High | 0 / 4 | **Planned** | Full OWASP Top 10, sanitizer/upload/SSRF audit, `npm audit` remediation & zero leaked secrets |
+| **[Sprint 24](#sprint-24--production-security-config-github-actions-ci--docker-stack-planned)** | Security & Go-Live | Production Security Config, GitHub Actions CI & Docker Stack | High | 0 / 4 | **Planned** | Production Helmet/CSP/rate limits, Zod startup `env.ts`, `.github/workflows/ci.yml` & multi-stage Docker stack |
+| **[Sprint 25](#sprint-25--cold-start-verification-ops-runbook--v100-go-live-planned)** | Security & Go-Live | Cold-Start Verification, Ops Runbook & `v1.0.0` Go-Live | Medium | 0 / 4 | **Planned** | Verified Docker cold-start + seeding, ops runbook, full staging smoke checklist & `v1.0.0` production release |
 
 ---
 
@@ -144,7 +143,7 @@ flowchart LR
 
 #### US-1.2 — App Router & Initial Studio Home
 - [x] **S1-T04** `[Frontend]` Configure React Router routes (`/`, `/dashboard`, `/builder`, `/builder/:id`, fallback `*`).
-- [x] **S1-T05** `[Frontend]` Build initial `StudioHomePage` with API health connectivity check (scheduled for consumer landing redesign in Sprint 19).
+- [x] **S1-T05** `[Frontend]` Build initial `StudioHomePage` with API health connectivity check (scheduled for consumer landing redesign in Sprint 18).
 
 #### US-1.3 — Resume Dashboard (`DashboardPage`)
 - [x] **S1-T06** `[Frontend]` Build Resume Dashboard grid/list showing saved drafts, updated timestamps, and quick actions.
@@ -257,9 +256,9 @@ flowchart LR
 
 ---
 
-### Sprint 6 — Admin User Management End-to-End (`/admin/users`) `[IN PROGRESS]`
+### Sprint 6 — Admin User Management End-to-End (`/admin/users`) `[DONE]`
 
-> **Release Phase:** Admin Portal & Templates (4 of 5) | **Complexity:** Medium (Vertical Feature) | **Progress:** `3 / 6 tasks done`  
+> **Release Phase:** Admin Portal & Templates (4 of 5) | **Complexity:** Medium (Vertical Feature) | **Progress:** `6 / 6 tasks done`  
 > **Runnable Deliverable:** Open `/admin/users` in the browser to search/filter users, change roles/plans with self-demotion guards, suspend/unsuspend, revoke sessions, reset monthly quotas, or cascade-delete users end-to-end.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
@@ -269,9 +268,9 @@ flowchart LR
 - [x] **S6-T03** `[Test]` Add backend integration tests for `/api/v1/admin/stats`, `/api/v1/admin/users` CRUD/safety guards (self-demotion, last-admin, self-delete, suspended login/refresh block, quota reset), and seed script idempotency.
 
 #### Admin User Directory UI (`/admin/users`)
-- [ ] **S6-T04** `[Frontend]` Build `AdminUsersPage` (`/admin/users`) with search bar, role/plan/status filters, paginated directory table, and user detail/metrics display.
-- [ ] **S6-T05** `[Frontend]` Add role and plan change controls with clear confirmation feedback and disabled self-demotion guard in UI.
-- [ ] **S6-T06** `[Frontend]` Wire Suspend/Unsuspend, Revoke Sessions, Reset Monthly Quota, and typed-confirmation Delete User modals inside `AdminUsersPage`.
+- [x] **S6-T04** `[Frontend]` Build `AdminUsersPage` (`/admin/users`) with search bar, role/plan/status filters, paginated directory table, and user detail/metrics display.
+- [x] **S6-T05** `[Frontend]` Add role and plan change controls with clear confirmation feedback and disabled self-demotion guard in UI.
+- [x] **S6-T06** `[Frontend]` Wire Suspend/Unsuspend, Revoke Sessions, Reset Monthly Quota, and typed-confirmation Delete User modals inside `AdminUsersPage`.
 
 ---
 
@@ -293,292 +292,279 @@ flowchart LR
 
 ---
 
-### Sprint 8 — User Profile View & Edit End-to-End (`/profile`) `[PLANNED]`
+### Sprint 8 — Account Settings Modal, Dashboard Quota Strip & Security APIs `[PLANNED]`
 
-> **Release Phase:** Profile & Media Pipeline (1 of 5) | **Complexity:** Medium (Vertical Feature) | **Progress:** `0 / 4 tasks done`  
-> **Runnable Deliverable:** Log in, open `/profile` from the header navigation, inspect your Plan & Monthly Usage Quota meters, and update your display name with instant persistence.  
+> **Release Phase:** Account Settings & CV Media (1 of 4) | **Complexity:** High (Auth/Security — Vertical Feature) | **Progress:** `0 / 5 tasks done`  
+> **Runnable Deliverable:** View your Plan & Monthly Usage Quota strip directly on `/dashboard` (no separate `/profile` page) and open the lightweight **Account Settings** modal from `StudioHeader` / `/dashboard` to edit your display name, rotate your password (`tokenVersion++`), sign out all devices, or cascade-delete your account.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
-#### Profile API, Route Guard & Details/Quota UI
-- [ ] **S8-T01** `[Shared]` Define Zod schemas for `updateProfileSchema` (`name`, `avatarUrl`), `changePasswordSchema` (`currentPassword`, `newPassword`), `deleteAccountSchema` (`password`), and `UserProfileWithQuotaResponse`.
-- [ ] **S8-T02** `[Backend]` Implement `GET /api/v1/users/me` (profile + current-month `UsageQuota` counters & plan limits) and `PATCH /api/v1/users/me` (update display name / avatar).
-- [ ] **S8-T03** `[Frontend]` Add `AuthRouteGuard` and `/profile` route to `router.tsx` + profile navigation link in `StudioHeader`.
-- [ ] **S8-T04** `[Frontend]` Build `ProfilePage` sections: Profile Details & Avatar card, Plan & Monthly Usage Quota meter card (`pdfExportCount`, `aiSummaryCount`, `aiBulletsCount`).
+#### Account APIs, Security Mutations & Modal/Dashboard UI
+- [ ] **S8-T01** `[Shared]` Define Zod schemas for `updateAccountSchema` (`name` only), `changePasswordSchema` (`currentPassword`, `newPassword`), `deleteAccountSchema` (`password`), and `AccountQuotaSummaryResponse`.
+- [ ] **S8-T02** `[Backend]` Implement `GET /api/v1/users/me` (account details + current-month `UsageQuota` counters & plan limits) and `PATCH /api/v1/users/me` (update display name only; strict Zod allowlist rejecting/stripping `role`, `plan`, and `isSuspended`).
+- [ ] **S8-T03** `[Backend]` Implement `PATCH /api/v1/users/me/password` (verify current password via `bcryptjs`, update hash, increment `tokenVersion`, reissue fresh httpOnly cookies for current session).
+- [ ] **S8-T04** `[Backend]` Implement `POST /api/v1/auth/logout-all` (increment `tokenVersion`, clear cookies) and `DELETE /api/v1/users/me` (verify current password, cascade delete `User` + `Cv` + `UsageQuota` + owned CV photo files, clear cookies).
+- [ ] **S8-T05** `[Frontend]` Add compact Plan & Monthly Usage Quota strip to `/dashboard` (signed-in view) and build lightweight `AccountSettingsModal` launched from `StudioHeader` user menu / `/dashboard` (Edit display name, Change Password form, **Sign Out All Devices** purging query/builder state, and password-confirmed **Delete Account** flow).
 
 ---
 
-### Sprint 9 — Account Security & Self-Delete End-to-End `[PLANNED]`
+### Sprint 9 — Hardened CV Photo Upload API (Security Core) `[PLANNED]`
 
-> **Release Phase:** Profile & Media Pipeline (2 of 5) | **Complexity:** High (Auth/Security — Vertical Feature) | **Progress:** `0 / 3 tasks done`  
-> **Runnable Deliverable:** Rotate your password (invalidating other sessions via `tokenVersion++` while keeping your current session signed in), sign out all devices, or cascade-delete your account from `/profile`.  
+> **Release Phase:** Account Settings & CV Media (2 of 4) | **Complexity:** High (File Upload Security) | **Progress:** `0 / 5 tasks done`  
+> **Runnable Deliverable:** Call `POST /api/v1/uploads/photo` with real JPEG/PNG/WebP images to store UUID-named CV headshot files safely under `UPLOAD_DIR`, while spoofed MIME types, SVGs, oversized files, and rate abuse are rejected before touching disk.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
-#### Password Rotation, Session Revocation & Self-Delete (API + UI)
-- [ ] **S9-T01** `[Backend]` Implement `PATCH /api/v1/users/me/password` (verify current password via `bcryptjs`, update hash, increment `tokenVersion`, reissue fresh httpOnly cookies for current session).
-- [ ] **S9-T02** `[Backend]` Implement `POST /api/v1/auth/logout-all` (increment `tokenVersion`, clear cookies) and `DELETE /api/v1/users/me` (verify current password, cascade delete `User` + `Cv` + `UsageQuota` + uploaded avatar files, clear cookies).
-- [ ] **S9-T03** `[Frontend]` Build Account Security & Danger Zone sections: Change Password form, **Sign Out All Devices** action (purging query/builder state), and password-confirmed **Delete Account** modal.
+#### Validated CV Photo Upload API (`POST /api/v1/uploads/photo`)
+- [ ] **S9-T01** `[Shared]` Define Zod schemas and constants for CV photo upload constraints (allowed formats: JPEG/PNG/WebP, max size: `2 MB`, response DTO `{ photoUrl, filename }`).
+- [ ] **S9-T02** `[Backend]` Configure `multer` memory storage with strict `2 MB` size limit and single-file field enforcement.
+- [ ] **S9-T03** `[Security]` Implement magic-byte file signature inspector rejecting spoofed MIME types, SVGs, HTML, and executables before touching disk.
+- [ ] **S9-T04** `[Backend]` Implement `POST /api/v1/uploads/photo` writing validated CV headshots to `UPLOAD_DIR` under non-guessable UUID filenames and serving them with safe headers (`X-Content-Type-Options: nosniff`, non-executable content types).
+- [ ] **S9-T05** `[Backend]` Add upload-specific rate limiting and clean `400` / `413` error mapping.
 
 ---
 
-### Sprint 10 — Hardened Avatar Upload API (Security Core) `[PLANNED]`
+### Sprint 10 — CV Photo Ownership, Cleanup & Builder Upload UI `[PLANNED]`
 
-> **Release Phase:** Profile & Media Pipeline (3 of 5) | **Complexity:** High (File Upload Security) | **Progress:** `0 / 5 tasks done`  
-> **Runnable Deliverable:** Call `POST /api/v1/uploads/avatar` with real JPEG/PNG/WebP images to store UUID-named files safely under `UPLOAD_DIR`, while spoofed MIME types, SVGs, oversized files, and rate abuse are rejected before touching disk.  
-> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
-
-#### Validated Avatar Upload API (`POST /api/v1/uploads/avatar`)
-- [ ] **S10-T01** `[Shared]` Define Zod schemas and constants for avatar upload constraints (allowed formats: JPEG/PNG/WebP, max size: `2 MB`, response DTO `{ avatarUrl, filename }`).
-- [ ] **S10-T02** `[Backend]` Configure `multer` memory storage with strict `2 MB` size limit and single-file field enforcement.
-- [ ] **S10-T03** `[Security]` Implement magic-byte file signature inspector rejecting spoofed MIME types, SVGs, HTML, and executables before touching disk.
-- [ ] **S10-T04** `[Backend]` Implement `POST /api/v1/uploads/avatar` writing validated images to `UPLOAD_DIR` under non-guessable UUID filenames and serving them with safe headers (`X-Content-Type-Options: nosniff`, non-executable content types).
-- [ ] **S10-T05** `[Backend]` Add upload-specific rate limiting and clean `400` / `413` error mapping.
-
----
-
-### Sprint 11 — Avatar Ownership, Cleanup & Builder/Profile Upload UI `[PLANNED]`
-
-> **Release Phase:** Profile & Media Pipeline (4 of 5) | **Complexity:** Medium (Vertical Feature) | **Progress:** `0 / 6 tasks done`  
-> **Runnable Deliverable:** Upload, preview, replace, and delete profile/CV photos directly inside the CV Builder (`PersonalSectionForm` -> live A4 preview) and `/profile` (header avatar chip) with path-traversal protection and automatic orphan file cleanup.  
+> **Release Phase:** Account Settings & CV Media (3 of 4) | **Complexity:** Medium (Vertical Feature) | **Progress:** `0 / 5 tasks done`  
+> **Runnable Deliverable:** Upload, preview, replace, and delete CV headshot photos directly inside the CV Builder (`PersonalSectionForm` -> live A4 preview) with path-traversal protection and automatic orphan file cleanup.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### Ownership Enforcement, Path-Traversal Safety & Orphan Cleanup
-- [ ] **S11-T01** `[Security]` Implement strict filename allowlist regex (UUID + whitelisted extension) and resolved-path containment check inside `UPLOAD_DIR` to eliminate path-traversal (`../`) risks.
-- [ ] **S11-T02** `[Backend]` Implement `DELETE /api/v1/uploads/avatar/:filename` verifying authenticated ownership against `User.avatarUrl` / user-owned `Cv.content.personal.photoUrl` before deleting from disk.
-- [ ] **S11-T03** `[Backend]` Clean up previous avatar file automatically on photo replacement and integrate avatar cleanup into both Admin user delete and User self-delete flows.
+- [ ] **S10-T01** `[Security]` Implement strict filename allowlist regex (UUID + whitelisted extension) and resolved-path containment check inside `UPLOAD_DIR` to eliminate path-traversal (`../`) risks.
+- [ ] **S10-T02** `[Backend]` Implement `DELETE /api/v1/uploads/photo/:filename` verifying authenticated ownership against user-owned `Cv.content.personal.photoUrl` before deleting from disk.
+- [ ] **S10-T03** `[Backend]` Clean up previous CV photo file automatically on photo replacement and integrate CV photo cleanup into CV delete, Admin user delete, and User self-delete flows.
 
-#### Builder & Profile Photo Upload UX
-- [ ] **S11-T04** `[Frontend]` Build reusable `AvatarUploadControl` component (drag/drop or file picker, client-side size/type pre-check, upload progress, preview thumbnail, remove action).
-- [ ] **S11-T05** `[Frontend]` Integrate `AvatarUploadControl` into `PersonalSectionForm` (syncing `personal.photoUrl`) and verify clean rendering inside `LiveA4Preview` and `@nexcv/shared` `renderCvHtml`.
-- [ ] **S11-T06** `[Frontend]` Integrate `AvatarUploadControl` into `/profile` (updating `User.avatarUrl` and header avatar chip).
+#### Builder CV Photo Upload UX
+- [ ] **S10-T04** `[Frontend]` Build reusable `CvPhotoUploadControl` component (drag/drop or file picker, client-side size/type pre-check, upload progress, preview thumbnail, remove action).
+- [ ] **S10-T05** `[Frontend]` Integrate `CvPhotoUploadControl` into `PersonalSectionForm` (syncing `personal.photoUrl`) and verify clean rendering inside `LiveA4Preview` and `@nexcv/shared` `renderCvHtml`.
 
 ---
 
-### Sprint 12 — Profile & Media Security Test Suite & Phase QA `[PLANNED]`
+### Sprint 11 — Account Settings & CV Media Security Test Suite & Phase QA `[PLANNED]`
 
-> **Release Phase:** Profile & Media Pipeline (5 of 5) | **Complexity:** Medium (Security Testing & QA) | **Progress:** `0 / 3 tasks done`  
-> **Runnable Deliverable:** Full automated security & component test coverage verifying spoofed-byte rejection, path-traversal blocking, cross-user delete rejection, password rotation, `logout-all`, and self-delete cascade.  
+> **Release Phase:** Account Settings & CV Media (4 of 4) | **Complexity:** Medium (Security Testing & QA) | **Progress:** `0 / 3 tasks done`  
+> **Runnable Deliverable:** Full automated security & component test coverage verifying spoofed-byte rejection, path-traversal blocking, cross-user photo delete rejection, display-name allowlist, password rotation, `logout-all`, and self-delete cascade.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
-#### Profile & Media Verification Gate
-- [ ] **S12-T01** `[Test]` Add backend security & integration tests for magic-byte spoof rejection, oversized file rejection, path-traversal blocking, cross-user delete rejection, password rotation (`tokenVersion++`), `logout-all`, and self-delete cascade.
-- [ ] **S12-T02** `[Test]` Add frontend tests for `ProfilePage`, `AuthRouteGuard`, and `AvatarUploadControl` states.
-- [ ] **S12-T03** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 12 to `dev`.
+#### Account Settings & CV Media Verification Gate
+- [ ] **S11-T01** `[Test]` Add backend security & integration tests for magic-byte spoof rejection, oversized file rejection, path-traversal blocking, cross-user photo delete rejection, display-name allowlist, password rotation (`tokenVersion++`), `logout-all`, and self-delete cascade.
+- [ ] **S11-T02** `[Test]` Add frontend tests for `AccountSettingsModal`, Dashboard quota strip, and `CvPhotoUploadControl` states.
+- [ ] **S11-T03** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 11 to `dev`.
 
 ---
 
-### Sprint 13 — Puppeteer A4 PDF Engine & Real Builder Download End-to-End `[PLANNED]`
+### Sprint 12 — Puppeteer A4 PDF Engine & Real Builder Download End-to-End `[PLANNED]`
 
 > **Release Phase:** Core Export Engine (1 of 3) | **Complexity:** High (Core Engine — Vertical Feature) | **Progress:** `0 / 5 tasks done`  
-> **Runnable Deliverable:** Click **Export PDF** in `BuilderToolbar` to generate and download a real pixel-exact A4 PDF rendered by Puppeteer from `@nexcv/shared` `renderCvHtml` with safely inlined local profile photos.  
+> **Runnable Deliverable:** Click **Export PDF** in `BuilderToolbar` to generate and download a real pixel-exact A4 PDF rendered by Puppeteer from `@nexcv/shared` `renderCvHtml` with safely inlined local CV photos.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### Puppeteer PDF Engine, Export Endpoint & Builder Download Trigger
-- [ ] **S13-T01** `[Backend]` Build `pdfRenderService` using Puppeteer headless Chromium rendering `@nexcv/shared` `renderCvHtml` with exact A4 dimensions, print margins, background graphics, and embedded fonts.
-- [ ] **S13-T02** `[Backend]` Safely inline/resolve local `UPLOAD_DIR` profile photos for PDF rendering without exposing arbitrary host filesystem paths.
-- [ ] **S13-T03** `[Backend]` Implement `POST /api/v1/cvs/:id/export/pdf` enforcing `requireAuth` and strict `userId` ownership check on the target CV.
-- [ ] **S13-T04** `[Backend]` Stream generated PDF buffer with sanitized `Content-Disposition: attachment; filename="<slug>.pdf"` and `Content-Type: application/pdf` headers.
-- [ ] **S13-T05** `[Frontend]` Replace the placeholder PDF modal in `BuilderToolbar` with real binary PDF download trigger, filename handling, and progress spinner.
+- [ ] **S12-T01** `[Backend]` Build `pdfRenderService` using Puppeteer headless Chromium rendering `@nexcv/shared` `renderCvHtml` with exact A4 dimensions, print margins, background graphics, and embedded fonts.
+- [ ] **S12-T02** `[Backend]` Safely inline/resolve local `UPLOAD_DIR` CV photos for PDF rendering without exposing arbitrary host filesystem paths.
+- [ ] **S12-T03** `[Backend]` Implement `POST /api/v1/cvs/:id/export/pdf` enforcing `requireAuth` and strict `userId` ownership check on the target CV.
+- [ ] **S12-T04** `[Backend]` Stream generated PDF buffer with sanitized `Content-Disposition: attachment; filename="<slug>.pdf"` and `Content-Type: application/pdf` headers.
+- [ ] **S12-T05** `[Frontend]` Replace the placeholder PDF modal in `BuilderToolbar` with real binary PDF download trigger, filename handling, and progress spinner.
 
 ---
 
-### Sprint 14 — Puppeteer SSRF Isolation & Browser Lifecycle Hardening `[PLANNED]`
+### Sprint 13 — Puppeteer SSRF Isolation & Browser Lifecycle Hardening `[PLANNED]`
 
 > **Release Phase:** Core Export Engine (2 of 3) | **Complexity:** High (Browser Security & Systems) | **Progress:** `0 / 3 tasks done`  
 > **Runnable Deliverable:** Hardened Chromium runtime that blocks outbound SSRF URLs, enforces strict render timeouts & bounded concurrency, cleans up every page in `try/finally`, and exits cleanly on server shutdown.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### Browser Resource Safety, SSRF Blocking & Timeouts
-- [ ] **S14-T01** `[Security]` Enable Puppeteer request interception blocking all external/outbound network URLs (`http://`, `https://`, `file://` outside approved asset loader) to prevent SSRF.
-- [ ] **S14-T02** `[Backend]` Enforce strict page render/navigation timeouts, bounded concurrency semaphore, and guaranteed `page.close()` cleanup inside `try/finally`.
-- [ ] **S14-T03** `[Backend]` Register graceful Chromium shutdown hooks on server `SIGINT`/`SIGTERM`.
+- [ ] **S13-T01** `[Security]` Enable Puppeteer request interception blocking all external/outbound network URLs (`http://`, `https://`, `file://` outside approved asset loader) to prevent SSRF.
+- [ ] **S13-T02** `[Backend]` Enforce strict page render/navigation timeouts, bounded concurrency semaphore, and guaranteed `page.close()` cleanup inside `try/finally`.
+- [ ] **S13-T03** `[Backend]` Register graceful Chromium shutdown hooks on server `SIGINT`/`SIGTERM`.
 
 ---
 
-### Sprint 15 — Atomic Monthly PDF Quotas, Builder Quota UX & PDF QA `[PLANNED]`
+### Sprint 14 — Atomic Monthly PDF Quotas, Builder Quota UX & PDF QA `[PLANNED]`
 
 > **Release Phase:** Core Export Engine (3 of 3) | **Complexity:** Medium (Vertical Feature + QA) | **Progress:** `0 / 7 tasks done`  
 > **Runnable Deliverable:** Live monthly PDF quota tracking (`free` vs `pro`) with atomic rollback on render failure, quota badge + actionable `429`/timeout banners in Builder, and full backend PDF/SSRF/quota test coverage.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### Atomic Monthly PDF Quota Enforcement
-- [ ] **S15-T01** `[Shared]` Define plan-based monthly quota configuration (`free` vs `pro` limits for PDF, AI summary, AI bullets) and quota metadata response headers/DTOs.
-- [ ] **S15-T02** `[Backend]` Implement atomic conditional MongoDB increment (`findOneAndUpdate`) on `UsageQuota.pdfExportCount` for `{ userId, monthKey }` with rollback/refund if PDF rendering fails.
-- [ ] **S15-T03** `[Backend]` Return `429 Too Many Requests` with remaining/reset metadata when monthly limit is reached.
+- [ ] **S14-T01** `[Shared]` Define plan-based monthly quota configuration (`free` vs `pro` limits for PDF, AI summary, AI bullets) and quota metadata response headers/DTOs.
+- [ ] **S14-T02** `[Backend]` Implement atomic conditional MongoDB increment (`findOneAndUpdate`) on `UsageQuota.pdfExportCount` for `{ userId, monthKey }` with rollback/refund if PDF rendering fails.
+- [ ] **S14-T03** `[Backend]` Return `429 Too Many Requests` with remaining/reset metadata when monthly limit is reached.
 
 #### Builder Quota UX, Tests & PDF Verification Gate
-- [ ] **S15-T04** `[Frontend]` Display remaining monthly PDF export quota badge (and guest sign-in prompt if unauthenticated).
-- [ ] **S15-T05** `[Frontend]` Surface actionable error banners for `429` quota exhaustion, network failure, or render timeout.
-- [ ] **S15-T06** `[Test]` Add backend tests covering ownership (IDOR), SSRF request blocking, atomic quota increment/limit `429`, failure rollback, and non-empty valid `%PDF-` output.
-- [ ] **S15-T07** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 15 to `dev`.
+- [ ] **S14-T04** `[Frontend]` Display remaining monthly PDF export quota badge (and guest sign-in prompt if unauthenticated).
+- [ ] **S14-T05** `[Frontend]` Surface actionable error banners for `429` quota exhaustion, network failure, or render timeout.
+- [ ] **S14-T06** `[Test]` Add backend tests covering ownership (IDOR), SSRF request blocking, atomic quota increment/limit `429`, failure rollback, and non-empty valid `%PDF-` output.
+- [ ] **S14-T07** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 14 to `dev`.
 
 ---
 
-### Sprint 16 — AI Summary Assist End-to-End (Gemini Core & Diff UI) `[PLANNED]`
+### Sprint 15 — AI Summary Assist End-to-End (Gemini Core & Diff UI) `[PLANNED]`
 
 > **Release Phase:** AI Capabilities (1 of 3) | **Complexity:** High (AI Service + Prompt Safety — Vertical Feature) | **Progress:** `0 / 6 tasks done`  
 > **Runnable Deliverable:** Click **AI Enhance Summary** inside `SummarySectionForm` to invoke the prompt-safe server-side Gemini service, inspect side-by-side original vs suggested copy in `AiSuggestionDiffPanel`, and explicitly Apply, Regenerate, or Discard.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### Gemini AI Core, Prompt Boundaries & Summary Endpoint
-- [ ] **S16-T01** `[Shared]` Define Zod request/response schemas for `aiSummarySchema` and `aiBulletsSchema` (strict character/item caps, target role/tone options, structured output).
-- [ ] **S16-T02** `[Backend]` Implement `geminiAiService` consuming server-only `GEMINI_API_KEY` with timeout handling and structured response parsing (graceful `503` if key missing/upstream down).
-- [ ] **S16-T03** `[Security]` Add strict system/user prompt boundaries and input sanitization to mitigate prompt-injection payloads.
-- [ ] **S16-T04** `[Backend]` Implement `POST /api/v1/ai/summary` returning tailored ATS-friendly professional summary options.
+- [ ] **S15-T01** `[Shared]` Define Zod request/response schemas for `aiSummarySchema` and `aiBulletsSchema` (strict character/item caps, target role/tone options, structured output).
+- [ ] **S15-T02** `[Backend]` Implement `geminiAiService` consuming server-only `GEMINI_API_KEY` with timeout handling and structured response parsing (graceful `503` if key missing/upstream down).
+- [ ] **S15-T03** `[Security]` Add strict system/user prompt boundaries and input sanitization to mitigate prompt-injection payloads.
+- [ ] **S15-T04** `[Backend]` Implement `POST /api/v1/ai/summary` returning tailored ATS-friendly professional summary options.
 
 #### Preview-Before-Apply Diff Panel & Summary Form Integration
-- [ ] **S16-T05** `[Frontend]` Build reusable `AiSuggestionDiffPanel` component showing original vs AI-suggested text with explicit **Apply**, **Regenerate**, and **Discard** buttons.
-- [ ] **S16-T06** `[Frontend]` Integrate inline AI Summary trigger inside `SummarySectionForm` with loading state and remaining quota indicator.
+- [ ] **S15-T05** `[Frontend]` Build reusable `AiSuggestionDiffPanel` component showing original vs AI-suggested text with explicit **Apply**, **Regenerate**, and **Discard** buttons.
+- [ ] **S15-T06** `[Frontend]` Integrate inline AI Summary trigger inside `SummarySectionForm` with loading state and remaining quota indicator.
 
 ---
 
-### Sprint 17 — AI Bullet Enhancer, Rate Limits & Atomic AI Quotas End-to-End `[PLANNED]`
+### Sprint 16 — AI Bullet Enhancer, Rate Limits & Atomic AI Quotas End-to-End `[PLANNED]`
 
 > **Release Phase:** AI Capabilities (2 of 3) | **Complexity:** High (Quotas & Rate Limiting — Vertical Feature) | **Progress:** `0 / 5 tasks done`  
 > **Runnable Deliverable:** Rewrite work-experience bullets directly inside `ExperienceSectionForm` via `POST /api/v1/ai/bullets`, protected by AI rate limiting and atomic monthly `aiSummaryCount`/`aiBulletsCount` quotas with rollback on upstream error.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### Bullet Enhancer API, Rate Limiting, Atomic Quotas & Experience UI
-- [ ] **S17-T01** `[Backend]` Implement `POST /api/v1/ai/bullets` rewriting rough work-experience bullets into measurable achievement statements.
-- [ ] **S17-T02** `[Security]` Add AI-specific Express rate limiter on `/api/v1/ai/*` routes.
-- [ ] **S17-T03** `[Backend]` Enforce atomic monthly `UsageQuota.aiSummaryCount` and `UsageQuota.aiBulletsCount` increments per plan (`free`/`pro`) with rollback on upstream Gemini failure.
-- [ ] **S17-T04** `[Backend]` Return remaining AI quota counts alongside generated suggestions (and `429` on limit exceeded).
-- [ ] **S17-T05** `[Frontend]` Integrate inline AI Bullet Enhancer per experience item inside `ExperienceSectionForm` (ensuring **Discard** leaves original bullets untouched).
+- [ ] **S16-T01** `[Backend]` Implement `POST /api/v1/ai/bullets` rewriting rough work-experience bullets into measurable achievement statements.
+- [ ] **S16-T02** `[Security]` Add AI-specific Express rate limiter on `/api/v1/ai/*` routes.
+- [ ] **S16-T03** `[Backend]` Enforce atomic monthly `UsageQuota.aiSummaryCount` and `UsageQuota.aiBulletsCount` increments per plan (`free`/`pro`) with rollback on upstream Gemini failure.
+- [ ] **S16-T04** `[Backend]` Return remaining AI quota counts alongside generated suggestions (and `429` on limit exceeded).
+- [ ] **S16-T05** `[Frontend]` Integrate inline AI Bullet Enhancer per experience item inside `ExperienceSectionForm` (ensuring **Discard** leaves original bullets untouched).
 
 ---
 
-### Sprint 18 — AI Guest/Quota UX, Mocked AI Tests & AI QA `[PLANNED]`
+### Sprint 17 — AI Guest/Quota UX, Mocked AI Tests & AI QA `[PLANNED]`
 
 > **Release Phase:** AI Capabilities (3 of 3) | **Complexity:** Medium (UX Polish & Testing) | **Progress:** `0 / 3 tasks done`  
 > **Runnable Deliverable:** Polished guest sign-in & `429` quota-exhausted states across AI panels, deterministic mocked Gemini backend + frontend Apply/Discard tests, and full AI Capabilities QA sign-off.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### AI Error/Guest UX & Verification Gate
-- [ ] **S18-T01** `[Frontend]` Display clear guest login prompt and `429` quota-exhausted messaging in AI panels.
-- [ ] **S18-T02** `[Test]` Add backend unit/integration tests (mocked Gemini SDK) for Zod caps, prompt-boundary construction, atomic quota enforcement, rollback on error, and `429` responses; add frontend tests for Apply/Discard behavior.
-- [ ] **S18-T03** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 18 to `dev`.
+- [ ] **S17-T01** `[Frontend]` Display clear guest login prompt and `429` quota-exhausted messaging in AI panels.
+- [ ] **S17-T02** `[Test]` Add backend unit/integration tests (mocked Gemini SDK) for Zod caps, prompt-boundary construction, atomic quota enforcement, rollback on error, and `429` responses; add frontend tests for Apply/Discard behavior.
+- [ ] **S17-T03** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 17 to `dev`.
 
 ---
 
-### Sprint 19 — Consumer Landing Page Redesign & Production Navigation Shell `[PLANNED]`
+### Sprint 18 — Consumer Landing Page Redesign & Production Navigation Shell `[PLANNED]`
 
 > **Release Phase:** UI/UX Redesign & Polish (1 of 2) | **Complexity:** Low–Medium (UI Milestone) | **Progress:** `0 / 7 tasks done`  
 > **Runnable Deliverable:** Open `/` to experience the conversion-ready consumer landing page (live A4 preview hero, real seeded Template Showcase, 3-step workflow) framed by the production role-aware `StudioHeader` and responsive mobile drawer.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### Consumer Landing Page Redesign (`/`)
-- [ ] **S19-T01** `[Frontend]` Remove developer diagnostics (`HealthStatusCard`, design token swatches, dummy studio settings) from the public `StudioHomePage` landing experience.
-- [ ] **S19-T02** `[Frontend]` Build consumer Hero section with clear value proposition, primary CTA (`Start Building Free` -> `/builder`) and secondary CTA (`Sign In` / `My Dashboard`), plus interactive live A4 CV preview visual.
-- [ ] **S19-T03** `[Frontend]` Build dynamic Template Showcase section fetching real seeded templates from `GET /api/v1/templates` with one-click "Use this template" launch into Builder.
-- [ ] **S19-T04** `[Frontend]` Build 3-step workflow & key capabilities showcase (ATS Exact-Parity PDF, Dynamic Templates, AI Assist, Privacy-First Guest Mode) and clean footer.
+- [ ] **S18-T01** `[Frontend]` Remove developer diagnostics (`HealthStatusCard`, design token swatches, dummy studio settings) from the public `StudioHomePage` landing experience.
+- [ ] **S18-T02** `[Frontend]` Build consumer Hero section with clear value proposition, primary CTA (`Start Building Free` -> `/builder`) and secondary CTA (`Sign In` / `My Dashboard`), plus interactive live A4 CV preview visual.
+- [ ] **S18-T03** `[Frontend]` Build dynamic Template Showcase section fetching real seeded templates from `GET /api/v1/templates` with one-click "Use this template" launch into Builder.
+- [ ] **S18-T04** `[Frontend]` Build 3-step workflow & key capabilities showcase (ATS Exact-Parity PDF, Dynamic Templates, AI Assist, Privacy-First Guest Mode) and clean footer.
 
 #### Production Header & Mobile Navigation Drawer
-- [ ] **S19-T05** `[Frontend]` Hide internal `API 22ms` latency badge behind `import.meta.env.DEV` (or admin-only diagnostics) so end users see a clean production navbar.
-- [ ] **S19-T06** `[Frontend]` Refine `StudioHeader` navigation links by auth role: Guest (`Templates`, `Builder`, `Log In`, `Get Started`), User (`Dashboard`, `Builder`, User Avatar menu -> `/profile`, `Logout`), Admin (+ `Admin Portal`).
-- [ ] **S19-T07** `[Frontend]` Implement responsive mobile drawer/menu for `StudioHeader` with clean focus and escape-key dismissal.
+- [ ] **S18-T05** `[Frontend]` Hide internal `API 22ms` latency badge behind `import.meta.env.DEV` (or admin-only diagnostics) so end users see a clean production navbar.
+- [ ] **S18-T06** `[Frontend]` Refine `StudioHeader` navigation links by auth role: Guest (`Templates`, `Builder`, `Log In`, `Get Started`), User (`Dashboard`, `Builder`, User menu -> `Account Settings` modal & `Logout`), Admin (+ `Admin Portal`).
+- [ ] **S18-T07** `[Frontend]` Implement responsive mobile drawer/menu for `StudioHeader` with clean focus and escape-key dismissal.
 
 ---
 
-### Sprint 20 — Auth, Dashboard & Mobile Builder Responsive Polish + QA `[PLANNED]`
+### Sprint 19 — Auth, Dashboard & Mobile Builder Responsive Polish + QA `[PLANNED]`
 
 > **Release Phase:** UI/UX Redesign & Polish (2 of 2) | **Complexity:** Low–Medium (UI & Responsive QA) | **Progress:** `0 / 6 tasks done`  
 > **Runnable Deliverable:** Polished Auth and Dashboard screens plus a zero-overflow mobile/tablet Builder **Edit / Preview** toggle verified across `375px`, `768px`, and `1280px` viewports.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### Auth, Dashboard & Mobile/Tablet Builder Polish
-- [ ] **S20-T01** `[Frontend]` Polish `LoginPage` and `RegisterPage` visual hierarchy, inline validation copy, and suspended-account error states.
-- [ ] **S20-T02** `[Frontend]` Polish `DashboardPage` cards, skeleton loaders, empty states, and search/action ergonomics.
-- [ ] **S20-T03** `[Frontend]` Add smooth mobile/tablet **Edit / Preview** segmented toggle in `BuilderPage` with zero horizontal overflow and responsive scaled A4 preview.
-- [ ] **S20-T04** `[Frontend]` Polish modal layouts, toolbar overflow wrapping, and toast/sync status banners across narrow viewports (`375px`, `768px`, `1280px`).
+- [ ] **S19-T01** `[Frontend]` Polish `LoginPage` and `RegisterPage` visual hierarchy, inline validation copy, and suspended-account error states.
+- [ ] **S19-T02** `[Frontend]` Polish `DashboardPage` cards, monthly quota strip, skeleton loaders, empty states, and search/action ergonomics.
+- [ ] **S19-T03** `[Frontend]` Add smooth mobile/tablet **Edit / Preview** segmented toggle in `BuilderPage` with zero horizontal overflow and responsive scaled A4 preview.
+- [ ] **S19-T04** `[Frontend]` Polish modal layouts (including `AccountSettingsModal`), toolbar overflow wrapping, and toast/sync status banners across narrow viewports (`375px`, `768px`, `1280px`).
 
 #### Responsive Verification Gate
-- [ ] **S20-T05** `[QA]` Perform visual & responsive verification across desktop, tablet, and mobile viewports (Landing, Auth, Dashboard, Builder, Profile, Admin).
-- [ ] **S20-T06** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 20 to `dev`.
+- [ ] **S19-T05** `[QA]` Perform visual & responsive verification across desktop, tablet, and mobile viewports (Landing, Auth, Dashboard + Account Settings modal, Builder, Admin).
+- [ ] **S19-T06** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 19 to `dev`.
 
 ---
 
-### Sprint 21 — WCAG 2.2 AA Accessibility Audit & Remediation `[PLANNED]`
+### Sprint 20 — WCAG 2.2 AA Accessibility Audit & Remediation `[PLANNED]`
 
 > **Release Phase:** QA, A11y & Performance (1 of 3) | **Complexity:** Medium (Accessibility Audit & Fix) | **Progress:** `0 / 5 tasks done`  
 > **Runnable Deliverable:** Full `axe-core` audit across every route followed by contrast, keyboard/focus, and ARIA remediation verified with zero critical or serious WCAG 2.2 AA violations.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### WCAG 2.2 AA Accessibility Audit & Remediation
-- [ ] **S21-T01** `[QA]` Run automated accessibility audit (`axe-core` / Playwright) across Landing, Auth, Dashboard, Builder, Profile, and Admin routes.
-- [ ] **S21-T02** `[Frontend]` Remediate color contrast ratios (≥ 4.5:1 normal text, ≥ 3:1 large text/UI controls) and visible focus rings across light/accent components.
-- [ ] **S21-T03** `[Frontend]` Enforce full keyboard navigation, logical tab order, modal focus trapping, and focus restoration on modal close.
-- [ ] **S21-T04** `[Frontend]` Add semantic landmarks (`<main>`, `<nav>`, `<header>`), accessible button/icon `aria-label`s, and `aria-describedby` / `aria-live` announcements for form errors and autosave status.
-- [ ] **S21-T05** `[QA]` Re-run WCAG 2.2 AA verification confirming zero critical or serious violations.
+- [ ] **S20-T01** `[QA]` Run automated accessibility audit (`axe-core` / Playwright) across Landing, Auth, Dashboard (including Account Settings modal), Builder, and Admin routes.
+- [ ] **S20-T02** `[Frontend]` Remediate color contrast ratios (≥ 4.5:1 normal text, ≥ 3:1 large text/UI controls) and visible focus rings across light/accent components.
+- [ ] **S20-T03** `[Frontend]` Enforce full keyboard navigation, logical tab order, modal focus trapping, and focus restoration on modal close.
+- [ ] **S20-T04** `[Frontend]` Add semantic landmarks (`<main>`, `<nav>`, `<header>`), accessible button/icon `aria-label`s, and `aria-describedby` / `aria-live` announcements for form errors and autosave status.
+- [ ] **S20-T05** `[QA]` Re-run WCAG 2.2 AA verification confirming zero critical or serious violations.
 
 ---
 
-### Sprint 22 — Playwright E2E Critical Journey Suite `[PLANNED]`
+### Sprint 21 — Playwright E2E Critical Journey Suite `[PLANNED]`
 
 > **Release Phase:** QA, A11y & Performance (2 of 3) | **Complexity:** High (E2E Infrastructure & Flows) | **Progress:** `0 / 4 tasks done`  
 > **Runnable Deliverable:** Reproducible Playwright E2E test suite verifying all 3 critical end-to-end user journeys against an isolated seeded test database.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + Playwright E2E + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### Playwright E2E Critical Journey Suite
-- [ ] **S22-T01** `[Test]` Configure Playwright test runner, isolated test database seeding, and reproducible fixtures.
-- [ ] **S22-T02** `[Test]` Write E2E Journey 1: Guest draft creation -> 9-section edit -> reload persistence -> Register/Login -> cloud CV creation & autosave sync.
-- [ ] **S22-T03** `[Test]` Write E2E Journey 2: Template switch -> Profile update & photo upload -> PDF export download -> AI Summary/Bullet assist (mocked upstream in CI).
-- [ ] **S22-T04** `[Test]` Write E2E Journey 3: Admin login -> `/admin` KPIs -> `/admin/templates` create/toggle -> `/admin/users` plan/suspend guard checks.
+- [ ] **S21-T01** `[Test]` Configure Playwright test runner, isolated test database seeding, and reproducible fixtures.
+- [ ] **S21-T02** `[Test]` Write E2E Journey 1: Guest draft creation -> 9-section edit -> reload persistence -> Register/Login -> cloud CV creation & autosave sync.
+- [ ] **S21-T03** `[Test]` Write E2E Journey 2: Template switch -> Account Settings modal & Builder CV photo upload -> PDF export download -> AI Summary/Bullet assist (mocked upstream in CI).
+- [ ] **S21-T04** `[Test]` Write E2E Journey 3: Admin login -> `/admin` KPIs -> `/admin/templates` create/toggle -> `/admin/users` plan/suspend guard checks.
 
 ---
 
-### Sprint 23 — Performance Tuning (Bundle, DB Indexes & Puppeteer) & QA `[PLANNED]`
+### Sprint 22 — Performance Tuning (Bundle, DB Indexes & Puppeteer) & QA `[PLANNED]`
 
 > **Release Phase:** QA, A11y & Performance (3 of 3) | **Complexity:** Medium–High (Performance & QA) | **Progress:** `0 / 5 tasks done`  
 > **Runnable Deliverable:** Route-split production client bundle, lag-free `LiveA4Preview`, `explain()`-verified MongoDB compound indexes, benchmarked Puppeteer concurrency, and full QA + E2E review pass.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + Playwright E2E + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### Frontend Bundle, DB Index & Puppeteer Performance Tuning + QA Gate
-- [ ] **S23-T01** `[Frontend]` Audit Vite production bundle and apply `React.lazy` + `Suspense` route-level code splitting for Admin routes (`/admin/*`), `/profile`, and heavy Builder panels.
-- [ ] **S23-T02** `[Frontend]` Debounce/memoize `LiveA4Preview` rendering to eliminate typing lag on large CVs.
-- [ ] **S23-T03** `[DB]` Verify MongoDB query plans (`explain()`) confirm index usage on `User`, `Cv`, `Template`, and `UsageQuota` compound indexes (zero hot-path collection scans).
-- [ ] **S23-T04** `[Backend]` Benchmark Puppeteer memory footprint and PDF render latency under concurrent requests and tune pool/concurrency limits.
-- [ ] **S23-T05** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, Playwright E2E suite, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 23 to `dev`.
+- [ ] **S22-T01** `[Frontend]` Audit Vite production bundle and apply `React.lazy` + `Suspense` route-level code splitting for Admin routes (`/admin/*`) and heavy Builder panels.
+- [ ] **S22-T02** `[Frontend]` Debounce/memoize `LiveA4Preview` rendering to eliminate typing lag on large CVs.
+- [ ] **S22-T03** `[DB]` Verify MongoDB query plans (`explain()`) confirm index usage on `User`, `Cv`, `Template`, and `UsageQuota` compound indexes (zero hot-path collection scans).
+- [ ] **S22-T04** `[Backend]` Benchmark Puppeteer memory footprint and PDF render latency under concurrent requests and tune pool/concurrency limits.
+- [ ] **S22-T05** `[QA]` Run `npm run typecheck`, `npm run lint`, `npm test`, Playwright E2E suite, `npm run build` + Independent P0/P1 Adversarial Review before committing Sprint 22 to `dev`.
 
 ---
 
-### Sprint 24 — OWASP Security Audit, Dependency Scan & Secret Hygiene `[PLANNED]`
+### Sprint 23 — OWASP Security Audit, Dependency Scan & Secret Hygiene `[PLANNED]`
 
 > **Release Phase:** Security & Go-Live (1 of 3) | **Complexity:** High (Deep Security Audit) | **Progress:** `0 / 4 tasks done`  
 > **Runnable Deliverable:** Completed OWASP Top 10, sanitizer/upload/SSRF, dependency, and Git/bundle secret-leak audits with all high/critical findings remediated.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### OWASP Audit, Sanitizer/SSRF Review & Secret/Dependency Hygiene
-- [ ] **S24-T01** `[Security]` Conduct full OWASP Top 10 review across all Express routes: IDOR scoping, auth/role guards, CSRF/cookie flags (`httpOnly`, `sameSite`, `secure`), and strict CORS origin allowlist.
-- [ ] **S24-T02** `[Security]` Audit `sanitizeHtml.ts`, template HTML/CSS rendering, upload magic-byte/path-traversal guards, and Puppeteer SSRF isolation.
-- [ ] **S24-T03** `[Security]` Run `npm audit` across all workspaces and remediate high/critical dependency vulnerabilities.
-- [ ] **S24-T04** `[Security]` Scan Git history and client build artifacts (`client/dist`) to confirm zero leaked secrets, `.env` files, or `GEMINI_API_KEY` references.
+- [ ] **S23-T01** `[Security]` Conduct full OWASP Top 10 review across all Express routes: IDOR scoping, auth/role guards, CSRF/cookie flags (`httpOnly`, `sameSite`, `secure`), and strict CORS origin allowlist.
+- [ ] **S23-T02** `[Security]` Audit `sanitizeHtml.ts`, template HTML/CSS rendering, upload magic-byte/path-traversal guards, and Puppeteer SSRF isolation.
+- [ ] **S23-T03** `[Security]` Run `npm audit` across all workspaces and remediate high/critical dependency vulnerabilities.
+- [ ] **S23-T04** `[Security]` Scan Git history and client build artifacts (`client/dist`) to confirm zero leaked secrets, `.env` files, or `GEMINI_API_KEY` references.
 
 ---
 
-### Sprint 25 — Production Security Config, GitHub Actions CI & Docker Stack `[PLANNED]`
+### Sprint 24 — Production Security Config, GitHub Actions CI & Docker Stack `[PLANNED]`
 
 > **Release Phase:** Security & Go-Live (2 of 3) | **Complexity:** High (Production Infra & DevOps) | **Progress:** `0 / 4 tasks done`  
 > **Runnable Deliverable:** Fail-fast Zod startup environment validation, production Helmet/CSP/rate limits, automated GitHub Actions CI workflow, and buildable multi-stage Docker Compose stack.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
 #### Production Hardening Config, CI Pipeline & Multi-Stage Dockerfiles
-- [ ] **S25-T01** `[Security]` Tune Helmet CSP headers, trust-proxy settings, and global/endpoint rate limits for production traffic.
-- [ ] **S25-T02** `[Backend]` Implement strict Zod startup environment validation (`server/src/config/env.ts`) failing fast with clear diagnostics if required production variables are missing or weak.
-- [ ] **S25-T03** `[DevOps]` Add GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `npm ci`, `typecheck`, `lint`, `test`, and `build` on all PRs to `dev` and `main`.
-- [ ] **S25-T04** `[DevOps]` Create multi-stage production `Dockerfile`s (`server` with Chromium/Puppeteer deps, `client` static/nginx build) and `docker-compose.yml` + `.env.example` documentation.
+- [ ] **S24-T01** `[Security]` Tune Helmet CSP headers, trust-proxy settings, and global/endpoint rate limits for production traffic.
+- [ ] **S24-T02** `[Backend]` Implement strict Zod startup environment validation (`server/src/config/env.ts`) failing fast with clear diagnostics if required production variables are missing or weak.
+- [ ] **S24-T03** `[DevOps]` Add GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `npm ci`, `typecheck`, `lint`, `test`, and `build` on all PRs to `dev` and `main`.
+- [ ] **S24-T04** `[DevOps]` Create multi-stage production `Dockerfile`s (`server` with Chromium/Puppeteer deps, `client` static/nginx build) and `docker-compose.yml` + `.env.example` documentation.
 
 ---
 
-### Sprint 26 — Cold-Start Verification, Ops Runbook & `v1.0.0` Go-Live `[PLANNED]`
+### Sprint 25 — Cold-Start Verification, Ops Runbook & `v1.0.0` Go-Live `[PLANNED]`
 
 > **Release Phase:** Security & Go-Live (3 of 3) | **Complexity:** Medium (Release & Smoke QA) | **Progress:** `0 / 4 tasks done`  
 > **Runnable Deliverable:** Verified clean Docker cold-start + seeding, complete operations/rollback runbook, green staging smoke checklist, and tagged `v1.0.0` production release on `main`.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev` -> Approved PR `dev -> main`.
 
 #### Docker Verification, Runbook & Production Launch
-- [ ] **S26-T01** `[DevOps]` Verify clean cold-start container boot, healthcheck (`/api/v1/health`), and template seeding inside Docker.
-- [ ] **S26-T02** `[DevOps]` Document deployment, MongoDB backup/restore, env rotation, and rollback runbook (`docs/deployment-runbook.md`).
-- [ ] **S26-T03** `[QA]` Execute full staging smoke checklist (Auth, Autosave, Templates, Profile/Uploads, PDF Export, AI Assist, Admin Portal).
-- [ ] **S26-T04** `[DevOps]` Complete final release review, merge `dev` -> `main` via approved PR, tag `v1.0.0`, and verify live production health.
+- [ ] **S25-T01** `[DevOps]` Verify clean cold-start container boot, healthcheck (`/api/v1/health`), and template seeding inside Docker.
+- [ ] **S25-T02** `[DevOps]` Document deployment, MongoDB backup/restore, env rotation, and rollback runbook (`docs/deployment-runbook.md`).
+- [ ] **S25-T03** `[QA]` Execute full staging smoke checklist (Auth, Autosave, Templates, Account Settings/CV Photo Uploads, PDF Export, AI Assist, Admin Portal).
+- [ ] **S25-T04** `[DevOps]` Complete final release review, merge `dev` -> `main` via approved PR, tag `v1.0.0`, and verify live production health.
 
 ---
 
@@ -589,7 +575,7 @@ flowchart LR
 | **Client/Server Sync Races & Data Loss** | High | Per-draft serialized queue (`builderSyncQueue`), `userId`-scoped flush guards, TanStack Query cache sync, and explicit retry UX (Sprint 2 Hardening). |
 | **Cross-Account / LocalStorage Data Leakage** | High | Server-backed drafts are excluded from `localStorage` (`persistence.ts`), `useAuth` resets store & query cache on user change, and `server` enforces strict `userId` ownership on every CV query. |
 | **Untrusted HTML/CSS Injection in Templates** | High | Strict sanitization in `shared/src/renderer/sanitizeHtml.ts`, admin-only template mutations, and Zod schema validation on all inputs (Sprints 0, 2, 3–7). |
-| **Malicious File Uploads / Path Traversal (Sprints 10–12)** | High | Magic-byte MIME verification, strict 2 MB limit, UUID filenames, and blocked executable serving from `UPLOAD_DIR`. |
-| **Puppeteer Memory / SSRF / Timeout Pressure (Sprints 13–15)** | Medium | Bounded browser/page lifecycle (`try/finally`), request interception blocking arbitrary outbound URLs, strict timeouts, and monthly quotas. |
+| **Malicious File Uploads / Path Traversal (Sprints 9–11)** | High | Magic-byte MIME verification, strict 2 MB limit, UUID filenames, and blocked executable serving from `UPLOAD_DIR`. |
+| **Puppeteer Memory / SSRF / Timeout Pressure (Sprints 12–14)** | Medium | Bounded browser/page lifecycle (`try/finally`), request interception blocking arbitrary outbound URLs, strict timeouts, and monthly quotas. |
 | **Privilege Escalation / Admin Lockout (Sprints 5–6)** | High | Enforce `requireAuth` + `requireRole('admin')` server-side on all `/api/v1/admin/*` routes, block self-demotion/self-deletion, protect last remaining admin, and increment `tokenVersion` on account suspension. |
-| **AI Cost & Abuse (Sprints 16–18)** | Medium | Server-only `GEMINI_API_KEY`, per-user monthly `UsageQuota` counters, rate limits, and input length caps via Zod. |
+| **AI Cost & Abuse (Sprints 15–17)** | Medium | Server-only `GEMINI_API_KEY`, per-user monthly `UsageQuota` counters, rate limits, and input length caps via Zod. |
