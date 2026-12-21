@@ -1,10 +1,34 @@
-import type { LoginInput, RegisterInput, UserProfile } from '@nexcv/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { LoginInput, LogoutAllResponse, RegisterInput, UserProfile } from '@nexcv/shared';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import { resetBuilderSyncForAuthChange } from '../builder/hooks/useBuilderSync';
 import { useCvBuilderStore } from '../builder/store/cvBuilderStore';
-import { fetchCurrentUser, loginUser, logoutUser, registerUser } from './authApi';
+import {
+  fetchCurrentUser,
+  loginUser,
+  logoutAllDevices,
+  logoutUser,
+  registerUser,
+} from './authApi';
 
 export const AUTH_QUERY_KEY = ['auth', 'me'] as const;
+
+export function purgeClientAuthState(queryClient: QueryClient): void {
+  resetBuilderSyncForAuthChange();
+  queryClient.setQueryData<UserProfile | null>(AUTH_QUERY_KEY, null);
+  queryClient.removeQueries({ queryKey: ['cvs'] });
+  queryClient.removeQueries({ queryKey: ['account'] });
+  queryClient.removeQueries({ queryKey: ['admin'] });
+  useCvBuilderStore.getState().resetToLocalDrafts();
+}
+
+function clearUserScopedCaches(queryClient: QueryClient): void {
+  resetBuilderSyncForAuthChange();
+  queryClient.removeQueries({ queryKey: ['cvs'] });
+  queryClient.removeQueries({ queryKey: ['account'] });
+  queryClient.removeQueries({ queryKey: ['admin'] });
+  useCvBuilderStore.getState().resetToLocalDrafts();
+}
 
 export function useAuth() {
   const queryClient = useQueryClient();
@@ -28,14 +52,12 @@ export function useAuth() {
     const prevId = prevUserIdRef.current;
 
     if (prevId !== null && prevId !== currentId) {
-      queryClient.removeQueries({ queryKey: ['cvs'] });
-      useCvBuilderStore.getState().resetToLocalDrafts();
+      clearUserScopedCaches(queryClient);
     } else if (
       currentId === null &&
       useCvBuilderStore.getState().drafts.some((draft) => draft.isServerBacked)
     ) {
-      queryClient.removeQueries({ queryKey: ['cvs'] });
-      useCvBuilderStore.getState().resetToLocalDrafts();
+      clearUserScopedCaches(queryClient);
     }
 
     prevUserIdRef.current = currentId;
@@ -44,8 +66,7 @@ export function useAuth() {
   const loginMutation = useMutation<UserProfile, Error, LoginInput>({
     mutationFn: loginUser,
     onSuccess: (signedInUser) => {
-      queryClient.removeQueries({ queryKey: ['cvs'] });
-      useCvBuilderStore.getState().resetToLocalDrafts();
+      clearUserScopedCaches(queryClient);
       queryClient.setQueryData(AUTH_QUERY_KEY, signedInUser);
     },
   });
@@ -53,8 +74,7 @@ export function useAuth() {
   const registerMutation = useMutation<UserProfile, Error, RegisterInput>({
     mutationFn: registerUser,
     onSuccess: (registeredUser) => {
-      queryClient.removeQueries({ queryKey: ['cvs'] });
-      useCvBuilderStore.getState().resetToLocalDrafts();
+      clearUserScopedCaches(queryClient);
       queryClient.setQueryData(AUTH_QUERY_KEY, registeredUser);
     },
   });
@@ -62,9 +82,14 @@ export function useAuth() {
   const logoutMutation = useMutation<void, Error, void>({
     mutationFn: logoutUser,
     onSettled: () => {
-      queryClient.setQueryData(AUTH_QUERY_KEY, null);
-      queryClient.removeQueries({ queryKey: ['cvs'] });
-      useCvBuilderStore.getState().resetToLocalDrafts();
+      purgeClientAuthState(queryClient);
+    },
+  });
+
+  const logoutAllMutation = useMutation<LogoutAllResponse, Error, void>({
+    mutationFn: logoutAllDevices,
+    onSuccess: () => {
+      purgeClientAuthState(queryClient);
     },
   });
 
@@ -75,5 +100,6 @@ export function useAuth() {
     loginMutation,
     registerMutation,
     logoutMutation,
+    logoutAllMutation,
   };
 }

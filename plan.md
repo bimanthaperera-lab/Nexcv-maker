@@ -79,8 +79,8 @@ flowchart LR
 | **[Sprint 5](#sprint-5--account-suspension-security--admin-users-core-api-done)** | Admin Portal & Templates | Account Suspension Security & Admin Users Core API | High | 6 / 6 | **Done** (`8d416de`) | Live `isSuspended` lockout across auth/refresh & core `/api/v1/admin/users` APIs |
 | **[Sprint 6](#sprint-6--admin-user-management-end-to-end-adminusers-done)** | Admin Portal & Templates | Admin User Management End-to-End (`/admin/users`) | Medium | 6 / 6 | **Done** (`5598139`) | Runnable `/admin/users` directory with role/plan controls, suspend/revoke/quota/delete modals & backend tests |
 | **[Sprint 7](#sprint-7--template-studio-safety-visual-templatepicker--admin-qa-done)** | Admin Portal & Templates | Template Studio Safety, Visual `TemplatePicker` & Admin QA | Medium | 6 / 6 | **Done** | Runnable visual `TemplatePicker` with category filters/fallbacks, frontend admin/picker tests & Admin QA |
-| **[Sprint 8](#sprint-8--account-settings-modal-dashboard-quota-strip--security-apis-planned)** | Account Settings & CV Media | Account Settings Modal, Dashboard Quota Strip & Security APIs | High | 0 / 5 | **Planned (Next)** | Compact monthly quota strip on `/dashboard` + lightweight `AccountSettingsModal` (edit name, change password with `tokenVersion++`, Sign Out All Devices, password-confirmed Delete Account) |
-| **[Sprint 9](#sprint-9--hardened-cv-photo-upload-api-security-core-planned)** | Account Settings & CV Media | Hardened CV Photo Upload API (Security Core) | High | 0 / 5 | **Planned** | Magic-byte-verified `POST /api/v1/uploads/photo` with 2 MB limit, UUID filenames, safe headers & rate limit |
+| **[Sprint 8](#sprint-8--account-settings-modal-dashboard-quota-strip--security-apis-done)** | Account Settings & CV Media | Account Settings Modal, Dashboard Quota Strip & Security APIs | High | 5 / 5 | **Done** | Compact monthly quota strip on `/dashboard` + lightweight `AccountSettingsModal` (edit name, change password with `tokenVersion++`, Sign Out All Devices, password-confirmed Delete Account) |
+| **[Sprint 9](#sprint-9--hardened-cv-photo-upload-api-security-core-planned)** | Account Settings & CV Media | Hardened CV Photo Upload API (Security Core) | High | 0 / 5 | **Planned (Next)** | Magic-byte-verified `POST /api/v1/uploads/photo` with 2 MB limit, UUID filenames, safe headers & rate limit |
 | **[Sprint 10](#sprint-10--cv-photo-ownership-cleanup--builder-upload-ui-planned)** | Account Settings & CV Media | CV Photo Ownership, Cleanup & Builder Upload UI | Medium | 0 / 5 | **Planned** | Runnable CV headshot upload/preview/replace/delete inside CV Builder (`PersonalSectionForm` -> A4 preview) with path-safety & orphan cleanup |
 | **[Sprint 11](#sprint-11--account-settings--cv-media-security-test-suite--phase-qa-planned)** | Account Settings & CV Media | Account Settings & CV Media Security Test Suite & Phase QA | Medium | 0 / 3 | **Planned** | Full backend security tests (spoofed bytes, traversal, IDOR, auth rotation), frontend tests & Phase QA |
 | **[Sprint 12](#sprint-12--puppeteer-a4-pdf-engine--real-builder-download-end-to-end-planned)** | Core Export Engine | Puppeteer A4 PDF Engine & Real Builder Download End-to-End | High | 0 / 5 | **Planned** | Click **Export PDF** in Builder to stream a real pixel-exact A4 PDF with inlined local CV photos |
@@ -292,18 +292,18 @@ flowchart LR
 
 ---
 
-### Sprint 8 — Account Settings Modal, Dashboard Quota Strip & Security APIs `[PLANNED]`
+### Sprint 8 — Account Settings Modal, Dashboard Quota Strip & Security APIs `[DONE]`
 
-> **Release Phase:** Account Settings & CV Media (1 of 4) | **Complexity:** High (Auth/Security — Vertical Feature) | **Progress:** `0 / 5 tasks done`  
+> **Release Phase:** Account Settings & CV Media (1 of 4) | **Complexity:** High (Auth/Security — Vertical Feature) | **Progress:** `5 / 5 tasks done`  
 > **Runnable Deliverable:** View your Plan & Monthly Usage Quota strip directly on `/dashboard` (no separate `/profile` page) and open the lightweight **Account Settings** modal from `StudioHeader` / `/dashboard` to edit your display name, rotate your password (`tokenVersion++`), sign out all devices, or cascade-delete your account.  
-> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
+> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review (`PASS`) -> Commit & Push `dev`.
 
 #### Account APIs, Security Mutations & Modal/Dashboard UI
-- [ ] **S8-T01** `[Shared]` Define Zod schemas for `updateAccountSchema` (`name` only), `changePasswordSchema` (`currentPassword`, `newPassword`), `deleteAccountSchema` (`password`), and `AccountQuotaSummaryResponse`.
-- [ ] **S8-T02** `[Backend]` Implement `GET /api/v1/users/me` (account details + current-month `UsageQuota` counters & plan limits) and `PATCH /api/v1/users/me` (update display name only; strict Zod allowlist rejecting/stripping `role`, `plan`, and `isSuspended`).
-- [ ] **S8-T03** `[Backend]` Implement `PATCH /api/v1/users/me/password` (verify current password via `bcryptjs`, update hash, increment `tokenVersion`, reissue fresh httpOnly cookies for current session).
-- [ ] **S8-T04** `[Backend]` Implement `POST /api/v1/auth/logout-all` (increment `tokenVersion`, clear cookies) and `DELETE /api/v1/users/me` (verify current password, cascade delete `User` + `Cv` + `UsageQuota` + owned CV photo files, clear cookies).
-- [ ] **S8-T05** `[Frontend]` Add compact Plan & Monthly Usage Quota strip to `/dashboard` (signed-in view) and build lightweight `AccountSettingsModal` launched from `StudioHeader` user menu / `/dashboard` (Edit display name, Change Password form, **Sign Out All Devices** purging query/builder state, and password-confirmed **Delete Account** flow).
+- [x] **S8-T01** `[Shared]` Define Zod schemas for `updateAccountSchema` (`name` only), `changePasswordSchema` (`currentPassword`, `newPassword`), `deleteAccountSchema` (`password`), and `AccountQuotaSummaryResponse`.
+- [x] **S8-T02** `[Backend]` Implement `GET /api/v1/users/me` (account details + current-month `UsageQuota` counters & plan limits) and `PATCH /api/v1/users/me` (update display name only; strict Zod allowlist rejecting/stripping `role`, `plan`, and `isSuspended`).
+- [x] **S8-T03** `[Backend]` Implement `PATCH /api/v1/users/me/password` (verify current password via `bcryptjs`, update hash, increment `tokenVersion`, reissue fresh httpOnly cookies for current session).
+- [x] **S8-T04** `[Backend]` Implement `POST /api/v1/auth/logout-all` (increment `tokenVersion`, clear cookies) and `DELETE /api/v1/users/me` (verify current password, cascade delete `User` + `Cv` + `UsageQuota` + owned CV photo files, clear cookies).
+- [x] **S8-T05** `[Frontend]` Add compact Plan & Monthly Usage Quota strip to `/dashboard` (signed-in view) and build lightweight `AccountSettingsModal` launched from `StudioHeader` user menu / `/dashboard` (Edit display name, Change Password form, **Sign Out All Devices** purging query/builder state, and password-confirmed **Delete Account** flow).
 
 ---
 

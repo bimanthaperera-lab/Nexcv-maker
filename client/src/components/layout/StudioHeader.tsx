@@ -1,10 +1,17 @@
 import { FileText, LogOut, User } from 'lucide-react';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { AccountSettingsModal } from '../../features/account/AccountSettingsModal';
 import { useAuth } from '../../features/auth/useAuth';
 import { useSystemHealth } from '../../hooks/useSystemHealth';
 import { cn } from '../../lib/cn';
 import { Badge, Button } from '../ui';
+
+export interface StudioHeaderProps {
+  accountModalOpen?: boolean;
+  onAccountModalOpenChange?: (open: boolean) => void;
+}
 
 const NAV_ITEMS = [
   { to: '/', label: 'Studio', end: true },
@@ -12,10 +19,25 @@ const NAV_ITEMS = [
   { to: '/builder', label: 'Builder', end: false },
 ] as const;
 
-export function StudioHeader() {
+export function StudioHeader({
+  accountModalOpen,
+  onAccountModalOpenChange,
+}: StudioHeaderProps = {}) {
   const navigate = useNavigate();
   const { state, data } = useSystemHealth();
   const { user, isAuthenticated, logoutMutation } = useAuth();
+  const [internalAccountOpen, setInternalAccountOpen] = useState(false);
+
+  const isControlled =
+    accountModalOpen !== undefined && onAccountModalOpenChange !== undefined;
+  const resolvedAccountOpen = isControlled ? accountModalOpen : internalAccountOpen;
+  const setAccountOpen = (next: boolean) => {
+    if (isControlled) {
+      onAccountModalOpenChange(next);
+    } else {
+      setInternalAccountOpen(next);
+    }
+  };
 
   const statusLabel =
     state === 'online'
@@ -96,10 +118,15 @@ export function StudioHeader() {
 
           {isAuthenticated && user ? (
             <div className="flex items-center gap-2">
-              <span className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-border bg-canvas px-2.5 py-1 text-xs font-medium text-ink">
-                <User className="h-3.5 w-3.5 text-ink-secondary" aria-hidden="true" />
-                <span className="max-w-[120px] truncate">{user.name}</span>
-              </span>
+              <button
+                type="button"
+                aria-label={`Open account settings (${user.name})`}
+                onClick={() => setAccountOpen(true)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-canvas px-2 text-xs font-medium text-ink shadow-studio-xs transition-colors hover:border-border-strong hover:bg-surface-subtle cursor-pointer md:px-2.5"
+              >
+                <User className="h-3.5 w-3.5 shrink-0 text-ink-secondary" aria-hidden="true" />
+                <span className="hidden max-w-[120px] truncate md:inline">{user.name}</span>
+              </button>
               <Button
                 size="sm"
                 variant="secondary"
@@ -128,6 +155,13 @@ export function StudioHeader() {
           )}
         </div>
       </div>
+
+      {isAuthenticated && user && (
+        <AccountSettingsModal
+          open={resolvedAccountOpen}
+          onClose={() => setAccountOpen(false)}
+        />
+      )}
     </header>
   );
 }

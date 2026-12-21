@@ -32,6 +32,8 @@ export interface CvRepository {
   deleteForUser(id: string, userId: string): Promise<boolean>;
   countTotal(): Promise<number>;
   countByUserIds(userIds: string[]): Promise<Record<string, number>>;
+  findPhotoUrlsByUserId(userId: string): Promise<string[]>;
+  findReferencedPhotoUrls(photoUrls: string[]): Promise<string[]>;
   deleteManyByUserId(userId: string): Promise<number>;
 }
 
@@ -157,6 +159,40 @@ export class MongooseCvRepository implements CvRepository {
       counts[String(row._id)] = row.count;
     }
     return counts;
+  }
+
+  async findPhotoUrlsByUserId(userId: string): Promise<string[]> {
+    if (!mongoose.isValidObjectId(userId)) {
+      return [];
+    }
+    const docs = await CvModel.find({ userId })
+      .select({ 'content.personal.photoUrl': 1 })
+      .lean();
+    const urls: string[] = [];
+    for (const doc of docs) {
+      const photoUrl = doc.content?.personal?.photoUrl;
+      if (typeof photoUrl === 'string' && photoUrl.trim().length > 0) {
+        urls.push(photoUrl);
+      }
+    }
+    return urls;
+  }
+
+  async findReferencedPhotoUrls(photoUrls: string[]): Promise<string[]> {
+    const uniqueUrls = Array.from(
+      new Set(
+        photoUrls.filter(
+          (url): url is string => typeof url === 'string' && url.trim().length > 0,
+        ),
+      ),
+    );
+    if (uniqueUrls.length === 0) {
+      return [];
+    }
+    const referenced: unknown[] = await CvModel.distinct('content.personal.photoUrl', {
+      'content.personal.photoUrl': { $in: uniqueUrls },
+    });
+    return referenced.filter((value): value is string => typeof value === 'string');
   }
 
   async deleteManyByUserId(userId: string): Promise<number> {

@@ -1,4 +1,10 @@
-import type { ApiSuccess, LoginInput, RegisterInput, UserProfile } from '@nexcv/shared';
+import type {
+  ApiSuccess,
+  LoginInput,
+  LogoutAllResponse,
+  RegisterInput,
+  UserProfile,
+} from '@nexcv/shared';
 import type { RequestHandler } from 'express';
 
 import type { Env } from '../config/env.js';
@@ -18,6 +24,7 @@ export interface AuthController {
   login: RequestHandler;
   refresh: RequestHandler;
   logout: RequestHandler;
+  logoutAll: RequestHandler;
   me: RequestHandler;
 }
 
@@ -90,6 +97,17 @@ export function createAuthController(authService: AuthService, env: Env): AuthCo
       const body: ApiSuccess<{ loggedOut: true }> = {
         success: true,
         data: { loggedOut: true },
+      };
+      res.status(200).json(body);
+    }),
+
+    logoutAll: asyncHandler(async (req, res) => {
+      const authUser = getAuthUserOrThrow(req);
+      const result = await authService.logoutAll(authUser.id);
+      clearAuthCookies(res, env);
+      const body: ApiSuccess<LogoutAllResponse> = {
+        success: true,
+        data: result,
       };
       res.status(200).json(body);
     }),

@@ -14,8 +14,10 @@ export type {
 } from './schemas/api.js';
 
 export {
+  DisplayNameSchema,
   ForgotPasswordInputSchema,
   LoginInputSchema,
+  PasswordSchema,
   RegisterInputSchema,
   ResetPasswordInputSchema,
   UserPlanSchema,
@@ -29,6 +31,30 @@ export {
   type UserProfile,
   type UserRole,
 } from './schemas/auth.js';
+
+export {
+  AccountQuotaLimitsSchema,
+  AccountQuotaSummaryResponseSchema,
+  AccountQuotaSummarySchema,
+  ChangePasswordInputSchema,
+  ChangePasswordResponseSchema,
+  DeleteAccountInputSchema,
+  DeleteAccountResponseSchema,
+  LogoutAllResponseSchema,
+  PLAN_MONTHLY_LIMITS,
+  UpdateAccountInputSchema,
+  UpdateAccountResponseSchema,
+  type AccountQuotaLimits,
+  type AccountQuotaSummary,
+  type AccountQuotaSummaryResponse,
+  type ChangePasswordInput,
+  type ChangePasswordResponse,
+  type DeleteAccountInput,
+  type DeleteAccountResponse,
+  type LogoutAllResponse,
+  type UpdateAccountInput,
+  type UpdateAccountResponse,
+} from './schemas/account.js';
 
 export {
   AdminDeleteUserResponseSchema,

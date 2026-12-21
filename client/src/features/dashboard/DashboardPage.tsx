@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { Link, useNavigate } from 'react-router-dom';
 import { StudioHeader } from '../../components/layout/StudioHeader';
 import { Badge, Button, EmptyState, Input } from '../../components/ui';
+import { AccountQuotaStrip } from '../account/AccountQuotaStrip';
 import { useAuth } from '../auth/useAuth';
 import {
   createCvApi,
@@ -92,6 +93,7 @@ export function DashboardPage() {
   const [renameTarget, setRenameTarget] = useState<StudioCvDraft | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<StudioCvDraft | null>(null);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
 
   const filteredDrafts = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
@@ -186,7 +188,10 @@ export function DashboardPage() {
 
   return (
     <div className="min-h-dvh bg-canvas text-ink">
-      <StudioHeader />
+      <StudioHeader
+        accountModalOpen={accountModalOpen}
+        onAccountModalOpenChange={setAccountModalOpen}
+      />
 
       <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
         <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
@@ -215,7 +220,9 @@ export function DashboardPage() {
           </Button>
         </div>
 
-        {!isAuthenticated && (
+        {isAuthenticated ? (
+          <AccountQuotaStrip onOpenSettings={() => setAccountModalOpen(true)} />
+        ) : (
           <div className="mt-5 flex flex-col gap-3 rounded-lg border border-border bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-ink-secondary">
               Your drafts are currently stored in browser storage only. Sign in or create a free

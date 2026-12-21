@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
 const EmailSchema = z.string().trim().toLowerCase().email().max(255);
-const PasswordSchema = z.string().min(8).max(128);
+export const DisplayNameSchema = z.string().trim().min(2).max(100);
+export const PasswordSchema = z.string().min(8).max(128);
 
 export const RegisterInputSchema = z.object({
-  name: z.string().trim().min(2).max(100),
+  name: DisplayNameSchema,
   email: EmailSchema,
   password: PasswordSchema,
 });

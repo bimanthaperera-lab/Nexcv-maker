@@ -61,6 +61,11 @@ function getSharedCoordinator(): BuilderSyncCoordinator {
   return sharedCoordinator;
 }
 
+export function resetBuilderSyncForAuthChange(): void {
+  syncRuntime.authUserId = null;
+  sharedCoordinator?.resetForAuthChange();
+}
+
 function restoreFailedSaveToStore(failed: QueuedSave): void {
   const state = useCvBuilderStore.getState();
   const existing = state.drafts.find((d) => d.id === failed.id);

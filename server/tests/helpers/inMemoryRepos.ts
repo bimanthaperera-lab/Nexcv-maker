@@ -47,6 +47,11 @@ export class InMemoryUserRepository implements UserRepository {
 
   async findById(id: string): Promise<StoredUserRecord | null> {
     const user = this.users.get(id);
+    return user ? { ...user, passwordHash: '' } : null;
+  }
+
+  async findByIdWithPassword(id: string): Promise<StoredUserRecord | null> {
+    const user = this.users.get(id);
     return user ? { ...user } : null;
   }
 
@@ -130,6 +135,26 @@ export class InMemoryUserRepository implements UserRepository {
       if (user.role === 'admin' && !user.isSuspended) count += 1;
     }
     return count;
+  }
+
+  async updateName(id: string, name: string): Promise<StoredUserRecord | null> {
+    const existing = this.users.get(id);
+    if (!existing) return null;
+    existing.name = name;
+    existing.updatedAt = nowIso();
+    return { ...existing, passwordHash: '' };
+  }
+
+  async updatePasswordAndIncrementTokenVersion(
+    id: string,
+    passwordHash: string,
+  ): Promise<StoredUserRecord | null> {
+    const existing = this.users.get(id);
+    if (!existing) return null;
+    existing.passwordHash = passwordHash;
+    existing.tokenVersion += 1;
+    existing.updatedAt = nowIso();
+    return { ...existing, passwordHash: '' };
   }
 
   async updateRoleAndPlan(id: string, patch: UpdateUserRoleAndPlanInput): Promise<StoredUserRecord | null> {
@@ -337,6 +362,33 @@ export class InMemoryCvRepository implements CvRepository {
       if (idSet.has(cv.userId)) counts[cv.userId] = (counts[cv.userId] ?? 0) + 1;
     }
     return counts;
+  }
+
+  async findPhotoUrlsByUserId(userId: string): Promise<string[]> {
+    const urls: string[] = [];
+    for (const cv of this.cvs.values()) {
+      if (cv.userId !== userId) continue;
+      const photoUrl = cv.content?.personal?.photoUrl;
+      if (typeof photoUrl === 'string' && photoUrl.trim().length > 0) {
+        urls.push(photoUrl);
+      }
+    }
+    return urls;
+  }
+
+  async findReferencedPhotoUrls(photoUrls: string[]): Promise<string[]> {
+    const candidateSet = new Set(
+      photoUrls.filter((url) => typeof url === 'string' && url.trim().length > 0),
+    );
+    if (candidateSet.size === 0) return [];
+    const referenced = new Set<string>();
+    for (const cv of this.cvs.values()) {
+      const photoUrl = cv.content?.personal?.photoUrl;
+      if (typeof photoUrl === 'string' && candidateSet.has(photoUrl)) {
+        referenced.add(photoUrl);
+      }
+    }
+    return Array.from(referenced);
   }
 
   async deleteManyByUserId(userId: string): Promise<number> {

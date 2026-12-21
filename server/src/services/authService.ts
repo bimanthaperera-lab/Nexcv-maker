@@ -1,4 +1,9 @@
-import type { LoginInput, RegisterInput, UserProfile } from '@nexcv/shared';
+import type {
+  LoginInput,
+  LogoutAllResponse,
+  RegisterInput,
+  UserProfile,
+} from '@nexcv/shared';
 import bcrypt from 'bcryptjs';
 
 import type { Env } from '../config/env.js';
@@ -110,6 +115,18 @@ export class AuthService {
     if (targetUserId) {
       await this.userRepo.incrementTokenVersion(targetUserId);
     }
+  }
+
+  async logoutAll(userId: string): Promise<LogoutAllResponse> {
+    const updatedVersion = await this.userRepo.incrementTokenVersion(userId);
+    if (updatedVersion === null) {
+      throw new AppError(401, 'UNAUTHORIZED', 'User account no longer exists');
+    }
+
+    return {
+      loggedOut: true,
+      revokedAllSessions: true,
+    };
   }
 
   async getCurrentUser(userId: string): Promise<UserProfile> {

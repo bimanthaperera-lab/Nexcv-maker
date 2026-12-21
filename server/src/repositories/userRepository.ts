@@ -52,6 +52,7 @@ export interface UserRepository {
   isValidId(id: string): boolean;
   findByEmail(email: string): Promise<StoredUserRecord | null>;
   findById(id: string): Promise<StoredUserRecord | null>;
+  findByIdWithPassword(id: string): Promise<StoredUserRecord | null>;
   create(input: CreateUserRecordInput): Promise<StoredUserRecord>;
   incrementTokenVersion(id: string): Promise<number | null>;
   rotateTokenVersionIfMatches(
@@ -62,6 +63,11 @@ export interface UserRepository {
   countStats(): Promise<AdminUserStats>;
   listRecentSignups(limit: number): Promise<StoredUserRecord[]>;
   countActiveAdmins(): Promise<number>;
+  updateName(id: string, name: string): Promise<StoredUserRecord | null>;
+  updatePasswordAndIncrementTokenVersion(
+    id: string,
+    passwordHash: string,
+  ): Promise<StoredUserRecord | null>;
   updateRoleAndPlan(
     id: string,
     patch: UpdateUserRoleAndPlanInput,
@@ -129,6 +135,14 @@ export class MongooseUserRepository implements UserRepository {
       return null;
     }
     const doc = await UserModel.findById(id);
+    return doc ? toRecord(doc) : null;
+  }
+
+  async findByIdWithPassword(id: string): Promise<StoredUserRecord | null> {
+    if (!this.isValidId(id)) {
+      return null;
+    }
+    const doc = await UserModel.findById(id).select('+passwordHash');
     return doc ? toRecord(doc) : null;
   }
 
@@ -244,6 +258,33 @@ export class MongooseUserRepository implements UserRepository {
 
   async countActiveAdmins(): Promise<number> {
     return UserModel.countDocuments({ role: 'admin', isSuspended: { $ne: true } });
+  }
+
+  async updateName(id: string, name: string): Promise<StoredUserRecord | null> {
+    if (!this.isValidId(id)) {
+      return null;
+    }
+    const doc = await UserModel.findByIdAndUpdate(
+      id,
+      { $set: { name } },
+      { new: true, runValidators: true },
+    );
+    return doc ? toRecord(doc) : null;
+  }
+
+  async updatePasswordAndIncrementTokenVersion(
+    id: string,
+    passwordHash: string,
+  ): Promise<StoredUserRecord | null> {
+    if (!this.isValidId(id)) {
+      return null;
+    }
+    const doc = await UserModel.findByIdAndUpdate(
+      id,
+      { $set: { passwordHash }, $inc: { tokenVersion: 1 } },
+      { new: true, runValidators: true },
+    );
+    return doc ? toRecord(doc) : null;
   }
 
   async updateRoleAndPlan(

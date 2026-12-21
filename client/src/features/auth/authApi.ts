@@ -1,4 +1,4 @@
-import type { LoginInput, RegisterInput, UserProfile } from '@nexcv/shared';
+import type { LoginInput, LogoutAllResponse, RegisterInput, UserProfile } from '@nexcv/shared';
 import { ApiClientError, apiRequest } from '../../lib/apiClient';
 
 interface AuthUserResponse {
@@ -49,6 +49,13 @@ export async function registerUser(input: RegisterInput): Promise<UserProfile> {
 
 export async function logoutUser(): Promise<void> {
   await apiRequest<{ loggedOut: true }>('/auth/logout', {
+    method: 'POST',
+    skipAuthRefresh: true,
+  });
+}
+
+export async function logoutAllDevices(): Promise<LogoutAllResponse> {
+  return apiRequest<LogoutAllResponse>('/auth/logout-all', {
     method: 'POST',
     skipAuthRefresh: true,
   });

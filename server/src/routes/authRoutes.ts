@@ -30,6 +30,7 @@ export function createAuthRouter(deps: AuthRouterDeps): Router {
   );
   router.post('/refresh', deps.authRateLimiter, deps.controller.refresh);
   router.post('/logout', deps.controller.logout);
+  router.post('/logout-all', deps.requireAuth, deps.controller.logoutAll);
   router.get('/me', deps.requireAuth, deps.controller.me);
 
   return router;

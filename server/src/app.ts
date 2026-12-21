@@ -4,6 +4,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 
 import type { Env } from './config/env.js';
+import { createAccountController } from './controllers/accountController.js';
 import { createAdminStatsController } from './controllers/adminStatsController.js';
 import { createAdminUsersController } from './controllers/adminUsersController.js';
 import { createAuthController } from './controllers/authController.js';
@@ -26,6 +27,7 @@ import {
   MongooseUserRepository,
   type UserRepository,
 } from './repositories/userRepository.js';
+import { createAccountRouter } from './routes/accountRoutes.js';
 import { createAdminStatsRouter } from './routes/adminStatsRoutes.js';
 import { createAdminUsersRouter } from './routes/adminUsersRoutes.js';
 import { createAuthRouter } from './routes/authRoutes.js';
@@ -35,6 +37,7 @@ import {
   createAdminTemplateRouter,
   createPublicTemplateRouter,
 } from './routes/templateRoutes.js';
+import { AccountService } from './services/accountService.js';
 import { AdminStatsService } from './services/adminStatsService.js';
 import { AdminUsersService } from './services/adminUsersService.js';
 import { AuthService } from './services/authService.js';
@@ -65,6 +68,7 @@ export function createApp(env: Env, deps: AppDependencies = {}): Express {
   const authRateLimiter = createAuthRateLimiter(env, deps.authRateLimit);
 
   const authService = new AuthService(userRepo, env);
+  const accountService = new AccountService({ userRepo, cvRepo, usageQuotaRepo, env });
   const templateService = new TemplateService(templateRepo);
   const cvService = new CvService(cvRepo);
   const adminStatsService = new AdminStatsService({
@@ -80,6 +84,7 @@ export function createApp(env: Env, deps: AppDependencies = {}): Express {
   });
 
   const authController = createAuthController(authService, env);
+  const accountController = createAccountController(accountService, env);
   const templateController = createTemplateController(templateService);
   const cvController = createCvController(cvService);
   const adminStatsController = createAdminStatsController(adminStatsService);
@@ -101,6 +106,15 @@ export function createApp(env: Env, deps: AppDependencies = {}): Express {
     '/api/v1/auth',
     createAuthRouter({
       controller: authController,
+      requireAuth,
+      requireDb,
+      authRateLimiter,
+    }),
+  );
+  app.use(
+    '/api/v1/users',
+    createAccountRouter({
+      controller: accountController,
       requireAuth,
       requireDb,
       authRateLimiter,
