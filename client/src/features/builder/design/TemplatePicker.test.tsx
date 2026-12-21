@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
 import type { TemplateBundle, TemplateMetadata } from '@nexcv/shared';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAMPLE_PREVIEW_CV } from '../../../lib/samplePreviewCv';
+import { useDeleteAdminTemplate, useUpdateAdminTemplate } from '../../admin/api/adminTemplatesApi';
+import {
+  TEMPLATE_BUNDLE_STALE_TIME_MS,
+  templateBundleQueryKey,
+  useTemplateBundlePreview,
+} from '../api/templateApi';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
 import { createNewDraft } from '../store/types';
 import { TemplatePicker } from './TemplatePicker';
@@ -324,5 +331,139 @@ describe('TemplatePicker — Skeleton, Empty Catalog & Error Retry (TC-TPL-010 &
       expect(screen.getByRole('button', { name: /Classic Minimal/i })).not.toBeNull();
     });
     expect(listCalls).toBe(2);
+  });
+});
+
+describe('Admin template mutations — cache invalidation & active bundle sync (TC-FIX-005)', () => {
+  function setupActiveBundleState(bundle: TemplateBundle) {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    queryClient.setQueryData(templateBundleQueryKey(bundle.slug), bundle);
+    useCvBuilderStore.getState().setActiveTemplateBundle({
+      slug: bundle.slug,
+      name: bundle.name,
+      html: bundle.html,
+      css: bundle.css,
+      version: bundle.version,
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    return { queryClient, wrapper };
+  }
+
+  it('invalidates ["template-bundle"] queries and updates Zustand activeTemplateBundle from v1.0.0 to v1.1.0', async () => {
+    const classicV1 = TEMPLATE_BUNDLES[0]!;
+    const classicV1_1: TemplateBundle = {
+      ...classicV1,
+      version: '1.1.0',
+      html: '<article class="cv v2"><h1>{{personal.fullName}}</h1></article>',
+      css: '.cv.v2 { color: var(--accent); border-top: 2px solid var(--accent); }',
+    };
+    const { queryClient, wrapper } = setupActiveBundleState(classicV1);
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = parseUrl(input);
+      if (url.pathname === `/api/v1/admin/templates/${classicV1.slug}` && init?.method === 'PATCH') {
+        return createJsonResponse({ success: true, data: classicV1_1 });
+      }
+      return createJsonResponse({ success: true, data: [] });
+    });
+
+    const { result } = renderHook(() => useUpdateAdminTemplate(), { wrapper });
+    await result.current.mutateAsync({
+      slug: classicV1.slug,
+      input: { html: classicV1_1.html, css: classicV1_1.css, version: '1.1.0' },
+    });
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['template-bundle'] });
+    expect(queryClient.getQueryData<TemplateBundle>(templateBundleQueryKey(classicV1.slug))?.version).toBe('1.1.0');
+    expect(useCvBuilderStore.getState().activeTemplateBundle).toEqual({
+      slug: classicV1_1.slug,
+      name: classicV1_1.name,
+      html: classicV1_1.html,
+      css: classicV1_1.css,
+      version: '1.1.0',
+    });
+  });
+
+  it('removes cached bundle entry and clears activeTemplateBundle when deactivating an active template', async () => {
+    const classicV1 = TEMPLATE_BUNDLES[0]!;
+    const deactivated: TemplateBundle = { ...classicV1, isActive: false };
+    const { queryClient, wrapper } = setupActiveBundleState(classicV1);
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = parseUrl(input);
+      if (url.pathname === `/api/v1/admin/templates/${classicV1.slug}` && init?.method === 'PATCH') {
+        return createJsonResponse({ success: true, data: deactivated });
+      }
+      return createJsonResponse({ success: true, data: [] });
+    });
+
+    const { result } = renderHook(() => useUpdateAdminTemplate(), { wrapper });
+    await result.current.mutateAsync({ slug: classicV1.slug, input: { isActive: false } });
+
+    expect(queryClient.getQueryData(templateBundleQueryKey(classicV1.slug))).toBeUndefined();
+    expect(queryClient.getQueryState(templateBundleQueryKey(classicV1.slug))).toBeUndefined();
+    expect(useCvBuilderStore.getState().activeTemplateBundle).toBeNull();
+  });
+
+  it('removes cached bundle entry and clears activeTemplateBundle when deleting a template', async () => {
+    const classicV1 = TEMPLATE_BUNDLES[0]!;
+    const { queryClient, wrapper } = setupActiveBundleState(classicV1);
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = parseUrl(input);
+      if (url.pathname === `/api/v1/admin/templates/${classicV1.slug}` && init?.method === 'DELETE') {
+        return createJsonResponse({ success: true, data: { deleted: true, slug: classicV1.slug } });
+      }
+      return createJsonResponse({ success: true, data: [] });
+    });
+
+    const { result } = renderHook(() => useDeleteAdminTemplate(), { wrapper });
+    await result.current.mutateAsync(classicV1.slug);
+
+    expect(queryClient.getQueryData(templateBundleQueryKey(classicV1.slug))).toBeUndefined();
+    expect(queryClient.getQueryState(templateBundleQueryKey(classicV1.slug))).toBeUndefined();
+    expect(useCvBuilderStore.getState().activeTemplateBundle).toBeNull();
+  });
+});
+
+describe('useTemplateBundlePreview — window focus refetch suppression', () => {
+  it('does not refetch stale preview bundles when the window regains focus', async () => {
+    let now = 1_700_000_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const fetchSpy = mockCatalogFetch();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+
+    try {
+      const { result } = renderHook(() => useTemplateBundlePreview('classic-minimal', true), { wrapper });
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      const countBundleRequests = () =>
+        fetchSpy.mock.calls.filter(([input]) => parseUrl(input).pathname === '/api/v1/templates/classic-minimal').length;
+
+      expect(countBundleRequests()).toBe(1);
+
+      now += TEMPLATE_BUNDLE_STALE_TIME_MS + 1;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await new Promise((resolve) => setTimeout(resolve, 25));
+
+      expect(countBundleRequests()).toBe(1);
+    } finally {
+      focusManager.setFocused(undefined);
+    }
   });
 });

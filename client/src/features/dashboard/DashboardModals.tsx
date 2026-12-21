@@ -113,7 +113,7 @@ export function DashboardModals({
         <p className="text-xs text-ink-secondary">
           {isAuthenticated
             ? 'This permanently removes the resume from your MongoDB account.'
-            : 'If this is your last remaining local draft, the workspace will initialize a fresh blank resume.'}
+            : 'This permanently removes this draft from your browser storage.'}
         </p>
       </Modal>
     </>

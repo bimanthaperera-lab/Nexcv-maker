@@ -10,6 +10,7 @@ import type { SyncStatus } from '../store/types';
 import {
   createBuilderSyncCoordinator,
   resolveDraftOnReopen,
+  syncSavedCvToQueryCache,
   upsertCvInCacheList,
   type BuilderSyncCoordinatorDeps,
   type QueuedSave,
@@ -558,6 +559,170 @@ describe('builderSyncQueue', () => {
         }),
       });
       expect(getCv).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('waitForAllPending & getPendingOrFailedDraftIds', () => {
+    it('flushes dirty snapshot and awaits both in-flight and queued saves for matching user', async () => {
+      const first = createDeferred<CvDocument>();
+      const second = createDeferred<CvDocument>();
+      let calls = 0;
+      const updateCv = vi.fn(() => (++calls === 1 ? first.promise : second.promise));
+
+      const coordinator = createBuilderSyncCoordinator(
+        makeDeps({
+          updateCv,
+          getStoreSnapshot: () => ({ activeDraftId: 'cv-2' }),
+        }),
+      );
+
+      coordinator.scheduleSave(makeSave('cv-1', 'user-1', 1, 'CV 1'));
+      coordinator.flushPendingSave('user-1');
+      // cv-2 remains in dirtySnapshot (debounced)
+      coordinator.scheduleSave(makeSave('cv-2', 'user-1', 1, 'CV 2'));
+
+      let allDone = false;
+      const waitPromise = coordinator.waitForAllPending('user-1').then(() => {
+        allDone = true;
+      });
+
+      await flushMicrotasks();
+      expect(allDone).toBe(false);
+      expect(updateCv).toHaveBeenCalledTimes(1);
+
+      first.resolve(makeCv('cv-1', 'user-1', 'CV 1'));
+      await flushMicrotasks();
+      expect(updateCv).toHaveBeenCalledTimes(2);
+      expect(allDone).toBe(false);
+
+      second.resolve(makeCv('cv-2', 'user-1', 'CV 2'));
+      await waitPromise;
+      expect(allDone).toBe(true);
+      expect(coordinator.getPendingOrFailedDraftIds('user-1').size).toBe(0);
+    });
+
+    it('exits waitForAllPending immediately on logout or auth switch without hanging', async () => {
+      const neverResolving = createDeferred<CvDocument>();
+      let activeUserId: string | null = 'user-1';
+      const coordinator = createBuilderSyncCoordinator(
+        makeDeps({
+          updateCv: vi.fn(() => neverResolving.promise),
+          getActiveUserId: () => activeUserId,
+        }),
+      );
+
+      coordinator.scheduleSave(makeSave('cv-1', 'user-1', 1, 'In Flight'));
+      coordinator.flushPendingSave('user-1');
+
+      let waitResolved = false;
+      const waitPromise = coordinator.waitForAllPending('user-1').then(() => {
+        waitResolved = true;
+      });
+
+      await flushMicrotasks();
+      expect(waitResolved).toBe(false);
+
+      activeUserId = null;
+      coordinator.resetForAuthChange();
+      await waitPromise;
+      expect(waitResolved).toBe(true);
+
+      // Also returns immediately when expectedUserId does not match active user
+      activeUserId = 'user-2';
+      await coordinator.waitForAllPending('user-1');
+    });
+
+    it('collects dirty, in-flight, queued, and failed draft IDs scoped by user', async () => {
+      const failOnce = createDeferred<CvDocument>();
+      const inFlight = createDeferred<CvDocument>();
+      let call = 0;
+      let activeUserId: string | null = 'user-1';
+      const coordinator = createBuilderSyncCoordinator(
+        makeDeps({
+          updateCv: vi.fn(() => (++call === 1 ? failOnce.promise : inFlight.promise)),
+          getActiveUserId: () => activeUserId,
+          getStoreSnapshot: () => ({ activeDraftId: 'cv-dirty' }),
+        }),
+      );
+
+      // Create a failed save for cv-failed
+      coordinator.scheduleSave(makeSave('cv-failed', 'user-1', 1, 'Failed'));
+      coordinator.flushPendingSave('user-1');
+      failOnce.reject(new Error('Network down'));
+      await flushMicrotasks();
+
+      // Create in-flight (cv-inflight), queued (cv-queued), and dirty (cv-dirty)
+      coordinator.scheduleSave(makeSave('cv-inflight', 'user-1', 1, 'In Flight'));
+      coordinator.flushPendingSave('user-1');
+      coordinator.scheduleSave(makeSave('cv-queued', 'user-1', 1, 'Queued'));
+      coordinator.flushPendingSave('user-1');
+      coordinator.scheduleSave(makeSave('cv-dirty', 'user-1', 1, 'Dirty'));
+
+      expect(coordinator.getPendingOrFailedDraftIds('user-1')).toEqual(
+        new Set(['cv-failed', 'cv-inflight', 'cv-queued', 'cv-dirty']),
+      );
+      expect(coordinator.getPendingOrFailedDraftIds()).toEqual(
+        new Set(['cv-failed', 'cv-inflight', 'cv-queued', 'cv-dirty']),
+      );
+      expect(coordinator.getPendingOrFailedDraftIds('user-2')).toEqual(new Set());
+
+      activeUserId = null;
+      expect(coordinator.getPendingOrFailedDraftIds()).toEqual(new Set());
+    });
+  });
+
+  describe('TC-FIX-002: onSaveSuccess cancels stale in-flight GET and invalidates with cancelRefetch', () => {
+    it('cancels stale in-flight GET query so it cannot clobber patched CV in cache', async () => {
+      vi.useRealTimers();
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const staleDoc = makeCv('cv-1', 'user-1', 'Pre-PATCH Stale');
+      const patchedDoc = makeCv('cv-1', 'user-1', 'Post-PATCH Updated');
+      queryClient.setQueryData<CvDocument[]>(['cvs', 'user-1'], [staleDoc]);
+
+      const staleGet = createDeferred<CvDocument[]>();
+      const abortSignals: AbortSignal[] = [];
+      const cancelSpy = vi.spyOn(queryClient, 'cancelQueries');
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+      // Start an in-flight pre-PATCH GET query
+      const staleFetchPromise = queryClient
+        .fetchQuery({
+          queryKey: ['cvs', 'user-1'],
+          queryFn: ({ signal }) => {
+            abortSignals.push(signal);
+            return staleGet.promise;
+          },
+        })
+        .catch(() => undefined);
+
+      await flushMicrotasks();
+      expect(abortSignals).toHaveLength(1);
+      expect(abortSignals[0]?.aborted).toBe(false);
+
+      // PATCH resolves and runs syncSavedCvToQueryCache
+      await syncSavedCvToQueryCache({
+        queryClient,
+        updated: patchedDoc,
+        userId: 'user-1',
+        getActiveUserId: () => 'user-1',
+      });
+
+      expect(cancelSpy).toHaveBeenCalledWith({ queryKey: ['cvs', 'user-1'] });
+      expect(abortSignals[0]?.aborted).toBe(true);
+      expect(invalidateSpy).toHaveBeenCalledWith(
+        { queryKey: ['cvs', 'user-1'] },
+        { cancelRefetch: true },
+      );
+
+      // Even if the stale pre-PATCH GET resolves late, cache retains patchedDoc
+      staleGet.resolve([staleDoc]);
+      await staleFetchPromise;
+      await flushMicrotasks();
+
+      expect(queryClient.getQueryData<CvDocument[]>(['cvs', 'user-1'])).toEqual([patchedDoc]);
+      queryClient.clear();
     });
   });
 });

@@ -1,4 +1,5 @@
 import type { CvContent, CvDesign, CvDocument, UpdateCvInput } from '@nexcv/shared';
+import type { QueryClient } from '@tanstack/react-query';
 import type { SyncStatus } from '../store/types';
 
 export const AUTOSAVE_DEBOUNCE_MS = 800;
@@ -34,6 +35,8 @@ export interface BuilderSyncCoordinator {
   flushPendingForOtherDraft: (targetDraftId: string) => void;
   clearPendingTimer: () => void;
   waitForDraft: (draftId: string) => Promise<void>;
+  waitForAllPending: (expectedUserId?: string) => Promise<void>;
+  getPendingOrFailedDraftIds: (expectedUserId?: string) => Set<string>;
   hasPendingOrFailedWork: (draftId: string) => boolean;
   hasFailedSave: (draftId: string) => boolean;
   getFailedSave: (draftId: string, expectedUserId?: string) => QueuedSave | null;
@@ -78,6 +81,24 @@ export function upsertCvInCacheList(
     : [updated, ...existing];
 }
 
+export async function syncSavedCvToQueryCache(params: {
+  queryClient: QueryClient;
+  updated: CvDocument;
+  userId: string;
+  getActiveUserId: () => string | null;
+}): Promise<void> {
+  const { queryClient, updated, userId, getActiveUserId } = params;
+  if (getActiveUserId() !== userId) return;
+  const queryKey = ['cvs', userId] as const;
+  const apply = () =>
+    queryClient.setQueriesData<CvDocument[]>({ queryKey }, (cur) => upsertCvInCacheList(cur, updated));
+  apply();
+  await queryClient.cancelQueries({ queryKey });
+  if (getActiveUserId() !== userId) return;
+  apply();
+  await queryClient.invalidateQueries({ queryKey }, { cancelRefetch: true });
+}
+
 export function createBuilderSyncCoordinator(
   deps: BuilderSyncCoordinatorDeps,
 ): BuilderSyncCoordinator {
@@ -89,9 +110,16 @@ export function createBuilderSyncCoordinator(
   let pendingTimer: ReturnType<typeof setTimeout> | null = null;
   let dirtySnapshot: QueuedSave | null = null;
   let inFlightDraftId: string | null = null;
+  let inFlightUserId: string | null = null;
   let drainPromise: Promise<void> | null = null;
   let lastKnownUserId: string | null = deps.getActiveUserId();
   let generation = 0;
+  const generationWaiters = new Set<() => void>();
+
+  function clearInFlight(): void {
+    inFlightDraftId = null;
+    inFlightUserId = null;
+  }
 
   function recordDraftRevision(draftId: string, revision: number): void {
     const existing = latestRevisionByDraft.get(draftId);
@@ -122,6 +150,7 @@ export function createBuilderSyncCoordinator(
           if (deps.getActiveUserId() !== next.userId) continue;
 
           inFlightDraftId = next.id;
+          inFlightUserId = next.userId;
           try {
             const updated = await deps.updateCv(next.id, next.payload);
             if (generation !== myGeneration || deps.getActiveUserId() !== next.userId) continue;
@@ -149,12 +178,12 @@ export function createBuilderSyncCoordinator(
               }
             }
           } finally {
-            if (generation === myGeneration) inFlightDraftId = null;
+            if (generation === myGeneration) clearInFlight();
           }
         }
       } finally {
         if (generation === myGeneration) {
-          inFlightDraftId = null;
+          clearInFlight();
           drainPromise = null;
         }
       }
@@ -217,6 +246,47 @@ export function createBuilderSyncCoordinator(
     }
   }
 
+  async function waitForAllPending(expectedUserId?: string): Promise<void> {
+    const activeUserId = deps.getActiveUserId();
+    if (expectedUserId !== undefined && activeUserId !== expectedUserId) return;
+    const flushUserId = expectedUserId ?? activeUserId ?? undefined;
+    if (dirtySnapshot && flushUserId && dirtySnapshot.userId === flushUserId) {
+      flushPendingSave(flushUserId);
+    }
+    const matches = (userId: string | null) => expectedUserId === undefined || userId === expectedUserId;
+    const startGeneration = generation;
+    while (generation === startGeneration) {
+      if (expectedUserId !== undefined && deps.getActiveUserId() !== expectedUserId) break;
+      const hasInFlight = inFlightDraftId !== null && matches(inFlightUserId);
+      const hasQueued = Array.from(queuedSaves.values()).some((e) => matches(e.userId));
+      if (!hasInFlight && !hasQueued) break;
+      let onReset: (() => void) | null = null;
+      const resetRace = new Promise<void>((resolve) => {
+        onReset = resolve;
+        generationWaiters.add(resolve);
+      });
+      try {
+        await Promise.race([drainPromise ?? drainSaveQueue(), resetRace]);
+      } finally {
+        if (onReset) generationWaiters.delete(onReset);
+      }
+    }
+  }
+
+  function getPendingOrFailedDraftIds(expectedUserId?: string): Set<string> {
+    const targetUserId = expectedUserId ?? deps.getActiveUserId();
+    const ids = new Set<string>();
+    if (!targetUserId) return ids;
+    if (dirtySnapshot?.userId === targetUserId) ids.add(dirtySnapshot.id);
+    if (inFlightDraftId !== null && inFlightUserId === targetUserId) ids.add(inFlightDraftId);
+    for (const map of [queuedSaves, failedSaves]) {
+      for (const [id, entry] of map.entries()) {
+        if (entry.userId === targetUserId) ids.add(id);
+      }
+    }
+    return ids;
+  }
+
   function getFailedSave(draftId: string, expectedUserId?: string): QueuedSave | null {
     const activeUserId = deps.getActiveUserId();
     if (!activeUserId) return null;
@@ -248,18 +318,13 @@ export function createBuilderSyncCoordinator(
 
     const toRetry: QueuedSave[] = [];
     for (const [id, entry] of failedSaves.entries()) {
-      if (entry.userId !== activeUserId) {
-        failedSaves.delete(id);
-      } else {
-        toRetry.push(entry);
-      }
+      if (entry.userId !== activeUserId) failedSaves.delete(id);
+      else toRetry.push(entry);
     }
     if (toRetry.length === 0) return;
 
     if (preferredDraftId) {
-      toRetry.sort((a, b) =>
-        a.id === preferredDraftId ? -1 : b.id === preferredDraftId ? 1 : 0,
-      );
+      toRetry.sort((a, b) => (a.id === preferredDraftId ? -1 : b.id === preferredDraftId ? 1 : 0));
     }
 
     const activeDraftId = deps.getStoreSnapshot().activeDraftId;
@@ -280,19 +345,21 @@ export function createBuilderSyncCoordinator(
     queuedSaves.clear();
     failedSaves.clear();
     latestRevisionByDraft.clear();
-    inFlightDraftId = null;
+    clearInFlight();
     drainPromise = null;
+    const waiters = Array.from(generationWaiters);
+    generationWaiters.clear();
+    for (const resolve of waiters) resolve();
   }
 
   function syncActiveUser(userId: string | null): void {
     if (userId === null) {
-      const hasState =
-        lastKnownUserId !== null ||
-        queuedSaves.size > 0 ||
-        failedSaves.size > 0 ||
-        dirtySnapshot !== null ||
-        inFlightDraftId !== null;
-      if (hasState) resetForAuthChange();
+      if (
+        lastKnownUserId !== null || queuedSaves.size > 0 || failedSaves.size > 0 ||
+        dirtySnapshot !== null || inFlightDraftId !== null
+      ) {
+        resetForAuthChange();
+      }
       lastKnownUserId = null;
       return;
     }
@@ -301,16 +368,8 @@ export function createBuilderSyncCoordinator(
   }
 
   return {
-    scheduleSave,
-    flushPendingSave,
-    flushPendingForOtherDraft,
-    clearPendingTimer,
-    waitForDraft,
-    hasPendingOrFailedWork,
-    hasFailedSave,
-    getFailedSave,
-    retryFailedSaves,
-    syncActiveUser,
-    resetForAuthChange,
+    scheduleSave, flushPendingSave, flushPendingForOtherDraft, clearPendingTimer,
+    waitForDraft, waitForAllPending, getPendingOrFailedDraftIds, hasPendingOrFailedWork,
+    hasFailedSave, getFailedSave, retryFailedSaves, syncActiveUser, resetForAuthChange,
   };
 }

@@ -46,6 +46,9 @@ export function hydratePersistedState(
       if (parsedJson && typeof parsedJson === 'object' && 'drafts' in parsedJson) {
         const record = parsedJson as { drafts?: unknown; activeDraftId?: unknown };
         if (Array.isArray(record.drafts)) {
+          if (record.drafts.length === 0) {
+            return { drafts: [], activeDraftId: '' };
+          }
           const recovered: StudioCvDraft[] = [];
           for (const entry of record.drafts) {
             const parsedDraft = PersistedDraftSchema.safeParse(entry);
@@ -96,12 +99,15 @@ export function persistState(drafts: StudioCvDraft[], activeDraftId: string): vo
     return;
   }
   const localDrafts = drafts.filter((draft) => !draft.isServerBacked);
-  if (localDrafts.length === 0) {
+  if (localDrafts.length === 0 && drafts.some((draft) => draft.isServerBacked)) {
     return;
   }
-  const safeActiveId = localDrafts.some((draft) => draft.id === activeDraftId)
-    ? activeDraftId
-    : localDrafts[0]!.id;
+  const safeActiveId =
+    localDrafts.length === 0
+      ? ''
+      : localDrafts.some((draft) => draft.id === activeDraftId)
+        ? activeDraftId
+        : localDrafts[0]!.id;
   try {
     window.localStorage.setItem(
       STORAGE_KEY,

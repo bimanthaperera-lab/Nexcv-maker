@@ -1,11 +1,15 @@
-import type { CvDocument, UserProfile } from '@nexcv/shared';
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import type { UserProfile } from '@nexcv/shared';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { AUTH_QUERY_KEY, useAuth } from '../../auth/useAuth';
 import { getCvApi, listCvsApi, updateCvApi } from '../api/cvApi';
-import { getTemplateBundleApi } from '../api/templateApi';
+import {
+  getTemplateBundleApi,
+  TEMPLATE_BUNDLE_STALE_TIME_MS,
+  templateBundleQueryKey,
+} from '../api/templateApi';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
 import {
   AUTOSAVE_DEBOUNCE_MS,
@@ -13,7 +17,7 @@ import {
   createBuilderSyncCoordinator,
   type QueuedSave,
   resolveDraftOnReopen,
-  upsertCvInCacheList,
+  syncSavedCvToQueryCache,
 } from './builderSyncQueue';
 
 interface BuilderSyncRuntime {
@@ -45,12 +49,13 @@ function getSharedCoordinator(): BuilderSyncCoordinator {
       getStoreSnapshot: () => ({ activeDraftId: useCvBuilderStore.getState().activeDraftId }),
       setSyncStatus: (status) => useCvBuilderStore.getState().setSyncStatus(status),
       onSaveSuccess: (updated, userId) => {
-        if (getRuntimeAuthUserId() !== userId || !syncRuntime.queryClient) return;
-        syncRuntime.queryClient.setQueriesData<CvDocument[]>(
-          { queryKey: ['cvs', userId] },
-          (existing) => upsertCvInCacheList(existing, updated),
-        );
-        void syncRuntime.queryClient.invalidateQueries({ queryKey: ['cvs', userId] });
+        if (!syncRuntime.queryClient) return;
+        void syncSavedCvToQueryCache({
+          queryClient: syncRuntime.queryClient,
+          updated,
+          userId,
+          getActiveUserId: getRuntimeAuthUserId,
+        });
       },
       onBackgroundError: (failed) => {
         const title = failed.payload.title.trim() || 'Untitled Resume';
@@ -64,6 +69,17 @@ function getSharedCoordinator(): BuilderSyncCoordinator {
 export function resetBuilderSyncForAuthChange(): void {
   syncRuntime.authUserId = null;
   sharedCoordinator?.resetForAuthChange();
+}
+
+export async function waitForPendingBuilderSaves(userId: string | null): Promise<void> {
+  if (!userId || !sharedCoordinator) return;
+  sharedCoordinator.flushPendingSave(userId);
+  await sharedCoordinator.waitForAllPending(userId);
+}
+
+export function getPendingOrFailedBuilderDraftIds(userId: string | null): Set<string> {
+  if (!userId || !sharedCoordinator) return new Set();
+  return sharedCoordinator.getPendingOrFailedDraftIds(userId);
 }
 
 function restoreFailedSaveToStore(failed: QueuedSave): void {
@@ -97,7 +113,6 @@ export function useBuilderSync(routeDraftId?: string): { retrySave: () => void }
   const hydrateServerDrafts = useCvBuilderStore((state) => state.hydrateServerDrafts);
   const upsertServerDraft = useCvBuilderStore((state) => state.upsertServerDraft);
   const setSyncStatus = useCvBuilderStore((state) => state.setSyncStatus);
-  const activeTemplateBundle = useCvBuilderStore((state) => state.activeTemplateBundle);
   const setActiveTemplateBundle = useCvBuilderStore((state) => state.setActiveTemplateBundle);
   const editRevision = useCvBuilderStore((state) => state.editRevision);
 
@@ -137,8 +152,15 @@ export function useBuilderSync(routeDraftId?: string): { retrySave: () => void }
 
     if (!isAuthenticated || !authUserId) {
       coordinator.syncActiveUser(null);
-      if (routeDraftId) selectDraft(routeDraftId);
       setSyncStatus('local');
+      const localDrafts = useCvBuilderStore.getState().drafts.filter((d) => !d.isServerBacked);
+      if (routeDraftId) {
+        if (localDrafts.some((d) => d.id === routeDraftId)) selectDraft(routeDraftId);
+        else if (localDrafts.length === 0) navigate('/dashboard', { replace: true });
+      } else if (localDrafts.length === 0) {
+        const newId = useCvBuilderStore.getState().createDraft('Untitled Resume');
+        navigate(`/builder/${newId}`, { replace: true });
+      }
       return;
     }
 
@@ -245,37 +267,75 @@ export function useBuilderSync(routeDraftId?: string): { retrySave: () => void }
     selectDraft, hydrateServerDrafts, upsertServerDraft, setSyncStatus, navigate, coordinator,
   ]);
 
-  // Auto-load MongoDB template bundle whenever active draft's templateSlug changes
+  // Auto-load & keep active MongoDB template bundle fresh via TanStack Query
+  const templateBundleQuery = useQuery({
+    queryKey: templateBundleQueryKey(draft.templateSlug ?? ''),
+    queryFn: () => getTemplateBundleApi(draft.templateSlug!),
+    enabled: Boolean(draft.templateSlug),
+    staleTime: TEMPLATE_BUNDLE_STALE_TIME_MS,
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+
   useEffect(() => {
-    const slug = draft.templateSlug;
-    if (!slug) {
-      if (activeTemplateBundle !== null) setActiveTemplateBundle(null);
+    if (!draft.templateSlug || templateBundleQuery.isError) {
+      if (useCvBuilderStore.getState().activeTemplateBundle !== null) setActiveTemplateBundle(null);
       return;
     }
-    if (activeTemplateBundle?.slug === slug) return;
+    const data = templateBundleQuery.data;
+    if (!data || data.slug !== draft.templateSlug) return;
+    const current = useCvBuilderStore.getState().activeTemplateBundle;
+    if (
+      !current ||
+      current.slug !== data.slug ||
+      current.name !== data.name ||
+      current.html !== data.html ||
+      current.css !== data.css ||
+      current.version !== data.version
+    ) {
+      setActiveTemplateBundle({
+        slug: data.slug,
+        name: data.name,
+        html: data.html,
+        css: data.css,
+        version: data.version,
+      });
+    }
+  }, [draft.templateSlug, templateBundleQuery.data, templateBundleQuery.isError, setActiveTemplateBundle]);
 
+  // Refresh clean authenticated draft on window focus (cross-tab sync)
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !authUserId || !routeDraftId) return;
     let cancelled = false;
-    void (async () => {
-      try {
-        const bundle = await getTemplateBundleApi(slug);
-        if (!cancelled) {
-          setActiveTemplateBundle({
-            slug: bundle.slug,
-            name: bundle.name,
-            html: bundle.html,
-            css: bundle.css,
-            version: bundle.version,
-          });
+    const handleFocus = () => {
+      if (cancelled || coordinator.hasPendingOrFailedWork(routeDraftId)) return;
+      const revBefore = useCvBuilderStore.getState().editRevision;
+      void (async () => {
+        try {
+          const doc = await getCvApi(routeDraftId);
+          const store = useCvBuilderStore.getState();
+          if (
+            cancelled ||
+            getRuntimeAuthUserId() !== authUserId ||
+            coordinator.hasPendingOrFailedWork(routeDraftId) ||
+            store.activeDraftId !== routeDraftId ||
+            store.editRevision !== revBefore
+          ) {
+            return;
+          }
+          upsertServerDraft(doc, true);
+          lastHandledRevisionRef.current = useCvBuilderStore.getState().editRevision;
+        } catch {
+          // Transient background focus refresh errors are non-fatal
         }
-      } catch {
-        if (!cancelled) setActiveTemplateBundle(null);
-      }
-    })();
-
+      })();
+    };
+    window.addEventListener('focus', handleFocus);
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', handleFocus);
     };
-  }, [draft.templateSlug, activeTemplateBundle, setActiveTemplateBundle]);
+  }, [authLoading, isAuthenticated, authUserId, routeDraftId, coordinator, upsertServerDraft]);
 
   // Debounced, per-draft serialized autosave to MongoDB for authenticated server-backed drafts
   useEffect(() => {

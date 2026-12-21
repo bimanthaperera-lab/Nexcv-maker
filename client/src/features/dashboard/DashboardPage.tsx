@@ -15,8 +15,12 @@ import {
   listCvsApi,
   updateCvApi,
 } from '../builder/api/cvApi';
+import {
+  getPendingOrFailedBuilderDraftIds,
+  waitForPendingBuilderSaves,
+} from '../builder/hooks/useBuilderSync';
 import { useCvBuilderStore } from '../builder/store/cvBuilderStore';
-import { cvDocumentToDraft, type StudioCvDraft } from '../builder/store/types';
+import { mergeServerDrafts, type StudioCvDraft } from '../builder/store/types';
 import { CvDraftCard } from './CvDraftCard';
 import { DashboardModals } from './DashboardModals';
 
@@ -37,16 +41,37 @@ export function DashboardPage() {
 
   const serverCvsQuery = useQuery<CvDocument[]>({
     queryKey: cvsQueryKey,
-    queryFn: listCvsApi,
+    queryFn: async ({ signal }) => {
+      await waitForPendingBuilderSaves(user?.id ?? null);
+      if (signal.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+      return listCvsApi(signal);
+    },
     enabled: isAuthenticated,
     retry: false,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
   });
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+    const handleFocus = () => {
+      void queryClient.refetchQueries(
+        { queryKey: ['cvs', user?.id ?? 'guest'] },
+        { cancelRefetch: false },
+      );
+    };
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [isAuthenticated, user?.id, queryClient]);
+
+  useEffect(() => {
     if (isAuthenticated && serverCvsQuery.data) {
-      hydrateServerDrafts(serverCvsQuery.data);
+      const preserveDraftIds = getPendingOrFailedBuilderDraftIds(user?.id ?? null);
+      hydrateServerDrafts(serverCvsQuery.data, { preserveDraftIds });
     }
-  }, [isAuthenticated, serverCvsQuery.data, hydrateServerDrafts]);
+  }, [isAuthenticated, user?.id, serverCvsQuery.data, hydrateServerDrafts]);
 
   const createMutation = useMutation({
     mutationFn: (title: string) => createCvApi({ title, templateSlug: null }),
@@ -82,10 +107,13 @@ export function DashboardPage() {
 
   const drafts: StudioCvDraft[] = useMemo(() => {
     if (isAuthenticated) {
-      return (serverCvsQuery.data ?? []).map(cvDocumentToDraft);
+      const preserveDraftIds = getPendingOrFailedBuilderDraftIds(user?.id ?? null);
+      return mergeServerDrafts(localDrafts, serverCvsQuery.data ?? [], {
+        preserveDraftIds,
+      }).merged;
     }
     return localDrafts.filter((draft) => !draft.isServerBacked);
-  }, [isAuthenticated, serverCvsQuery.data, localDrafts]);
+  }, [isAuthenticated, user?.id, serverCvsQuery.data, localDrafts]);
 
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
@@ -253,7 +281,7 @@ export function DashboardPage() {
         </div>
 
         <section className="mt-6">
-          {isAuthenticated && serverCvsQuery.isLoading ? (
+          {isAuthenticated && serverCvsQuery.isLoading && drafts.length === 0 ? (
             <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface py-16 text-sm text-ink-secondary">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               <span>Loading your resumes from MongoDB...</span>

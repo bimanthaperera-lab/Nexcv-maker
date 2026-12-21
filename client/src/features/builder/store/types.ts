@@ -97,6 +97,99 @@ export function clampZoom(zoom: number): number {
   return Math.min(1.25, Math.max(0.5, Math.round(zoom * 100) / 100));
 }
 
+export interface HydrateServerDraftsOptions {
+  preserveDraftIds?: ReadonlySet<string>;
+}
+
+export function mergeServerDrafts(
+  currentDrafts: StudioCvDraft[],
+  docs: CvDocument[],
+  options?: HydrateServerDraftsOptions,
+): { merged: StudioCvDraft[]; keptPreserved: boolean } {
+  const converted = docs.map(cvDocumentToDraft);
+  const preserveIds = options?.preserveDraftIds;
+  if (!preserveIds || preserveIds.size === 0) {
+    return { merged: converted, keptPreserved: false };
+  }
+
+  const preservedMap = new Map<string, StudioCvDraft>();
+  for (const draft of currentDrafts) {
+    if (draft.isServerBacked && preserveIds.has(draft.id)) {
+      preservedMap.set(draft.id, draft);
+    }
+  }
+  if (preservedMap.size === 0) {
+    return { merged: converted, keptPreserved: false };
+  }
+
+  const seenIds = new Set<string>();
+  const replaced = converted.map((draft) => {
+    seenIds.add(draft.id);
+    return preservedMap.get(draft.id) ?? draft;
+  });
+
+  const missingPreserved: StudioCvDraft[] = [];
+  for (const [id, draft] of preservedMap) {
+    if (!seenIds.has(id)) {
+      missingPreserved.push(draft);
+    }
+  }
+
+  return { merged: [...missingPreserved, ...replaced], keptPreserved: true };
+}
+
+export function applyTemplateToDraft(
+  draft: StudioCvDraft,
+  templateSlug: string | null,
+  defaultDesign?: TemplateDefaultDesign,
+): StudioCvDraft {
+  if (templateSlug === null) {
+    return { ...draft, templateSlug: null };
+  }
+  if (!draft.hasCustomDesign && defaultDesign) {
+    return {
+      ...draft,
+      templateSlug,
+      hasCustomDesign: false,
+      design: {
+        ...draft.design,
+        accentColor: defaultDesign.accentColor,
+        fontFamily: defaultDesign.fontFamily,
+        fontScale: defaultDesign.fontScale,
+        lineHeight: defaultDesign.lineHeight,
+        sectionGap: defaultDesign.sectionGap,
+      },
+    };
+  }
+  return { ...draft, templateSlug };
+}
+
+export function reorderDraftSections(
+  draft: StudioCvDraft,
+  fromIndex: number,
+  toIndex: number,
+): StudioCvDraft {
+  const order = [...draft.design.sectionOrder];
+  if (
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= order.length ||
+    toIndex >= order.length ||
+    fromIndex === toIndex
+  ) {
+    return draft;
+  }
+  const [moved] = order.splice(fromIndex, 1);
+  if (!moved || moved === 'personal' || toIndex === 0) {
+    return draft;
+  }
+  order.splice(toIndex, 0, moved);
+  return {
+    ...draft,
+    design: { ...draft.design, sectionOrder: order },
+  };
+}
+
 export interface CvBuilderStoreState {
   drafts: StudioCvDraft[];
   activeDraftId: string;
@@ -115,10 +208,11 @@ export interface CvBuilderStoreState {
   renameDraft: (id: string, title: string) => void;
   deleteDraft: (id: string) => void;
 
-  hydrateServerDrafts: (docs: CvDocument[]) => void;
+  hydrateServerDrafts: (docs: CvDocument[], options?: HydrateServerDraftsOptions) => void;
   upsertServerDraft: (doc: CvDocument, select?: boolean) => void;
   removeServerDraft: (id: string) => void;
   resetToLocalDrafts: () => void;
+  syncFromStorage: (raw: string | null) => void;
   setSyncStatus: (status: SyncStatus) => void;
 
   setActiveSection: (section: CvSectionKey) => void;

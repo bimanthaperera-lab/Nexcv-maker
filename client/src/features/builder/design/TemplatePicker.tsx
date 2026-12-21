@@ -7,6 +7,7 @@ import { cn } from '../../../lib/cn';
 import {
   getTemplateBundleApi,
   listTemplatesApi,
+  TEMPLATE_BUNDLE_STALE_TIME_MS,
   templateBundleQueryKey,
   TEMPLATES_LIST_QUERY_KEY,
 } from '../api/templateApi';
@@ -121,7 +122,7 @@ export function TemplatePicker() {
       const bundle = await queryClient.fetchQuery({
         queryKey: templateBundleQueryKey(template.slug),
         queryFn: () => getTemplateBundleApi(template.slug),
-        staleTime: Infinity,
+        staleTime: TEMPLATE_BUNDLE_STALE_TIME_MS,
       });
       if (latestSelectionRef.current !== requestId) return;
 

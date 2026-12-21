@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
 import { createDefaultCvDesign, type CvDocument, type TemplateDefaultDesign } from '@nexcv/shared';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { hydratePersistedState, useCvBuilderStore } from './cvBuilderStore';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { hydratePersistedState, STORAGE_KEY, useCvBuilderStore } from './cvBuilderStore';
+import { persistState } from './persistence';
 import { getDraftCompletionPercent, getSectionCompletionCount } from './sectionMeta';
 import { createItemId, createNewDraft, cvDocumentToDraft, isDefaultTypographyDesign } from './types';
 
@@ -22,6 +24,8 @@ const EXECUTIVE_DEFAULT_DESIGN: TemplateDefaultDesign = {
 
 describe('useCvBuilderStore', () => {
   beforeEach(() => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
     const fresh = createNewDraft('Initial Draft');
     useCvBuilderStore.setState({
       drafts: [fresh],
@@ -31,6 +35,8 @@ describe('useCvBuilderStore', () => {
       previewZoom: 0.75,
       activeTemplateBundle: null,
       lastSavedAt: null,
+      syncStatus: 'local',
+      editRevision: 0,
     });
   });
 
@@ -56,10 +62,10 @@ describe('useCvBuilderStore', () => {
     expect(useCvBuilderStore.getState().drafts).toHaveLength(1);
     expect(useCvBuilderStore.getState().activeDraftId).toBe(firstId);
 
-    // Deleting the last remaining draft creates a clean fallback draft
+    // Deleting the last remaining draft leaves the local workspace cleanly empty
     store.deleteDraft(firstId);
-    expect(useCvBuilderStore.getState().drafts).toHaveLength(1);
-    expect(useCvBuilderStore.getState().drafts[0]?.id).not.toBe(firstId);
+    expect(useCvBuilderStore.getState().drafts).toEqual([]);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe('');
   });
 
   it('updates personal details, summary, experience, and computes completion counts', () => {
@@ -218,28 +224,14 @@ describe('useCvBuilderStore', () => {
     expect(useCvBuilderStore.getState().getActiveDraft().templateSlug).toBe('modern-two-col');
 
     // Selecting a server-backed draft must never leak it into localStorage
-    const fakeStorage = new Map<string, string>();
-    const prevWindow = globalThis.window;
-    Object.defineProperty(globalThis, 'window', {
-      configurable: true,
-      value: {
-        localStorage: {
-          getItem: (k: string) => fakeStorage.get(k) ?? null,
-          setItem: (k: string, v: string) => {
-            fakeStorage.set(k, v);
-          },
-        },
-      },
-    });
-    try {
-      store.selectDraft('65f000000000000000000001');
-      expect(fakeStorage.size).toBe(0);
+    window.localStorage.clear();
+    store.selectDraft('65f000000000000000000001');
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
 
-      store.hydrateServerDrafts([]);
-      expect(useCvBuilderStore.getState().syncStatus).toBe('local');
-    } finally {
-      Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWindow });
-    }
+    store.hydrateServerDrafts([]);
+    expect(useCvBuilderStore.getState().drafts).toEqual([]);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe('');
+    expect(useCvBuilderStore.getState().syncStatus).toBe('local');
 
     store.resetToLocalDrafts();
     expect(useCvBuilderStore.getState().getActiveDraft().isServerBacked).toBeUndefined();
@@ -415,5 +407,226 @@ describe('useCvBuilderStore', () => {
     store.setActiveSection('summary');
     expect(useCvBuilderStore.getState().activeTab).toBe('content');
     expect(useCvBuilderStore.getState().activeSection).toBe('summary');
+  });
+
+  it('TC-FIX-003: persists empty local draft state on last delete and stays empty after reload', () => {
+    const store = useCvBuilderStore.getState();
+    const onlyId = store.getActiveDraft().id;
+
+    store.deleteDraft(onlyId);
+
+    expect(useCvBuilderStore.getState().drafts).toEqual([]);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe('');
+
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    expect(raw).toBe(JSON.stringify({ drafts: [], activeDraftId: '' }));
+
+    const reloaded = hydratePersistedState(raw);
+    expect(reloaded).toEqual({ drafts: [], activeDraftId: '' });
+
+    // Brand-new visitor (null storage) still receives 1 starter draft
+    const firstVisit = hydratePersistedState(null);
+    expect(firstVisit.drafts).toHaveLength(1);
+    expect(firstVisit.activeDraftId).toBe(firstVisit.drafts[0]?.id);
+
+    // Corrupt non-empty payload where every entry fails schema recovers with 1 starter draft
+    const corrupt = hydratePersistedState(JSON.stringify({ drafts: [{ broken: true }], activeDraftId: 'x' }));
+    expect(corrupt.drafts).toHaveLength(1);
+    expect(corrupt.activeDraftId).toBe(corrupt.drafts[0]?.id);
+  });
+
+  it('TC-FIX-003: returns referentially stable fallback from getActiveDraft and no-ops mutations when empty', () => {
+    const store = useCvBuilderStore.getState();
+    store.deleteDraft(store.getActiveDraft().id);
+
+    const fallbackA = useCvBuilderStore.getState().getActiveDraft();
+    const fallbackB = useCvBuilderStore.getState().getActiveDraft();
+    expect(fallbackA).toBe(fallbackB);
+    expect(fallbackA.title).toBe('Untitled Resume');
+
+    const revisionBefore = useCvBuilderStore.getState().editRevision;
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+
+    store.updateTitle('Should Not Mutate');
+    store.updatePersonal({ fullName: 'Ghost User' });
+    store.updateDesign({ accentColor: '#DC2626' });
+
+    expect(useCvBuilderStore.getState().drafts).toEqual([]);
+    expect(useCvBuilderStore.getState().editRevision).toBe(revisionBefore);
+    expect(useCvBuilderStore.getState().getActiveDraft()).toBe(fallbackA);
+    expect(useCvBuilderStore.getState().getActiveDraft().title).toBe('Untitled Resume');
+    expect(setItemSpy).not.toHaveBeenCalled();
+  });
+
+  it('TC-FIX-003: removeServerDraft clears last server draft without spawning local draft or wiping guest storage', () => {
+    const guestDraft = createNewDraft('Guest Local Draft');
+    const guestRaw = JSON.stringify({ drafts: [guestDraft], activeDraftId: guestDraft.id });
+    window.localStorage.setItem(STORAGE_KEY, guestRaw);
+
+    const store = useCvBuilderStore.getState();
+    const now = '2026-04-01T10:00:00.000Z';
+    const serverDoc: CvDocument = {
+      id: '65f000000000000000000020',
+      userId: '65f000000000000000000099',
+      title: 'Cloud Only Resume',
+      templateSlug: null,
+      design: createDefaultCvDesign(),
+      content: store.getActiveDraft().content,
+      isPublic: false,
+      shareSlug: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    store.hydrateServerDrafts([serverDoc]);
+    persistState(useCvBuilderStore.getState().drafts, serverDoc.id);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(guestRaw);
+
+    store.removeServerDraft(serverDoc.id);
+    expect(useCvBuilderStore.getState().drafts).toEqual([]);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe('');
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(guestRaw);
+  });
+
+  it('TC-FIX-002: hydrateServerDrafts preserves pending draft edits and syncStatus while updating non-pending drafts', () => {
+    const store = useCvBuilderStore.getState();
+    const now = '2026-04-01T10:00:00.000Z';
+    const docA: CvDocument = {
+      id: '65f000000000000000000031',
+      userId: '65f000000000000000000099',
+      title: 'Resume A',
+      templateSlug: null,
+      design: createDefaultCvDesign(),
+      content: store.getActiveDraft().content,
+      isPublic: false,
+      shareSlug: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const docB: CvDocument = {
+      ...docA,
+      id: '65f000000000000000000032',
+      title: 'Resume B',
+    };
+    const docC: CvDocument = {
+      ...docA,
+      id: '65f000000000000000000033',
+      title: 'Pending New Resume C',
+    };
+
+    store.hydrateServerDrafts([docA, docB, docC]);
+    store.selectDraft(docA.id);
+    store.updatePersonal({ fullName: 'Unsaved Local Edit' });
+    store.setSyncStatus('saving');
+
+    // Stale server response arrives with old docA, updated docB, and missing docC
+    const staleDocA: CvDocument = { ...docA, title: 'Stale Server A' };
+    const freshDocB: CvDocument = { ...docB, title: 'Updated Server B' };
+    store.hydrateServerDrafts([staleDocA, freshDocB], {
+      preserveDraftIds: new Set([docA.id, docC.id]),
+    });
+
+    const state = useCvBuilderStore.getState();
+    expect(state.syncStatus).toBe('saving');
+    expect(state.activeDraftId).toBe(docA.id);
+    expect(state.drafts.map((d) => d.id)).toEqual([docC.id, docA.id, docB.id]);
+    expect(state.drafts.find((d) => d.id === docA.id)?.content.personal.fullName).toBe(
+      'Unsaved Local Edit',
+    );
+    expect(state.drafts.find((d) => d.id === docB.id)?.title).toBe('Updated Server B');
+  });
+
+  it('TC-FIX-002: upsertServerDraft repairs dangling activeDraftId when select is false', () => {
+    const store = useCvBuilderStore.getState();
+    const now = '2026-04-01T10:00:00.000Z';
+    const docA: CvDocument = {
+      id: '65f000000000000000000041',
+      userId: '65f000000000000000000099',
+      title: 'First Cloud Draft',
+      templateSlug: null,
+      design: createDefaultCvDesign(),
+      content: store.getActiveDraft().content,
+      isPublic: false,
+      shareSlug: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const docB: CvDocument = { ...docA, id: '65f000000000000000000042', title: 'Second Cloud Draft' };
+
+    store.hydrateServerDrafts([]);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe('');
+
+    // Empty/dangling activeDraftId is repaired even when select=false
+    store.upsertServerDraft(docA, false);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe(docA.id);
+
+    // Valid existing activeDraftId is preserved when select=false
+    store.upsertServerDraft(docB, false);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe(docA.id);
+  });
+
+  it('TC-FIX-004: cross-tab StorageEvent syncs guest drafts without bumping editRevision and ignores server-backed mode', () => {
+    const store = useCvBuilderStore.getState();
+    const initialRevision = useCvBuilderStore.getState().editRevision;
+    const remoteDraft = createNewDraft('Edited In Tab B');
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+
+    // Unrelated storage key is ignored
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: 'unrelated_key',
+        newValue: JSON.stringify({ drafts: [], activeDraftId: '' }),
+      }),
+    );
+    expect(useCvBuilderStore.getState().drafts).toHaveLength(1);
+
+    // Guest update from another tab hydrates store without bumping editRevision or re-persisting
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: STORAGE_KEY,
+        newValue: JSON.stringify({ drafts: [remoteDraft], activeDraftId: remoteDraft.id }),
+      }),
+    );
+    expect(useCvBuilderStore.getState().drafts.map((d) => d.title)).toEqual(['Edited In Tab B']);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe(remoteDraft.id);
+    expect(useCvBuilderStore.getState().editRevision).toBe(initialRevision);
+    expect(setItemSpy).not.toHaveBeenCalled();
+
+    // Empty delete from another tab empties this tab too
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: STORAGE_KEY,
+        newValue: JSON.stringify({ drafts: [], activeDraftId: '' }),
+      }),
+    );
+    expect(useCvBuilderStore.getState().drafts).toEqual([]);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe('');
+    expect(useCvBuilderStore.getState().editRevision).toBe(initialRevision);
+
+    // Server-backed store ignores guest StorageEvents
+    const now = '2026-04-01T10:00:00.000Z';
+    const serverDoc: CvDocument = {
+      id: '65f000000000000000000051',
+      userId: '65f000000000000000000099',
+      title: 'Authenticated Cloud Resume',
+      templateSlug: null,
+      design: createDefaultCvDesign(),
+      content: remoteDraft.content,
+      isPublic: false,
+      shareSlug: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.hydrateServerDrafts([serverDoc]);
+
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: STORAGE_KEY,
+        newValue: JSON.stringify({ drafts: [remoteDraft], activeDraftId: remoteDraft.id }),
+      }),
+    );
+    expect(useCvBuilderStore.getState().drafts).toHaveLength(1);
+    expect(useCvBuilderStore.getState().drafts[0]?.id).toBe(serverDoc.id);
+    expect(useCvBuilderStore.getState().drafts[0]?.isServerBacked).toBe(true);
   });
 });

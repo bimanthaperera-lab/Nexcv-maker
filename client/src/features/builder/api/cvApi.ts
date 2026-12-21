@@ -1,8 +1,8 @@
 import type { CreateCvInput, CvDocument, UpdateCvInput } from '@nexcv/shared';
 import { apiRequest } from '../../../lib/apiClient';
 
-export function listCvsApi(): Promise<CvDocument[]> {
-  return apiRequest<CvDocument[]>('/cvs', { method: 'GET' });
+export function listCvsApi(signal?: AbortSignal): Promise<CvDocument[]> {
+  return apiRequest<CvDocument[]>('/cvs', { method: 'GET', signal });
 }
 
 export function createCvApi(input: CreateCvInput): Promise<CvDocument> {

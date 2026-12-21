@@ -14,7 +14,7 @@ export function AppProviders({ children }: AppProvidersProps) {
           queries: {
             staleTime: 30_000,
             retry: 1,
-            refetchOnWindowFocus: false,
+            refetchOnWindowFocus: true,
           },
           mutations: {
             retry: 0,

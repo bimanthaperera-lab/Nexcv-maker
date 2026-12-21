@@ -12,24 +12,32 @@ import {
   STORAGE_KEY,
 } from './persistence';
 import {
+  applyTemplateToDraft,
   clampZoom,
   createItemId,
   createNewDraft,
   cvDocumentToDraft,
   isDefaultTypographyDesign,
+  mergeServerDrafts,
+  reorderDraftSections,
   type CvBuilderStoreState,
+  type HydrateServerDraftsOptions,
   type StudioCvDraft,
 } from './types';
 
 export { hydratePersistedState, STORAGE_KEY };
-export type { CvBuilderStoreState };
+export type { CvBuilderStoreState, HydrateServerDraftsOptions };
 
+const EMPTY_FALLBACK_DRAFT: StudioCvDraft = createNewDraft('Untitled Resume');
 const initial = loadInitialState();
 
 export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
   const mutateActiveDraft = (updater: (draft: StudioCvDraft) => StudioCvDraft): void => {
     const now = new Date().toISOString();
     set((state) => {
+      if (state.drafts.length === 0 || !state.drafts.some((d) => d.id === state.activeDraftId)) {
+        return state;
+      }
       const nextDrafts = state.drafts.map((draft) =>
         draft.id === state.activeDraftId
           ? { ...updater(draft), updatedAt: now }
@@ -70,7 +78,7 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
 
     getActiveDraft: () => {
       const { drafts, activeDraftId } = get();
-      return drafts.find((draft) => draft.id === activeDraftId) ?? drafts[0]!;
+      return drafts.find((draft) => draft.id === activeDraftId) ?? drafts[0] ?? EMPTY_FALLBACK_DRAFT;
     },
 
     selectDraft: (id) => {
@@ -143,33 +151,35 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
     deleteDraft: (id) => {
       set((state) => {
         const remaining = state.drafts.filter((draft) => draft.id !== id);
-        const nextDrafts = remaining.length > 0 ? remaining : [createNewDraft()];
+        if (remaining.length === 0) {
+          persistState([], '');
+          return { drafts: [], activeDraftId: '' };
+        }
         const nextActiveId =
-          state.activeDraftId === id || !nextDrafts.some((d) => d.id === state.activeDraftId)
-            ? nextDrafts[0]!.id
+          state.activeDraftId === id || !remaining.some((d) => d.id === state.activeDraftId)
+            ? remaining[0]!.id
             : state.activeDraftId;
-        persistState(nextDrafts, nextActiveId);
-        return { drafts: nextDrafts, activeDraftId: nextActiveId };
+        persistState(remaining, nextActiveId);
+        return { drafts: remaining, activeDraftId: nextActiveId };
       });
     },
 
-    hydrateServerDrafts: (docs) => {
-      const converted = docs.map(cvDocumentToDraft);
+    hydrateServerDrafts: (docs, options) => {
       set((state) => {
-        if (converted.length === 0) {
-          const fresh = createNewDraft('Software Engineer Resume');
+        const { merged, keptPreserved } = mergeServerDrafts(state.drafts, docs, options);
+        if (merged.length === 0) {
           return {
-            drafts: [fresh],
-            activeDraftId: fresh.id,
+            drafts: [],
+            activeDraftId: '',
             syncStatus: 'local',
           };
         }
-        const activeExists = converted.some((d) => d.id === state.activeDraftId);
-        const nextActiveId = activeExists ? state.activeDraftId : converted[0]!.id;
+        const activeExists = merged.some((d) => d.id === state.activeDraftId);
+        const nextActiveId = activeExists ? state.activeDraftId : merged[0]!.id;
         return {
-          drafts: converted,
+          drafts: merged,
           activeDraftId: nextActiveId,
-          syncStatus: 'saved',
+          syncStatus: keptPreserved ? state.syncStatus : 'saved',
         };
       });
     },
@@ -189,9 +199,11 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
         const nextDrafts = exists
           ? serverOnly.map((d) => (d.id === merged.id ? merged : d))
           : [merged, ...serverOnly];
+        const activeStillPresent = nextDrafts.some((d) => d.id === state.activeDraftId);
+        const nextActiveId = select || !activeStillPresent ? merged.id : state.activeDraftId;
         return {
           drafts: nextDrafts,
-          activeDraftId: select ? merged.id : state.activeDraftId,
+          activeDraftId: nextActiveId,
           syncStatus: 'saved',
           lastSavedAt: merged.updatedAt,
         };
@@ -201,12 +213,14 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
     removeServerDraft: (id) => {
       set((state) => {
         const remaining = state.drafts.filter((d) => d.id !== id);
-        const nextDrafts = remaining.length > 0 ? remaining : [createNewDraft()];
+        if (remaining.length === 0) {
+          return { drafts: [], activeDraftId: '' };
+        }
         const nextActiveId =
-          state.activeDraftId === id || !nextDrafts.some((d) => d.id === state.activeDraftId)
-            ? nextDrafts[0]!.id
+          state.activeDraftId === id || !remaining.some((d) => d.id === state.activeDraftId)
+            ? remaining[0]!.id
             : state.activeDraftId;
-        return { drafts: nextDrafts, activeDraftId: nextActiveId };
+        return { drafts: remaining, activeDraftId: nextActiveId };
       });
     },
 
@@ -221,6 +235,20 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
       });
     },
 
+    syncFromStorage: (raw) => {
+      set((state) => {
+        if (state.drafts.some((d) => d.isServerBacked)) {
+          return state;
+        }
+        const hydrated = hydratePersistedState(raw);
+        const activeExists = hydrated.drafts.some((d) => d.id === state.activeDraftId);
+        return {
+          drafts: hydrated.drafts,
+          activeDraftId: activeExists ? state.activeDraftId : hydrated.activeDraftId,
+        };
+      });
+    },
+
     setSyncStatus: (syncStatus) => set({ syncStatus }),
 
     setActiveSection: (activeSection) => set({ activeSection, activeTab: 'content' }),
@@ -232,27 +260,7 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
     },
 
     applyTemplateSelection: (templateSlug, defaultDesign) => {
-      mutateActiveDraft((draft) => {
-        if (templateSlug === null) {
-          return { ...draft, templateSlug: null };
-        }
-        if (!draft.hasCustomDesign && defaultDesign) {
-          return {
-            ...draft,
-            templateSlug,
-            hasCustomDesign: false,
-            design: {
-              ...draft.design,
-              accentColor: defaultDesign.accentColor,
-              fontFamily: defaultDesign.fontFamily,
-              fontScale: defaultDesign.fontScale,
-              lineHeight: defaultDesign.lineHeight,
-              sectionGap: defaultDesign.sectionGap,
-            },
-          };
-        }
-        return { ...draft, templateSlug };
-      });
+      mutateActiveDraft((draft) => applyTemplateToDraft(draft, templateSlug, defaultDesign));
     },
 
     updateTitle: (title) => {
@@ -289,27 +297,7 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
     },
 
     reorderSections: (fromIndex, toIndex) => {
-      mutateActiveDraft((draft) => {
-        const order = [...draft.design.sectionOrder];
-        if (
-          fromIndex < 0 ||
-          toIndex < 0 ||
-          fromIndex >= order.length ||
-          toIndex >= order.length ||
-          fromIndex === toIndex
-        ) {
-          return draft;
-        }
-        const [moved] = order.splice(fromIndex, 1);
-        if (!moved || moved === 'personal' || toIndex === 0) {
-          return draft;
-        }
-        order.splice(toIndex, 0, moved);
-        return {
-          ...draft,
-          design: { ...draft.design, sectionOrder: order },
-        };
-      });
+      mutateActiveDraft((draft) => reorderDraftSections(draft, fromIndex, toIndex));
     },
 
     toggleSectionVisibility: (key) => {
@@ -340,3 +328,11 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
     },
   };
 });
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      useCvBuilderStore.getState().syncFromStorage(event.newValue);
+    }
+  });
+}

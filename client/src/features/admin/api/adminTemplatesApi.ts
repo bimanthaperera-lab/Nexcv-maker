@@ -12,6 +12,11 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { apiRequest } from '../../../lib/apiClient';
+import {
+  TEMPLATE_BUNDLE_QUERY_KEY,
+  templateBundleQueryKey,
+} from '../../builder/api/templateApi';
+import { useCvBuilderStore } from '../../builder/store/cvBuilderStore';
 import { ADMIN_STATS_QUERY_KEY } from './adminApi';
 
 export const ADMIN_TEMPLATES_QUERY_KEY = ['admin', 'templates'] as const;
@@ -83,6 +88,7 @@ async function invalidateTemplateCaches(queryClient: QueryClient): Promise<void>
     queryClient.invalidateQueries({ queryKey: ADMIN_TEMPLATES_QUERY_KEY }),
     queryClient.invalidateQueries({ queryKey: ADMIN_STATS_QUERY_KEY }),
     queryClient.invalidateQueries({ queryKey: PUBLIC_TEMPLATES_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: TEMPLATE_BUNDLE_QUERY_KEY }),
   ]);
 }
 
@@ -124,6 +130,25 @@ export function useUpdateAdminTemplate() {
     mutationFn: updateAdminTemplateApi,
     onSuccess: async (updated) => {
       queryClient.setQueryData(adminTemplateDetailKey(updated.slug), updated);
+      if (updated.isActive) {
+        queryClient.setQueryData(templateBundleQueryKey(updated.slug), updated);
+      } else {
+        queryClient.removeQueries({ queryKey: templateBundleQueryKey(updated.slug), exact: true });
+      }
+      const store = useCvBuilderStore.getState();
+      if (store.activeTemplateBundle?.slug === updated.slug) {
+        store.setActiveTemplateBundle(
+          updated.isActive
+            ? {
+                slug: updated.slug,
+                name: updated.name,
+                html: updated.html,
+                css: updated.css,
+                version: updated.version,
+              }
+            : null,
+        );
+      }
       await invalidateTemplateCaches(queryClient);
     },
   });
@@ -136,6 +161,11 @@ export function useDeleteAdminTemplate() {
     mutationFn: deleteAdminTemplateApi,
     onSuccess: async (_result, slug) => {
       queryClient.removeQueries({ queryKey: adminTemplateDetailKey(slug), exact: true });
+      queryClient.removeQueries({ queryKey: templateBundleQueryKey(slug), exact: true });
+      const store = useCvBuilderStore.getState();
+      if (store.activeTemplateBundle?.slug === slug) {
+        store.setActiveTemplateBundle(null);
+      }
       await invalidateTemplateCaches(queryClient);
     },
   });
