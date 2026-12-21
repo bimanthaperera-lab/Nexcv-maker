@@ -1,0 +1,232 @@
+// @vitest-environment jsdom
+import type { TemplateBundle } from '@nexcv/shared';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AUTH_QUERY_KEY } from '../../auth/useAuth';
+import { useCvBuilderStore } from '../store/cvBuilderStore';
+import { createNewDraft } from '../store/types';
+import { BuilderPage } from './BuilderPage';
+
+const SAMPLE_BUNDLE: TemplateBundle = {
+  id: 'tpl-1',
+  slug: 'classic-minimal',
+  name: 'Classic Minimal',
+  description: 'Clean single-column ATS template.',
+  category: 'ats',
+  tier: 'free',
+  version: '1.2.0',
+  previewImageUrl: null,
+  tags: ['ats'],
+  isActive: true,
+  defaultDesign: {
+    accentColor: '#1D4ED8',
+    fontFamily: 'Inter',
+    fontScale: 1,
+    lineHeight: 1.45,
+    sectionGap: 16,
+  },
+  createdAt: '2026-04-01T00:00:00.000Z',
+  updatedAt: '2026-04-01T00:00:00.000Z',
+  html: '<article><h1>{{personal.fullName}}</h1></article>',
+  css: 'article { color: var(--accent); }',
+};
+
+function createJsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function mockBuilderFetch() {
+  const { html: _html, css: _css, ...meta } = SAMPLE_BUNDLE;
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const url = new URL(raw, 'http://localhost');
+    if (url.pathname === '/api/v1/templates') {
+      return createJsonResponse({ success: true, data: [meta] });
+    }
+    if (url.pathname === `/api/v1/templates/${SAMPLE_BUNDLE.slug}`) {
+      return createJsonResponse({ success: true, data: SAMPLE_BUNDLE });
+    }
+    return createJsonResponse(
+      { success: false, error: { code: 'UNAUTHORIZED', message: 'Unauthenticated' } },
+      401,
+    );
+  });
+}
+
+function renderBuilderPage() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  queryClient.setQueryData(AUTH_QUERY_KEY, null);
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/builder']}>
+        <Routes>
+          <Route path="/builder" element={<BuilderPage />} />
+          <Route path="/builder/:id" element={<BuilderPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  const freshDraft = createNewDraft('Software Engineer Resume');
+  useCvBuilderStore.setState({
+    drafts: [freshDraft],
+    activeDraftId: freshDraft.id,
+    activeSection: 'personal',
+    activeTab: 'content',
+    previewZoom: 0.75,
+    activeTemplateBundle: null,
+    syncStatus: 'local',
+    lastSavedAt: null,
+    editRevision: 0,
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('BuilderPage — 3-tab workspace (Content | Templates | Design)', () => {
+  it('renders 3 workspace mode tabs with ARIA roles and supports ArrowRight, ArrowLeft, Home, and End navigation', async () => {
+    const user = userEvent.setup();
+    mockBuilderFetch();
+
+    renderBuilderPage();
+
+    const tablist = screen.getByRole('tablist', { name: 'Builder workspace mode' });
+    const contentTab = within(tablist).getByRole('tab', { name: 'Content' });
+    const templatesTab = within(tablist).getByRole('tab', { name: 'Templates' });
+    const designTab = within(tablist).getByRole('tab', { name: 'Design' });
+
+    expect(contentTab.getAttribute('aria-selected')).toBe('true');
+    expect(templatesTab.getAttribute('aria-selected')).toBe('false');
+    expect(designTab.getAttribute('aria-selected')).toBe('false');
+
+    const initialPanel = screen.getByRole('tabpanel');
+    expect(contentTab.getAttribute('aria-controls')).toBe(initialPanel.id);
+    expect(initialPanel.getAttribute('aria-labelledby')).toBe(contentTab.id);
+
+    contentTab.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(templatesTab);
+    expect(templatesTab.getAttribute('aria-selected')).toBe('true');
+    expect(useCvBuilderStore.getState().activeTab).toBe('templates');
+
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(designTab);
+    expect(designTab.getAttribute('aria-selected')).toBe('true');
+    expect(useCvBuilderStore.getState().activeTab).toBe('design');
+
+    await user.keyboard('{ArrowLeft}');
+    expect(document.activeElement).toBe(templatesTab);
+    expect(templatesTab.getAttribute('aria-selected')).toBe('true');
+
+    await user.keyboard('{End}');
+    expect(document.activeElement).toBe(designTab);
+    expect(designTab.getAttribute('aria-selected')).toBe('true');
+
+    await user.keyboard('{Home}');
+    expect(document.activeElement).toBe(contentTab);
+    expect(contentTab.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('shows the Resume sections rail and active section form on the Content tab without the old 2-button toggle', async () => {
+    const user = userEvent.setup();
+    mockBuilderFetch();
+
+    renderBuilderPage();
+
+    const sectionRail = screen.getByRole('complementary', { name: 'Resume sections' });
+    expect(sectionRail).not.toBeNull();
+    expect(within(sectionRail).queryByRole('button', { name: 'Content' })).toBeNull();
+    expect(within(sectionRail).queryByRole('button', { name: 'Design' })).toBeNull();
+
+    expect(screen.getByRole('heading', { name: 'Personal details' })).not.toBeNull();
+
+    await user.click(within(sectionRail).getByRole('button', { name: 'Summary' }));
+    expect(screen.getByRole('heading', { name: 'Professional summary' })).not.toBeNull();
+  });
+
+  it('hides the Resume sections rail and renders the dedicated TemplatePicker gallery on the Templates tab', async () => {
+    const user = userEvent.setup();
+    mockBuilderFetch();
+
+    renderBuilderPage();
+
+    const tablist = screen.getByRole('tablist', { name: 'Builder workspace mode' });
+    await user.click(within(tablist).getByRole('tab', { name: 'Templates' }));
+
+    expect(screen.queryByRole('complementary', { name: 'Resume sections' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Templates' })).not.toBeNull();
+    expect(await screen.findByRole('button', { name: /Classic Minimal/i })).not.toBeNull();
+  });
+
+  it('hides the Resume sections rail on Design, shows focused design controls and Active template strip without TemplatePicker, and navigates to Templates on Change template click', async () => {
+    const user = userEvent.setup();
+    mockBuilderFetch();
+
+    useCvBuilderStore.getState().setTemplateSlug(SAMPLE_BUNDLE.slug);
+    useCvBuilderStore.getState().setActiveTemplateBundle({
+      slug: SAMPLE_BUNDLE.slug,
+      name: SAMPLE_BUNDLE.name,
+      html: SAMPLE_BUNDLE.html,
+      css: SAMPLE_BUNDLE.css,
+      version: SAMPLE_BUNDLE.version,
+    });
+
+    renderBuilderPage();
+
+    const tablist = screen.getByRole('tablist', { name: 'Builder workspace mode' });
+    await user.click(within(tablist).getByRole('tab', { name: 'Design' }));
+
+    expect(screen.queryByRole('complementary', { name: 'Resume sections' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Design & layout' })).not.toBeNull();
+    expect(screen.getByText('Accent color')).not.toBeNull();
+    expect(screen.getByLabelText('Typeface')).not.toBeNull();
+    expect(screen.getByLabelText('Font scale')).not.toBeNull();
+    expect(screen.getByLabelText('Line height')).not.toBeNull();
+    expect(screen.getByLabelText('Section spacing')).not.toBeNull();
+
+    // TemplatePicker gallery must NOT be rendered inside DesignPanel
+    expect(screen.queryByRole('tablist', { name: 'Filter templates by category' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Templates' })).toBeNull();
+
+    // Active template summary strip shows active template name, version, and Change template CTA
+    const activeTemplateStrip = screen.getByRole('region', { name: 'Active template' });
+    expect(activeTemplateStrip.textContent).toContain('Classic Minimal');
+    expect(activeTemplateStrip.textContent).toContain('v1.2.0');
+
+    await user.click(within(activeTemplateStrip).getByRole('button', { name: 'Change template' }));
+
+    await waitFor(() => {
+      expect(useCvBuilderStore.getState().activeTab).toBe('templates');
+      expect(within(tablist).getByRole('tab', { name: 'Templates' }).getAttribute('aria-selected')).toBe('true');
+      expect(screen.getByRole('heading', { name: 'Templates' })).not.toBeNull();
+    });
+  });
+
+  it('shows Studio wireframe in Active template strip when no dynamic template is active', async () => {
+    const user = userEvent.setup();
+    mockBuilderFetch();
+
+    renderBuilderPage();
+
+    const tablist = screen.getByRole('tablist', { name: 'Builder workspace mode' });
+    await user.click(within(tablist).getByRole('tab', { name: 'Design' }));
+
+    const activeTemplateStrip = screen.getByRole('region', { name: 'Active template' });
+    expect(activeTemplateStrip.textContent).toContain('Studio wireframe');
+  });
+});

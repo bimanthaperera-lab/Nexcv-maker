@@ -396,4 +396,24 @@ describe('useCvBuilderStore', () => {
     );
     expect(hydrated.drafts.map((d) => d.hasCustomDesign)).toEqual([false, true, true, false]);
   });
+
+  it('switches activeTab across content, templates, and design and returns to content on setActiveSection', () => {
+    const store = useCvBuilderStore.getState();
+    expect(useCvBuilderStore.getState().activeTab).toBe('content');
+
+    store.setActiveTab('templates');
+    expect(useCvBuilderStore.getState().activeTab).toBe('templates');
+
+    store.setActiveTab('design');
+    expect(useCvBuilderStore.getState().activeTab).toBe('design');
+
+    store.setActiveSection('experience');
+    expect(useCvBuilderStore.getState().activeTab).toBe('content');
+    expect(useCvBuilderStore.getState().activeSection).toBe('experience');
+
+    store.setActiveTab('templates');
+    store.setActiveSection('summary');
+    expect(useCvBuilderStore.getState().activeTab).toBe('content');
+    expect(useCvBuilderStore.getState().activeSection).toBe('summary');
+  });
 });

@@ -55,7 +55,7 @@ export function cvDocumentToDraft(doc: CvDocument): StudioCvDraft {
   };
 }
 
-export type BuilderEditorTab = 'content' | 'design';
+export type BuilderEditorTab = 'content' | 'templates' | 'design';
 
 export interface ActiveTemplateBundle {
   slug: string;

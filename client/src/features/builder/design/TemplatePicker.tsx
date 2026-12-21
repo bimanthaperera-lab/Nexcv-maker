@@ -1,6 +1,6 @@
 import type { TemplateCategory, TemplateMetadata } from '@nexcv/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, LayoutTemplate, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Badge, Button } from '../../../components/ui';
 import { cn } from '../../../lib/cn';
@@ -23,11 +23,11 @@ const CATEGORY_TABS: ReadonlyArray<{ value: CategoryFilter; label: string }> = [
   { value: 'executive', label: 'Executive' },
 ];
 
-const SKELETON_CARD_KEYS = [0, 1, 2, 3] as const;
+const SKELETON_CARD_KEYS = [0, 1, 2, 3, 4, 5] as const;
 
 function TemplatePickerSkeleton() {
   return (
-    <div role="status" aria-label="Loading templates" className="grid grid-cols-2 gap-2.5">
+    <div role="status" aria-label="Loading templates" className="grid grid-cols-2 gap-3 xl:grid-cols-3">
       {SKELETON_CARD_KEYS.map((key) => (
         <div key={key} className="overflow-hidden rounded-lg border border-border bg-surface">
           <div className="border-b border-border bg-canvas p-2">
@@ -152,16 +152,24 @@ export function TemplatePicker() {
   };
 
   return (
-    <section aria-label="Templates" className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-ink">Templates</h3>
-        <div className="flex items-center gap-1.5">
+    <section aria-label="Templates" className="space-y-4">
+      <header className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-ink">
+            <LayoutTemplate className="h-4 w-4 text-ink-secondary" aria-hidden="true" />
+            <h2 className="text-base font-semibold tracking-[-0.01em]">Templates</h2>
+          </div>
+          <p className="text-xs leading-relaxed text-ink-secondary">
+            Choose a layout. Your live preview updates right away.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
           {hasDynamicTemplate && (
             <Button
               size="sm"
               variant="ghost"
               onClick={handleClearTemplate}
-              className="h-6 px-2 text-[11px]"
+              className="h-7 px-2 text-xs"
             >
               Use wireframe
             </Button>
@@ -172,7 +180,7 @@ export function TemplatePicker() {
             </Badge>
           )}
         </div>
-      </div>
+      </header>
 
       {isCatalogLoaded && (
         <div role="tablist" aria-label="Filter templates by category" className="flex flex-wrap items-center gap-1">
@@ -250,7 +258,7 @@ export function TemplatePicker() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
           {filteredTemplates.map((template) => (
             <TemplatePreviewCard
               key={template.slug}

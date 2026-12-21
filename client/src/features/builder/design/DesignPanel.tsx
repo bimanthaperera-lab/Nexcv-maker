@@ -1,11 +1,10 @@
 import { FONT_FAMILIES, type FontFamily } from '@nexcv/shared';
 import { Palette, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, Input, Select, Slider, type SelectOption } from '../../../components/ui';
+import { Badge, Button, Input, Select, Slider, type SelectOption } from '../../../components/ui';
 import { cn } from '../../../lib/cn';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
 import { SectionOrderList } from './SectionOrderList';
-import { TemplatePicker } from './TemplatePicker';
 
 const ACCENT_SWATCHES = [
   { label: 'Graphite', hex: '#18181B' },
@@ -26,7 +25,10 @@ const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 export function DesignPanel() {
   const draft = useCvBuilderStore((state) => state.getActiveDraft());
   const updateDesign = useCvBuilderStore((state) => state.updateDesign);
+  const activeTemplateBundle = useCvBuilderStore((state) => state.activeTemplateBundle);
+  const setActiveTab = useCvBuilderStore((state) => state.setActiveTab);
   const [hexInput, setHexInput] = useState(draft.design.accentColor);
+  const activeTemplateName = activeTemplateBundle?.name ?? draft.templateSlug ?? 'Studio wireframe';
 
   useEffect(() => {
     setHexInput(draft.design.accentColor);
@@ -77,7 +79,39 @@ export function DesignPanel() {
         </Button>
       </header>
 
-      <TemplatePicker />
+      <section
+        aria-label="Active template"
+        className="flex items-center justify-between gap-3 rounded-lg border border-border bg-canvas/70 px-3 py-2"
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-ink/10"
+            style={{ backgroundColor: draft.design.accentColor }}
+          />
+          <div className="min-w-0">
+            <span className="block text-[11px] leading-tight text-ink-secondary">
+              Active template
+            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-xs font-semibold text-ink">{activeTemplateName}</span>
+              {activeTemplateBundle && (
+                <Badge variant="neutral" mono className="shrink-0 tabular-nums">
+                  v{activeTemplateBundle.version}
+                </Badge>
+              )}
+            </div>
+          </div>
+        </div>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setActiveTab('templates')}
+          className="shrink-0"
+        >
+          Change template
+        </Button>
+      </section>
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
