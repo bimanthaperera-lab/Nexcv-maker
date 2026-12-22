@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { CreateTemplateInputSchema } from '@nexcv/shared';
+import { CreateTemplateInputSchema, type CreateTemplateInput } from '@nexcv/shared';
 import { config as loadDotenv } from 'dotenv';
 
 import { connectDatabase, disconnectDatabase } from '../config/db.js';
@@ -19,15 +19,32 @@ export interface SeedTemplatesSummary {
   slugs: string[];
 }
 
+function validateTemplatesForSeeding(
+  templates: readonly CreateTemplateInput[],
+): CreateTemplateInput[] {
+  const seenSlugs = new Set<string>();
+  for (const rawTemplate of templates) {
+    const normalizedSlug = rawTemplate.slug.trim().toLowerCase();
+    if (seenSlugs.has(normalizedSlug)) {
+      throw new Error(`Duplicate starter template slug detected: "${normalizedSlug}"`);
+    }
+    seenSlugs.add(normalizedSlug);
+  }
+
+  return templates.map((rawTemplate) => CreateTemplateInputSchema.parse(rawTemplate));
+}
+
 export async function seedStarterTemplates(
   templateRepo: TemplateRepository,
+  templates: readonly CreateTemplateInput[] = STARTER_TEMPLATES,
 ): Promise<SeedTemplatesSummary> {
+  const parsedTemplates = validateTemplatesForSeeding(templates);
+
   let created = 0;
   let updated = 0;
   const slugs: string[] = [];
 
-  for (const rawTemplate of STARTER_TEMPLATES) {
-    const parsed = CreateTemplateInputSchema.parse(rawTemplate);
+  for (const parsed of parsedTemplates) {
     const result = await templateRepo.upsertBySlug(parsed);
     if (result.created) {
       created += 1;

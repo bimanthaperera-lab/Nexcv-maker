@@ -276,4 +276,36 @@ describe('seedStarterTemplates (idempotent seeding)', () => {
     const stats = await repo.countStats();
     expect(stats).toEqual({ total: 5, active: 4, inactive: 1 });
   });
+
+  it('rejects duplicate starter template slugs before writing any template to the repository', async () => {
+    const repo = new InMemoryTemplateRepository();
+    const firstTemplate = STARTER_TEMPLATES[0]!;
+    const secondTemplate = STARTER_TEMPLATES[1]!;
+
+    await expect(
+      seedStarterTemplates(repo, [
+        secondTemplate,
+        firstTemplate,
+        { ...firstTemplate, name: 'Duplicate Classic' },
+      ]),
+    ).rejects.toThrow('Duplicate starter template slug detected: "classic-minimal"');
+
+    expect(await repo.listMetadata({ includeInactive: true })).toHaveLength(0);
+  });
+
+  it('rejects case-insensitive duplicate starter template slugs before writing any template', async () => {
+    const repo = new InMemoryTemplateRepository();
+    const firstTemplate = STARTER_TEMPLATES[0]!;
+    const secondTemplate = STARTER_TEMPLATES[1]!;
+
+    await expect(
+      seedStarterTemplates(repo, [
+        secondTemplate,
+        firstTemplate,
+        { ...firstTemplate, slug: 'Classic-Minimal', name: 'Mixed Case Duplicate' },
+      ]),
+    ).rejects.toThrow('Duplicate starter template slug detected: "classic-minimal"');
+
+    expect(await repo.listMetadata({ includeInactive: true })).toHaveLength(0);
+  });
 });
