@@ -1,8 +1,7 @@
 import { LayoutDashboard, Loader2, LogOut } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { cn } from '../../../lib/cn';
-import { buildAuthPath, BUILDER_RETURN_TO } from '../../auth/authRedirect';
 import { SignOutDraftModal } from '../../auth/SignOutDraftModal';
 import { useAuth } from '../../auth/useAuth';
 import { useSignOutWithDraftGuard } from '../../auth/useSignOutWithDraftGuard';
@@ -87,14 +86,7 @@ export function BuilderAccountMenu() {
   }
 
   if (!isAuthenticated || !user) {
-    return (
-      <Link
-        to={buildAuthPath('/login', BUILDER_RETURN_TO)}
-        className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-border bg-surface px-2.5 sm:px-3 text-xs font-medium text-ink shadow-studio-xs transition-colors hover:border-border-strong hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      >
-        Sign in
-      </Link>
-    );
+    return null;
   }
 
   const displayName = user.name.trim() || 'Account';

@@ -91,17 +91,16 @@ afterEach(() => {
 });
 
 describe('BuilderAccountMenu & BuilderToolbar auth-aware navigation', () => {
-  it('TC-AUTH-NAV-008 / TC-GSB-012: guest sees Back to home, Sign in to download CTA, and Sign in link with returnTo=/builder and no Download PDF or avatar', async () => {
+  it('TC-AUTH-NAV-008 / TC-GSB-012: guest sees Back to home and Sign in to download CTA with returnTo=/builder without duplicate Sign in link, divider, Download PDF, or avatar', async () => {
     const user = userEvent.setup();
-    renderToolbar(null);
+    const { container } = renderToolbar(null);
 
     expect(screen.getByRole('link', { name: 'Back to home' }).getAttribute('href')).toBe('/');
 
     const downloadCta = screen.getByRole('link', { name: 'Sign in to download' });
     expect(downloadCta.getAttribute('href')).toBe('/login?returnTo=%2Fbuilder');
-
-    const signInLink = screen.getByRole('link', { name: 'Sign in' });
-    expect(signInLink.getAttribute('href')).toBe('/login?returnTo=%2Fbuilder');
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+    expect(container.querySelector('header span.w-px')).toBeNull();
 
     expect(screen.queryByRole('button', { name: 'Download PDF' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Export PDF' })).toBeNull();
@@ -321,9 +320,9 @@ describe('BuilderAccountMenu & BuilderToolbar auth-aware navigation', () => {
     const editBtn = screen.getByRole('button', { name: 'Edit' });
     const previewBtn = screen.getByRole('button', { name: 'Preview' });
     const guestCta = screen.getByRole('link', { name: 'Sign in to download' });
-    const signInLink = screen.getByRole('link', { name: 'Sign in' });
 
-    expect(signInLink.className).toContain('whitespace-nowrap');
+    expect(guestCta.getAttribute('href')).toBe('/login?returnTo=%2Fbuilder');
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
     expect(guestCta.className).toContain('whitespace-nowrap');
     expect(guestCta.className).toContain('focus-visible:outline-2');
     expect(within(guestCta).getByText('Sign in to download').className).toContain('sr-only sm:not-sr-only');

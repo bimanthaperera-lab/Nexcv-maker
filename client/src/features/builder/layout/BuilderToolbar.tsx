@@ -165,7 +165,9 @@ export function BuilderToolbar({
             </Link>
           )}
 
-          <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
+          {(isLoading || isAuthenticated) && (
+            <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
+          )}
 
           <BuilderAccountMenu />
         </div>
