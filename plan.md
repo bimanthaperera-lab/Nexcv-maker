@@ -474,7 +474,7 @@ flowchart LR
 - [ ] **S19-T01** `[Frontend]` Polish `LoginPage` and `RegisterPage` visual hierarchy, inline validation copy, and suspended-account error states.
 - [ ] **S19-T02** `[Frontend]` Polish `DashboardPage` cards, monthly quota strip, skeleton loaders, empty states, and search/action ergonomics.
 - [ ] **S19-T03** `[Frontend]` Add smooth mobile/tablet **Edit / Preview** segmented toggle in `BuilderPage` with zero horizontal overflow and responsive scaled A4 preview.
-- [ ] **S19-T04** `[Frontend]` Polish modal layouts (including `AccountSettingsModal`), toolbar overflow wrapping, and toast/sync status banners across narrow viewports (`375px`, `768px`, `1280px`).
+- [ ] **S19-T04** `[Frontend/Backend]` Polish modal layouts (including `AccountSettingsModal`), toolbar overflow wrapping, toast/sync status banners across narrow viewports (`375px`, `768px`, `1280px`), and execute a full **Consumer Copy & Safe Error Sweep**: remove all internal tech/infrastructure jargon (`MongoDB`, `MERN`, `Puppeteer`, `@nexcv/shared`, `Phase 1–3`) from user-facing UI (`LoginPage`, `RegisterPage`, `DashboardPage`, `BuilderToolbar`), map raw network/status/envelope errors in `client/src/lib/apiClient.ts` (`Failed to fetch`, `status 5xx`, `unexpected response envelope`) to friendly user messages, and replace `server/src/middleware/requireDb.ts` (`MONGODB_URI` / `MongoDB` leak) with a safe consumer `503` message while logging technical diagnostics server-side only.
 
 #### Responsive Verification Gate
 - [ ] **S19-T05** `[QA]` Perform visual & responsive verification across desktop, tablet, and mobile viewports (Landing, Auth, Dashboard + Account Settings modal, Builder, Admin).
@@ -536,7 +536,7 @@ flowchart LR
 - [ ] **S23-T01** `[Security]` Conduct full OWASP Top 10 review across all Express routes: IDOR scoping, auth/role guards, CSRF/cookie flags (`httpOnly`, `sameSite`, `secure`), and strict CORS origin allowlist.
 - [ ] **S23-T02** `[Security]` Audit `sanitizeHtml.ts`, template HTML/CSS rendering, upload magic-byte/path-traversal guards, and Puppeteer SSRF isolation.
 - [ ] **S23-T03** `[Security]` Run `npm audit` across all workspaces and remediate high/critical dependency vulnerabilities.
-- [ ] **S23-T04** `[Security]` Scan Git history and client build artifacts (`client/dist`) to confirm zero leaked secrets, `.env` files, or `GEMINI_API_KEY` references.
+- [ ] **S23-T04** `[Security]` Scan Git history, API error responses, consumer UI copy, and client build artifacts (`client/dist`) to confirm zero leaked secrets, `.env` files, `GEMINI_API_KEY` references, env var names (`MONGODB_URI`, `UPLOAD_DIR`), stack traces, or internal DB/library error strings exposed to end users.
 
 ---
 
