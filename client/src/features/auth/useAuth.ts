@@ -12,22 +12,84 @@ import {
 } from './authApi';
 
 export const AUTH_QUERY_KEY = ['auth', 'me'] as const;
+export const AUTH_LOGOUT_STORAGE_KEY = 'nexcv_auth_logout_at';
 
-export function purgeClientAuthState(queryClient: QueryClient): void {
+const activeAuthQueryClients = new Map<QueryClient, number>();
+let crossTabLogoutListenerAttached = false;
+
+export function purgeClientAuthState(
+  queryClient: QueryClient,
+  options?: { broadcast?: boolean },
+): void {
   resetBuilderSyncForAuthChange();
+  void queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEY });
+  void queryClient.cancelQueries({ queryKey: ['cvs'] });
   queryClient.setQueryData<UserProfile | null>(AUTH_QUERY_KEY, null);
   queryClient.removeQueries({ queryKey: ['cvs'] });
   queryClient.removeQueries({ queryKey: ['account'] });
   queryClient.removeQueries({ queryKey: ['admin'] });
   useCvBuilderStore.getState().resetToLocalDrafts();
+  if (
+    options?.broadcast !== false &&
+    typeof window !== 'undefined' &&
+    window.localStorage
+  ) {
+    try {
+      window.localStorage.setItem(
+        AUTH_LOGOUT_STORAGE_KEY,
+        `${Date.now()}-${Math.random()}`,
+      );
+    } catch {
+      // Ignore storage quota/security errors in restricted browsing modes
+    }
+  }
 }
 
-function clearUserScopedCaches(queryClient: QueryClient): void {
+function handleCrossTabLogoutStorage(event: StorageEvent): void {
+  if (event.key !== AUTH_LOGOUT_STORAGE_KEY || event.newValue === null) {
+    return;
+  }
+  for (const client of activeAuthQueryClients.keys()) {
+    purgeClientAuthState(client, { broadcast: false });
+  }
+}
+
+function subscribeCrossTabLogout(queryClient: QueryClient): () => void {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+    return () => undefined;
+  }
+  activeAuthQueryClients.set(queryClient, (activeAuthQueryClients.get(queryClient) ?? 0) + 1);
+  if (!crossTabLogoutListenerAttached) {
+    window.addEventListener('storage', handleCrossTabLogoutStorage);
+    crossTabLogoutListenerAttached = true;
+  }
+  return () => {
+    const nextCount = (activeAuthQueryClients.get(queryClient) ?? 1) - 1;
+    if (nextCount <= 0) {
+      activeAuthQueryClients.delete(queryClient);
+    } else {
+      activeAuthQueryClients.set(queryClient, nextCount);
+    }
+    if (activeAuthQueryClients.size === 0 && crossTabLogoutListenerAttached) {
+      window.removeEventListener('storage', handleCrossTabLogoutStorage);
+      crossTabLogoutListenerAttached = false;
+    }
+  };
+}
+
+function clearUserScopedCaches(
+  queryClient: QueryClient,
+  targetMode: 'authenticated' | 'guest',
+): void {
   resetBuilderSyncForAuthChange();
   queryClient.removeQueries({ queryKey: ['cvs'] });
   queryClient.removeQueries({ queryKey: ['account'] });
   queryClient.removeQueries({ queryKey: ['admin'] });
-  useCvBuilderStore.getState().resetToLocalDrafts();
+  if (targetMode === 'authenticated') {
+    useCvBuilderStore.getState().clearForAuthenticatedSession();
+  } else {
+    useCvBuilderStore.getState().resetToLocalDrafts();
+  }
 }
 
 export function useAuth() {
@@ -41,7 +103,9 @@ export function useAuth() {
   });
 
   const user = meQuery.data ?? null;
-  const prevUserIdRef = useRef<string | null>(null);
+  const prevUserIdRef = useRef<string | null>(meQuery.isLoading ? null : (user?.id ?? null));
+
+  useEffect(() => subscribeCrossTabLogout(queryClient), [queryClient]);
 
   // Clear cached server CVs when session expires, logs out in another tab, or switches user
   useEffect(() => {
@@ -52,12 +116,14 @@ export function useAuth() {
     const prevId = prevUserIdRef.current;
 
     if (prevId !== null && prevId !== currentId) {
-      clearUserScopedCaches(queryClient);
+      clearUserScopedCaches(queryClient, currentId !== null ? 'authenticated' : 'guest');
+    } else if (prevId === null && currentId !== null) {
+      useCvBuilderStore.getState().purgeLocalDrafts();
     } else if (
       currentId === null &&
       useCvBuilderStore.getState().drafts.some((draft) => draft.isServerBacked)
     ) {
-      clearUserScopedCaches(queryClient);
+      clearUserScopedCaches(queryClient, 'guest');
     }
 
     prevUserIdRef.current = currentId;
@@ -66,7 +132,7 @@ export function useAuth() {
   const loginMutation = useMutation<UserProfile, Error, LoginInput>({
     mutationFn: loginUser,
     onSuccess: (signedInUser) => {
-      clearUserScopedCaches(queryClient);
+      clearUserScopedCaches(queryClient, 'authenticated');
       queryClient.setQueryData(AUTH_QUERY_KEY, signedInUser);
     },
   });
@@ -74,7 +140,7 @@ export function useAuth() {
   const registerMutation = useMutation<UserProfile, Error, RegisterInput>({
     mutationFn: registerUser,
     onSuccess: (registeredUser) => {
-      clearUserScopedCaches(queryClient);
+      clearUserScopedCaches(queryClient, 'authenticated');
       queryClient.setQueryData(AUTH_QUERY_KEY, registeredUser);
     },
   });
@@ -88,7 +154,7 @@ export function useAuth() {
 
   const logoutAllMutation = useMutation<LogoutAllResponse, Error, void>({
     mutationFn: logoutAllDevices,
-    onSuccess: () => {
+    onSettled: () => {
       purgeClientAuthState(queryClient);
     },
   });

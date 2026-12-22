@@ -4,7 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { hydratePersistedState, STORAGE_KEY, useCvBuilderStore } from './cvBuilderStore';
 import { persistState } from './persistence';
 import { getDraftCompletionPercent, getSectionCompletionCount } from './sectionMeta';
-import { createItemId, createNewDraft, cvDocumentToDraft, isDefaultTypographyDesign } from './types';
+import {
+  createItemId,
+  createNewDraft,
+  cvDocumentToDraft,
+  isDefaultTypographyDesign,
+} from './types';
 
 const CLASSIC_DEFAULT_DESIGN: TemplateDefaultDesign = {
   accentColor: '#1E293B',
@@ -628,5 +633,220 @@ describe('useCvBuilderStore', () => {
     expect(useCvBuilderStore.getState().drafts).toHaveLength(1);
     expect(useCvBuilderStore.getState().drafts[0]?.id).toBe(serverDoc.id);
     expect(useCvBuilderStore.getState().drafts[0]?.isServerBacked).toBe(true);
+  });
+
+  it('TC-BLD-001: purgeLocalDrafts strips guest drafts without touching localStorage while preserving cloud drafts', () => {
+    const guestDraft = createNewDraft('Guest Draft');
+    const guestRaw = JSON.stringify({ drafts: [guestDraft], activeDraftId: guestDraft.id });
+    window.localStorage.setItem(STORAGE_KEY, guestRaw);
+
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+    const sampleBundle = { slug: 'classic', name: 'Classic', html: '<div/>', css: '', version: '1' };
+
+    // Case 1: only guest draft active -> empties store & clears template bundle
+    useCvBuilderStore.setState({
+      drafts: [guestDraft],
+      activeDraftId: guestDraft.id,
+      activeTemplateBundle: sampleBundle,
+      lastSavedAt: '2026-04-01T10:00:00.000Z',
+      syncStatus: 'saved',
+    });
+    useCvBuilderStore.getState().purgeLocalDrafts();
+
+    expect(useCvBuilderStore.getState().drafts).toEqual([]);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe('');
+    expect(useCvBuilderStore.getState().activeTemplateBundle).toBeNull();
+    expect(useCvBuilderStore.getState().lastSavedAt).toBeNull();
+    expect(useCvBuilderStore.getState().syncStatus).toBe('local');
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(guestRaw);
+
+    // Case 2: active guest draft + remaining server draft -> promotes server draft & clears bundle
+    const serverDraft = cvDocumentToDraft({
+      id: '65f000000000000000000061',
+      userId: 'user-1',
+      title: 'Cloud Resume',
+      templateSlug: null,
+      design: createDefaultCvDesign(),
+      content: guestDraft.content,
+      isPublic: false,
+      shareSlug: null,
+      createdAt: '2026-04-01T10:00:00.000Z',
+      updatedAt: '2026-04-01T10:00:00.000Z',
+    });
+    useCvBuilderStore.setState({
+      drafts: [guestDraft, serverDraft],
+      activeDraftId: guestDraft.id,
+      activeTemplateBundle: sampleBundle,
+      lastSavedAt: '2026-04-01T10:00:00.000Z',
+      syncStatus: 'saved',
+    });
+    useCvBuilderStore.getState().purgeLocalDrafts();
+
+    expect(useCvBuilderStore.getState().drafts.map((d) => d.id)).toEqual([serverDraft.id]);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe(serverDraft.id);
+    expect(useCvBuilderStore.getState().activeTemplateBundle).toBeNull();
+    expect(useCvBuilderStore.getState().lastSavedAt).toBeNull();
+    expect(useCvBuilderStore.getState().syncStatus).toBe('saved');
+
+    // Case 3: server draft already active -> preserves activeDraftId & bundle while stripping guest
+    useCvBuilderStore.setState({
+      drafts: [guestDraft, serverDraft],
+      activeDraftId: serverDraft.id,
+      activeTemplateBundle: sampleBundle,
+      lastSavedAt: '2026-04-01T10:00:00.000Z',
+      syncStatus: 'saved',
+    });
+    useCvBuilderStore.getState().purgeLocalDrafts();
+    expect(useCvBuilderStore.getState().drafts.map((d) => d.id)).toEqual([serverDraft.id]);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe(serverDraft.id);
+    expect(useCvBuilderStore.getState().activeTemplateBundle).toBe(sampleBundle);
+    expect(useCvBuilderStore.getState().lastSavedAt).toBe('2026-04-01T10:00:00.000Z');
+  });
+
+  it('TC-BLD-002: clearForAuthenticatedSession empties in-memory drafts without touching guest localStorage', () => {
+    const guestDraft = createNewDraft('Guest Storage Draft');
+    const guestRaw = JSON.stringify({ drafts: [guestDraft], activeDraftId: guestDraft.id });
+    window.localStorage.setItem(STORAGE_KEY, guestRaw);
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+
+    useCvBuilderStore.setState({
+      drafts: [guestDraft],
+      activeDraftId: guestDraft.id,
+      activeTemplateBundle: { slug: 'a', name: 'A', html: '', css: '', version: '1' },
+      syncStatus: 'saved',
+      lastSavedAt: '2026-04-01T10:00:00.000Z',
+    });
+
+    useCvBuilderStore.getState().clearForAuthenticatedSession();
+
+    const state = useCvBuilderStore.getState();
+    expect(state.drafts).toEqual([]);
+    expect(state.activeDraftId).toBe('');
+    expect(state.activeTemplateBundle).toBeNull();
+    expect(state.syncStatus).toBe('local');
+    expect(state.lastSavedAt).toBeNull();
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(guestRaw);
+  });
+
+  it('hydrateLocalDrafts strips isServerBacked, restores preferredActiveId with fallback, resets bundle/syncStatus, and preserves localStorage', () => {
+    const draftA = {
+      ...createNewDraft('Local Resume A'),
+      id: 'local-a',
+      updatedAt: '2026-04-02T09:00:00.000Z',
+      isServerBacked: true,
+    };
+    const draftB = {
+      ...createNewDraft('Local Resume B'),
+      id: 'local-b',
+      updatedAt: '2026-04-03T12:30:00.000Z',
+      isServerBacked: true,
+    };
+    const existingStorage = JSON.stringify({ drafts: [createNewDraft('Untouched Raw')], activeDraftId: 'raw-1' });
+    window.localStorage.setItem(STORAGE_KEY, existingStorage);
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+
+    useCvBuilderStore.setState({
+      activeTemplateBundle: { slug: 'classic', name: 'Classic', html: '<div/>', css: '', version: '1' },
+      syncStatus: 'saved',
+      lastSavedAt: '2026-04-01T00:00:00.000Z',
+    });
+
+    useCvBuilderStore.getState().hydrateLocalDrafts([draftA, draftB], draftB.id);
+
+    let state = useCvBuilderStore.getState();
+    expect(state.drafts.map((d) => d.id)).toEqual(['local-a', 'local-b']);
+    expect(state.drafts.every((d) => d.isServerBacked === undefined && !('isServerBacked' in d))).toBe(true);
+    expect(state.activeDraftId).toBe('local-b');
+    expect(state.activeTemplateBundle).toBeNull();
+    expect(state.syncStatus).toBe('local');
+    expect(state.lastSavedAt).toBe('2026-04-03T12:30:00.000Z');
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(existingStorage);
+
+    // Falls back to first draft when preferredActiveId does not match
+    useCvBuilderStore.getState().hydrateLocalDrafts([draftA, draftB], 'non-existent');
+    state = useCvBuilderStore.getState();
+    expect(state.activeDraftId).toBe('local-a');
+    expect(state.lastSavedAt).toBe('2026-04-02T09:00:00.000Z');
+    expect(setItemSpy).not.toHaveBeenCalled();
+
+    // Empty input clears state safely without touching storage
+    useCvBuilderStore.getState().hydrateLocalDrafts([]);
+    state = useCvBuilderStore.getState();
+    expect(state.drafts).toEqual([]);
+    expect(state.activeDraftId).toBe('');
+    expect(state.lastSavedAt).toBeNull();
+    expect(state.syncStatus).toBe('local');
+    expect(setItemSpy).not.toHaveBeenCalled();
+
+    // Subsequent edit on hydrated local draft persists to STORAGE_KEY
+    useCvBuilderStore.getState().hydrateLocalDrafts([draftA], draftA.id);
+    useCvBuilderStore.getState().updatePersonal({ fullName: 'Edited Local User' });
+    expect(setItemSpy).toHaveBeenCalledTimes(1);
+    const persisted = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}') as {
+      drafts: Array<{ id: string; content: { personal: { fullName: string } }; isServerBacked?: boolean }>;
+      activeDraftId: string;
+    };
+    expect(persisted.activeDraftId).toBe('local-a');
+    expect(persisted.drafts[0]?.content.personal.fullName).toBe('Edited Local User');
+    expect(persisted.drafts[0]?.isServerBacked).toBeUndefined();
+  });
+
+  it('resetToLocalDrafts and clearForAuthenticatedSession reset workspace UI state (activeSection, activeTab, previewZoom)', () => {
+    const store = useCvBuilderStore.getState();
+    store.setActiveSection('experience');
+    store.setActiveTab('design');
+    store.setPreviewZoom(1.1);
+
+    expect(useCvBuilderStore.getState().activeSection).toBe('experience');
+    expect(useCvBuilderStore.getState().activeTab).toBe('design');
+    expect(useCvBuilderStore.getState().previewZoom).toBe(1.1);
+
+    store.resetToLocalDrafts();
+    let state = useCvBuilderStore.getState();
+    expect(state.activeSection).toBe('personal');
+    expect(state.activeTab).toBe('content');
+    expect(state.previewZoom).toBe(0.75);
+
+    store.setActiveSection('skills');
+    store.setActiveTab('templates');
+    store.setPreviewZoom(0.6);
+
+    store.clearForAuthenticatedSession();
+    state = useCvBuilderStore.getState();
+    expect(state.activeSection).toBe('personal');
+    expect(state.activeTab).toBe('content');
+    expect(state.previewZoom).toBe(0.75);
+  });
+
+  it('createDraft strips leftover isServerBacked drafts so guest drafts never coexist with server drafts', () => {
+    const serverDraft = cvDocumentToDraft({
+      id: '65f000000000000000000077',
+      userId: 'user-1',
+      title: 'Leftover Server CV',
+      templateSlug: null,
+      design: createDefaultCvDesign(),
+      content: useCvBuilderStore.getState().getActiveDraft().content,
+      isPublic: false,
+      shareSlug: null,
+      createdAt: '2026-04-01T10:00:00.000Z',
+      updatedAt: '2026-04-01T10:00:00.000Z',
+    });
+    const localDraft = createNewDraft('Existing Guest Draft');
+
+    useCvBuilderStore.setState({
+      drafts: [serverDraft, localDraft],
+      activeDraftId: serverDraft.id,
+      syncStatus: 'saved',
+    });
+
+    const newId = useCvBuilderStore.getState().createDraft('Untitled Resume');
+    const state = useCvBuilderStore.getState();
+
+    expect(state.activeDraftId).toBe(newId);
+    expect(state.drafts.some((d) => d.isServerBacked)).toBe(false);
+    expect(state.drafts.map((d) => d.id)).toEqual([newId, localDraft.id]);
   });
 });

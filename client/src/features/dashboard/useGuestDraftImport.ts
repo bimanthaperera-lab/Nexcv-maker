@@ -1,29 +1,19 @@
-import type { CvDocument, UserProfile } from '@nexcv/shared';
+import type { UserProfile } from '@nexcv/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { AUTH_QUERY_KEY } from '../auth/useAuth';
-import { createCvApi } from '../builder/api/cvApi';
 import { useCvBuilderStore } from '../builder/store/cvBuilderStore';
 import { STORAGE_KEY } from '../builder/store/persistence';
 import type { StudioCvDraft } from '../builder/store/types';
+import { clearLocalGuestDrafts, readMeaningfulGuestDrafts } from './guestDraftStorage';
 import {
-  clearLocalGuestDrafts,
-  readMeaningfulGuestDrafts,
-  removeLocalDraftsByIds,
-  toCreateCvInput,
-} from './guestDraftStorage';
+  importLocalGuestDrafts,
+  type GuestDraftImportError,
+  type GuestDraftImportProgress,
+} from './importLocalGuestDrafts';
 
-export interface GuestDraftImportProgress {
-  current: number;
-  total: number;
-}
-
-export interface GuestDraftImportError {
-  failedCount: number;
-  importedCount: number;
-  message: string;
-}
+export type { GuestDraftImportError, GuestDraftImportProgress };
 
 export interface UseGuestDraftImportResult {
   pendingDrafts: StudioCvDraft[];
@@ -155,54 +145,24 @@ export function useGuestDraftImport(
       setProgress({ current: 1, total: targets.length });
     }
 
-    let importedCount = 0;
-    let failedCount = 0;
-    let firstErrorMessage = '';
-
+    let result;
     try {
-      for (let i = 0; i < targets.length; i += 1) {
-        if (!isSameSession()) {
-          break;
-        }
-        const draft = targets[i]!;
-        if (mountedRef.current) {
-          setProgress({ current: i + 1, total: targets.length });
-        }
-
-        try {
-          const created = await createCvApi(toCreateCvInput(draft));
-
-          if (!isSameSession()) {
-            break;
+      result = await importLocalGuestDrafts({
+        queryClient,
+        userId: activeUserId,
+        syncStoreOnSuccess: true,
+        shouldContinue: isSameSession,
+        onProgress: (nextProgress) => {
+          if (mountedRef.current) {
+            setProgress(nextProgress);
           }
-
-          importedCount += 1;
-          const remaining = removeLocalDraftsByIds(new Set([draft.id]));
-          useCvBuilderStore.getState().upsertServerDraft(created, false);
-
-          if (activeUserId) {
-            queryClient.setQueryData<CvDocument[]>(['cvs', activeUserId], (previous) => {
-              const existing = previous ?? [];
-              return [created, ...existing.filter((item) => item.id !== created.id)];
-            });
-          }
-
+        },
+        onDraftImported: (_created, remaining) => {
           if (mountedRef.current) {
             setPendingDrafts(remaining);
           }
-        } catch (err: unknown) {
-          if (!isSameSession()) {
-            break;
-          }
-          failedCount += 1;
-          if (!firstErrorMessage) {
-            firstErrorMessage =
-              err instanceof Error && err.message.trim().length > 0
-                ? err.message
-                : 'Unable to save browser draft.';
-          }
-        }
-      }
+        },
+      });
     } finally {
       if (importRunIdRef.current === runId) {
         importingRef.current = false;
@@ -213,40 +173,36 @@ export function useGuestDraftImport(
       }
     }
 
-    if (!isSameSession()) {
+    if (result.aborted || !isSameSession()) {
       return;
     }
 
     if (mountedRef.current) {
-      setPendingDrafts(readMeaningfulGuestDrafts());
+      setPendingDrafts(result.remainingDrafts);
     }
 
-    if (importedCount > 0) {
-      void queryClient.invalidateQueries({ queryKey: ['cvs'] });
-    }
-
-    if (failedCount === 0) {
+    if (result.failedCount === 0) {
       if (mountedRef.current) {
         setError(null);
       }
       toast.success(
-        `Saved ${importedCount} ${importedCount === 1 ? 'draft' : 'drafts'} to your account.`,
+        `Saved ${result.importedCount} ${result.importedCount === 1 ? 'draft' : 'drafts'} to your account.`,
       );
       return;
     }
 
     const importError: GuestDraftImportError = {
-      failedCount,
-      importedCount,
-      message: firstErrorMessage || 'Unable to save browser draft.',
+      failedCount: result.failedCount,
+      importedCount: result.importedCount,
+      message: result.firstErrorMessage || 'Unable to save browser draft.',
     };
     if (mountedRef.current) {
       setError(importError);
     }
     toast.error(
-      importedCount > 0
-        ? `Saved ${importedCount}, but ${failedCount} ${failedCount === 1 ? 'draft' : 'drafts'} could not be imported.`
-        : `Failed to save ${failedCount} ${failedCount === 1 ? 'draft' : 'drafts'}: ${importError.message}`,
+      result.importedCount > 0
+        ? `Saved ${result.importedCount}, but ${result.failedCount} ${result.failedCount === 1 ? 'draft' : 'drafts'} could not be imported.`
+        : `Failed to save ${result.failedCount} ${result.failedCount === 1 ? 'draft' : 'drafts'}: ${importError.message}`,
     );
   }, [queryClient]);
 
@@ -259,6 +215,7 @@ export function useGuestDraftImport(
       return;
     }
     clearLocalGuestDrafts();
+    useCvBuilderStore.getState().purgeLocalDrafts();
     setPendingDrafts([]);
     setError(null);
     toast.success('Browser drafts discarded.');

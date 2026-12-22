@@ -1,9 +1,10 @@
 import { FileText, LogOut, User } from 'lucide-react';
 import { useState } from 'react';
-import toast from 'react-hot-toast';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { AccountSettingsModal } from '../../features/account/AccountSettingsModal';
+import { SignOutDraftModal } from '../../features/auth/SignOutDraftModal';
 import { useAuth } from '../../features/auth/useAuth';
+import { useSignOutWithDraftGuard } from '../../features/auth/useSignOutWithDraftGuard';
 import { useSystemHealth } from '../../hooks/useSystemHealth';
 import { cn } from '../../lib/cn';
 import { Badge, Button } from '../ui';
@@ -23,9 +24,9 @@ export function StudioHeader({
   accountModalOpen,
   onAccountModalOpenChange,
 }: StudioHeaderProps = {}) {
-  const navigate = useNavigate();
   const { state, data } = useSystemHealth();
-  const { user, isAuthenticated, logoutMutation } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const signOutGuard = useSignOutWithDraftGuard();
   const [internalAccountOpen, setInternalAccountOpen] = useState(false);
 
   const isControlled =
@@ -49,16 +50,7 @@ export function StudioHeader({
   const statusVariant =
     state === 'online' ? 'success' : state === 'checking' ? 'neutral' : 'warning';
 
-  const handleLogout = async () => {
-    try {
-      await logoutMutation.mutateAsync();
-      toast.success('Signed out.');
-      navigate('/');
-    } catch {
-      toast.error('Signed out locally.');
-      navigate('/');
-    }
-  };
+  const isSignOutBusy = signOutGuard.isDirectSigningOut || signOutGuard.isBusy;
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-sm">
@@ -130,9 +122,10 @@ export function StudioHeader({
               <Button
                 size="sm"
                 variant="secondary"
-                loading={logoutMutation.isPending}
+                loading={isSignOutBusy}
+                disabled={isSignOutBusy}
                 leftIcon={<LogOut className="h-3.5 w-3.5" />}
-                onClick={() => void handleLogout()}
+                onClick={() => void signOutGuard.requestSignOut()}
               >
                 Sign out
               </Button>
@@ -162,6 +155,18 @@ export function StudioHeader({
           onClose={() => setAccountOpen(false)}
         />
       )}
+
+      <SignOutDraftModal
+        open={signOutGuard.isOpen}
+        drafts={signOutGuard.drafts}
+        phase={signOutGuard.phase}
+        activeAction={signOutGuard.activeAction}
+        progress={signOutGuard.progress}
+        error={signOutGuard.error}
+        onSaveAndSignOut={() => void signOutGuard.handleSaveAndSignOut()}
+        onDiscardAndSignOut={() => void signOutGuard.handleDiscardAndSignOut()}
+        onCancel={signOutGuard.handleCancel}
+      />
     </header>
   );
 }

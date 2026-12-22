@@ -21,6 +21,7 @@ import {
   isMeaningfulGuestDraft,
   readLocalGuestDrafts,
   readMeaningfulGuestDrafts,
+  readMeaningfulGuestDraftSnapshot,
   removeLocalDraftsByIds,
   toCreateCvInput,
 } from './guestDraftStorage';
@@ -540,5 +541,57 @@ describe('guestDraftStorage & useGuestDraftImport', () => {
     expect(result.current.isImporting).toBe(false);
     expect(result.current.pendingDrafts.map((d) => d.id)).toEqual(['local-1', 'local-2']);
     expect(readMeaningfulGuestDrafts().map((d) => d.id)).toEqual(['local-1', 'local-2']);
+  });
+
+  it('readMeaningfulGuestDraftSnapshot returns empty snapshot for null, corrupt, empty, and starter-only storage without mutating it', () => {
+    expect(readMeaningfulGuestDraftSnapshot()).toEqual({ drafts: [], activeDraftId: '' });
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+
+    localStorage.setItem(STORAGE_KEY, '{corrupt-json');
+    expect(readMeaningfulGuestDraftSnapshot()).toEqual({ drafts: [], activeDraftId: '' });
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{corrupt-json');
+
+    const emptyRaw = JSON.stringify({ drafts: [], activeDraftId: '' });
+    localStorage.setItem(STORAGE_KEY, emptyRaw);
+    expect(readMeaningfulGuestDraftSnapshot()).toEqual({ drafts: [], activeDraftId: '' });
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(emptyRaw);
+
+    const starter = makeStarterDraft('Software Engineer Resume');
+    writeDraftsToStorage([starter], starter.id);
+    expect(readMeaningfulGuestDraftSnapshot()).toEqual({ drafts: [], activeDraftId: '' });
+  });
+
+  it('readMeaningfulGuestDraftSnapshot preserves meaningful activeDraftId and falls back to drafts[0].id when activeDraftId is non-meaningful or missing', () => {
+    const starter = makeStarterDraft('Untitled Resume');
+    const draftA = makeMeaningfulDraft('draft-a', 'Backend Resume', 'Alice Chen');
+    const draftB = makeMeaningfulDraft('draft-b', 'Staff Resume', 'Bob Rivera');
+    const serverBacked = { ...makeMeaningfulDraft('srv-9', 'Server Leak', 'Mallory'), isServerBacked: true };
+
+    // Preferred activeDraftId matches meaningful draftB
+    const rawPreferred = JSON.stringify({
+      drafts: [starter, draftA, draftB, serverBacked],
+      activeDraftId: draftB.id,
+    });
+    localStorage.setItem(STORAGE_KEY, rawPreferred);
+    const snapPreferred = readMeaningfulGuestDraftSnapshot();
+    expect(snapPreferred.drafts.map((d) => d.id)).toEqual([draftA.id, draftB.id]);
+    expect(snapPreferred.activeDraftId).toBe(draftB.id);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(rawPreferred);
+
+    // Stored activeDraftId points to untouched starter -> falls back to first meaningful draft
+    writeDraftsToStorage([starter, draftA, draftB], starter.id);
+    const snapStarterActive = readMeaningfulGuestDraftSnapshot();
+    expect(snapStarterActive.drafts.map((d) => d.id)).toEqual([draftA.id, draftB.id]);
+    expect(snapStarterActive.activeDraftId).toBe(draftA.id);
+
+    // Stored activeDraftId is missing/non-matching -> falls back to first meaningful draft
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ drafts: [draftA, draftB], activeDraftId: 'unknown-id' }));
+    const snapUnknown = readMeaningfulGuestDraftSnapshot();
+    expect(snapUnknown.drafts.map((d) => d.id)).toEqual([draftA.id, draftB.id]);
+    expect(snapUnknown.activeDraftId).toBe(draftA.id);
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ drafts: [draftA, draftB] }));
+    const snapMissing = readMeaningfulGuestDraftSnapshot();
+    expect(snapMissing.activeDraftId).toBe(draftA.id);
   });
 });

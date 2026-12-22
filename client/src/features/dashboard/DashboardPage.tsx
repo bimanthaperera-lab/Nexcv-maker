@@ -16,6 +16,7 @@ import {
   updateCvApi,
 } from '../builder/api/cvApi';
 import {
+  discardDeletedBuilderDraft,
   getPendingOrFailedBuilderDraftIds,
   waitForPendingBuilderSaves,
 } from '../builder/hooks/useBuilderSync';
@@ -102,8 +103,18 @@ export function DashboardPage() {
 
   const deleteMutation = useMutation({
     mutationFn: deleteCvApi,
+    onMutate: async (id: string) => {
+      discardDeletedBuilderDraft(id);
+      await queryClient.cancelQueries({ queryKey: ['cvs'] });
+    },
     onSuccess: (_res, id) => {
+      discardDeletedBuilderDraft(id);
       removeServerDraft(id);
+      queryClient.setQueryData<CvDocument[]>(cvsQueryKey, (cur) =>
+        Array.isArray(cur) ? cur.filter((doc) => doc.id !== id) : cur,
+      );
+    },
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['cvs'] });
     },
   });

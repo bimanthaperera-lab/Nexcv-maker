@@ -1,14 +1,28 @@
 // @vitest-environment jsdom
-import type { TemplateBundle } from '@nexcv/shared';
+import type { TemplateBundle, UserProfile } from '@nexcv/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LoginPage } from '../../auth/LoginPage';
 import { AUTH_QUERY_KEY } from '../../auth/useAuth';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
 import { createNewDraft } from '../store/types';
 import { BuilderPage } from './BuilderPage';
+
+const SAMPLE_USER: UserProfile = {
+  id: 'user-1',
+  name: 'Jordan Lee',
+  email: 'jordan@nexcv.dev',
+  plan: 'free',
+  role: 'user',
+  isSuspended: false,
+  avatarUrl: null,
+  createdAt: '2026-04-01T00:00:00.000Z',
+  updatedAt: '2026-04-01T00:00:00.000Z',
+};
 
 const SAMPLE_BUNDLE: TemplateBundle = {
   id: 'tpl-1',
@@ -228,5 +242,104 @@ describe('BuilderPage — 3-tab workspace (Content | Templates | Design)', () =>
 
     const activeTemplateStrip = screen.getByRole('region', { name: 'Active template' });
     expect(activeTemplateStrip.textContent).toContain('Studio wireframe');
+  });
+
+  it('TC-GSB-014: guest edits draft, clicks Sign in to download, signs in via /login?returnTo=%2Fbuilder, returns to /builder with draft intact, and opens PDF export modal', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(toast, 'success').mockImplementation(() => 'toast-id');
+
+    let signedIn = false;
+    const { html: _html, css: _css, ...meta } = SAMPLE_BUNDLE;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const url = new URL(raw, 'http://localhost');
+      if (url.pathname === '/api/v1/templates') {
+        return createJsonResponse({ success: true, data: [meta] });
+      }
+      if (url.pathname === `/api/v1/templates/${SAMPLE_BUNDLE.slug}`) {
+        return createJsonResponse({ success: true, data: SAMPLE_BUNDLE });
+      }
+      if (url.pathname === '/api/v1/auth/login') {
+        signedIn = true;
+        return createJsonResponse({ success: true, data: { user: SAMPLE_USER } });
+      }
+      if (url.pathname === '/api/v1/auth/me') {
+        return signedIn
+          ? createJsonResponse({ success: true, data: { user: SAMPLE_USER } })
+          : createJsonResponse(
+              { success: false, error: { code: 'UNAUTHORIZED', message: 'Unauthenticated' } },
+              401,
+            );
+      }
+      return createJsonResponse({ success: true, data: [] });
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+    });
+    queryClient.setQueryData(AUTH_QUERY_KEY, null);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/builder']}>
+          <Routes>
+            <Route path="/builder" element={<BuilderPage />} />
+            <Route path="/builder/:id" element={<BuilderPage />} />
+            <Route path="/login" element={<LoginPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    // 1. Guest edits draft title and full name
+    const titleInput = screen.getByLabelText('Resume title') as HTMLInputElement;
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Staff Frontend Engineer CV');
+
+    const fullNameInput = screen.getByLabelText(/Full name/i) as HTMLInputElement;
+    await user.clear(fullNameInput);
+    await user.type(fullNameInput, 'Jordan Lee');
+
+    // Verify guest download CTA link & mobile/focus accessibility classes
+    const guestCta = screen.getByRole('link', { name: 'Sign in to download' });
+    expect(guestCta.getAttribute('href')).toBe('/login?returnTo=%2Fbuilder');
+    expect(guestCta.className).toContain('whitespace-nowrap');
+    expect(guestCta.className).toContain('focus-visible:outline-2');
+    expect(within(guestCta).getByText('Sign in to download').className).toContain(
+      'sr-only sm:not-sr-only',
+    );
+
+    // 2. Click Sign in to download -> lands on /login?returnTo=%2Fbuilder
+    await user.click(guestCta);
+    expect(screen.getByRole('heading', { name: 'Sign in to NexCV' })).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Create an account' }).getAttribute('href')).toBe(
+      '/register?returnTo=%2Fbuilder',
+    );
+
+    // 3. Sign in -> returns to /builder with edited draft intact
+    await user.type(screen.getByLabelText(/Email address/i), 'jordan@nexcv.dev');
+    await user.type(screen.getByLabelText(/Password/i), 'StrongPass123!');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await waitFor(() => {
+      expect((screen.getByLabelText('Resume title') as HTMLInputElement).value).toBe(
+        'Staff Frontend Engineer CV',
+      );
+    });
+    expect((screen.getByLabelText(/Full name/i) as HTMLInputElement).value).toBe('Jordan Lee');
+    expect(screen.getByText('Saved locally')).not.toBeNull();
+    expect(screen.queryByRole('link', { name: 'Sign in to download' })).toBeNull();
+
+    // 4. Signed-in Download PDF CTA is enabled, accessible, and opens export modal
+    const downloadBtn = screen.getByRole('button', { name: 'Download PDF' }) as HTMLButtonElement;
+    expect(downloadBtn.disabled).toBe(false);
+    expect(downloadBtn.className).toContain('whitespace-nowrap');
+    expect(downloadBtn.className).toContain('focus-visible:outline-2');
+    expect(within(downloadBtn).getByText('Download PDF').className).toContain(
+      'sr-only sm:not-sr-only',
+    );
+
+    await user.click(downloadBtn);
+    expect(screen.getByRole('dialog', { name: 'Puppeteer PDF export' })).not.toBeNull();
   });
 });

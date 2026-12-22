@@ -20,6 +20,7 @@ import {
   isDefaultTypographyDesign,
   mergeServerDrafts,
   reorderDraftSections,
+  stripGuestLocalDrafts,
   type CvBuilderStoreState,
   type HydrateServerDraftsOptions,
   type StudioCvDraft,
@@ -35,20 +36,16 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
   const mutateActiveDraft = (updater: (draft: StudioCvDraft) => StudioCvDraft): void => {
     const now = new Date().toISOString();
     set((state) => {
-      if (state.drafts.length === 0 || !state.drafts.some((d) => d.id === state.activeDraftId)) {
-        return state;
-      }
+      const activeBefore = state.drafts.find((d) => d.id === state.activeDraftId);
+      if (!activeBefore) return state;
       const nextDrafts = state.drafts.map((draft) =>
-        draft.id === state.activeDraftId
-          ? { ...updater(draft), updatedAt: now }
-          : draft,
+        draft.id === state.activeDraftId ? { ...updater(draft), updatedAt: now } : draft,
       );
-      const localDrafts = nextDrafts.filter((draft) => !draft.isServerBacked);
-      if (localDrafts.length > 0) {
-        const localActiveId = localDrafts.some((d) => d.id === state.activeDraftId)
-          ? state.activeDraftId
-          : localDrafts[0]!.id;
-        persistState(localDrafts, localActiveId);
+      if (!activeBefore.isServerBacked) {
+        const localDrafts = nextDrafts.filter((draft) => !draft.isServerBacked);
+        if (localDrafts.length > 0) {
+          persistState(localDrafts, state.activeDraftId);
+        }
       }
       return {
         drafts: nextDrafts,
@@ -97,7 +94,8 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
     createDraft: (title) => {
       const nextDraft = createNewDraft(title);
       set((state) => {
-        const nextDrafts = [nextDraft, ...state.drafts];
+        const existingLocal = state.drafts.filter((d) => !d.isServerBacked);
+        const nextDrafts = [nextDraft, ...existingLocal];
         persistState(nextDrafts, nextDraft.id);
         return {
           drafts: nextDrafts,
@@ -184,6 +182,23 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
       });
     },
 
+    hydrateLocalDrafts: (drafts, preferredActiveId) => {
+      const cleanDrafts = drafts.map((draft): StudioCvDraft => {
+        const copy: StudioCvDraft = { ...draft };
+        delete copy.isServerBacked;
+        return copy;
+      });
+      const nextActiveId =
+        preferredActiveId && cleanDrafts.some((d) => d.id === preferredActiveId)
+          ? preferredActiveId
+          : (cleanDrafts[0]?.id ?? '');
+      const activeDraft = cleanDrafts.find((d) => d.id === nextActiveId);
+      set({
+        drafts: cleanDrafts, activeDraftId: nextActiveId, activeTemplateBundle: null,
+        syncStatus: 'local', lastSavedAt: activeDraft?.updatedAt ?? null,
+      });
+    },
+
     upsertServerDraft: (doc, select = false) => {
       const converted = cvDocumentToDraft(doc);
       set((state) => {
@@ -229,11 +244,29 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
       set({
         drafts: restored.drafts,
         activeDraftId: restored.activeDraftId,
+        activeSection: 'personal',
+        activeTab: 'content',
+        previewZoom: 0.75,
         activeTemplateBundle: null,
         syncStatus: 'local',
         lastSavedAt: null,
       });
     },
+
+    purgeLocalDrafts: () =>
+      set((state) => stripGuestLocalDrafts(state.drafts, state.activeDraftId, state.syncStatus) ?? state),
+
+    clearForAuthenticatedSession: () =>
+      set({
+        drafts: [],
+        activeDraftId: '',
+        activeSection: 'personal',
+        activeTab: 'content',
+        previewZoom: 0.75,
+        activeTemplateBundle: null,
+        syncStatus: 'local',
+        lastSavedAt: null,
+      }),
 
     syncFromStorage: (raw) => {
       set((state) => {

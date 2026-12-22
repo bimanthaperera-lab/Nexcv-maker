@@ -1,9 +1,12 @@
 import { LayoutDashboard, Loader2, LogOut } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { Link, useNavigate } from 'react-router-dom';
 import { cn } from '../../../lib/cn';
+import { buildAuthPath, BUILDER_RETURN_TO } from '../../auth/authRedirect';
+import { SignOutDraftModal } from '../../auth/SignOutDraftModal';
 import { useAuth } from '../../auth/useAuth';
+import { useSignOutWithDraftGuard } from '../../auth/useSignOutWithDraftGuard';
+import { readMeaningfulGuestDrafts } from '../../dashboard/guestDraftStorage';
 
 export function getUserInitial(name?: string | null): string {
   const trimmed = name?.trim() ?? '';
@@ -12,7 +15,8 @@ export function getUserInitial(name?: string | null): string {
 
 export function BuilderAccountMenu() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, isLoading, logoutMutation } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const signOutGuard = useSignOutWithDraftGuard();
   const [open, setOpen] = useState(false);
 
   const menuId = useId();
@@ -85,7 +89,7 @@ export function BuilderAccountMenu() {
   if (!isAuthenticated || !user) {
     return (
       <Link
-        to="/login"
+        to={buildAuthPath('/login', BUILDER_RETURN_TO)}
         className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-border bg-surface px-2.5 sm:px-3 text-xs font-medium text-ink shadow-studio-xs transition-colors hover:border-border-strong hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         Sign in
@@ -169,98 +173,120 @@ export function BuilderAccountMenu() {
   };
 
   const handleSignOut = async () => {
-    if (logoutMutation.isPending) {
+    if (signOutGuard.isDirectSigningOut || signOutGuard.isBusy) {
       return;
     }
+
+    // Focus trigger before closing menu so Modal captures it for Cancel/Escape focus restoration.
+    if (readMeaningfulGuestDrafts().length > 0) {
+      triggerRef.current?.focus();
+      setOpen(false);
+      void signOutGuard.requestSignOut();
+      return;
+    }
+
     try {
-      await logoutMutation.mutateAsync();
-      toast.success('Signed out.');
-    } catch {
-      toast.error('Signed out locally.');
+      await signOutGuard.requestSignOut();
     } finally {
       setOpen(false);
-      navigate('/');
     }
   };
 
   return (
-    <div
-      ref={containerRef}
-      className="relative shrink-0"
-      onBlur={(event) => {
-        if (!open || logoutMutation.isPending) {
-          return;
-        }
-        const nextTarget = event.relatedTarget as Node | null;
-        if (!containerRef.current?.contains(nextTarget)) {
-          setOpen(false);
-        }
-      }}
-    >
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        aria-label={`Account menu for ${displayName}`}
-        onClick={() => {
-          pendingFocusTargetRef.current = null;
-          setOpen((prev) => !prev);
+    <>
+      <div
+        ref={containerRef}
+        className="relative shrink-0"
+        onBlur={(event) => {
+          if (!open || signOutGuard.isDirectSigningOut || signOutGuard.isBusy) {
+            return;
+          }
+          const nextTarget = event.relatedTarget as Node | null;
+          if (!containerRef.current?.contains(nextTarget)) {
+            setOpen(false);
+          }
         }}
-        onKeyDown={handleTriggerKeyDown}
-        className={cn(
-          'inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-          open
-            ? 'border-primary bg-primary text-white'
-            : 'border-border-strong bg-surface text-ink shadow-studio-xs hover:bg-surface-subtle hover:border-ink/40',
-        )}
       >
-        {initial}
-      </button>
-
-      {open && (
-        <div
-          ref={menuRef}
-          id={menuId}
-          role="menu"
-          aria-label="Account options"
-          onKeyDown={handleMenuKeyDown}
-          className="absolute right-0 top-full z-40 mt-2 w-60 rounded-xl border border-border bg-surface p-1.5 shadow-studio-md"
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? menuId : undefined}
+          aria-label={`Account menu for ${displayName}`}
+          onClick={() => {
+            if (signOutGuard.isOpen || signOutGuard.isBusy) {
+              return;
+            }
+            pendingFocusTargetRef.current = null;
+            setOpen((prev) => !prev);
+          }}
+          onKeyDown={handleTriggerKeyDown}
+          className={cn(
+            'inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            open
+              ? 'border-primary bg-primary text-white'
+              : 'border-border-strong bg-surface text-ink shadow-studio-xs hover:bg-surface-subtle hover:border-ink/40',
+          )}
         >
-          <div className="mb-1 border-b border-border px-2.5 pb-2 pt-1.5">
-            <p className="truncate text-xs font-semibold text-ink">{displayName}</p>
-            <p className="truncate text-[11px] text-ink-secondary">{user.email}</p>
+          {initial}
+        </button>
+
+        {open && (
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            aria-label="Account options"
+            onKeyDown={handleMenuKeyDown}
+            className="absolute right-0 top-full z-40 mt-2 w-60 rounded-xl border border-border bg-surface p-1.5 shadow-studio-md"
+          >
+            <div className="mb-1 border-b border-border px-2.5 pb-2 pt-1.5">
+              <p className="truncate text-xs font-semibold text-ink">{displayName}</p>
+              <p className="truncate text-[11px] text-ink-secondary">{user.email}</p>
+            </div>
+
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              onClick={handleDashboardClick}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+            >
+              <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-ink-secondary" aria-hidden="true" />
+              <span>Dashboard</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              disabled={signOutGuard.isDirectSigningOut || signOutGuard.isBusy}
+              onClick={() => void handleSignOut()}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-danger-soft hover:text-red-700 focus-visible:bg-danger-soft focus-visible:text-red-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {signOutGuard.isDirectSigningOut ? (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>{signOutGuard.isDirectSigningOut ? 'Signing out...' : 'Sign out'}</span>
+            </button>
           </div>
+        )}
+      </div>
 
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            onClick={handleDashboardClick}
-            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-          >
-            <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-ink-secondary" aria-hidden="true" />
-            <span>Dashboard</span>
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            disabled={logoutMutation.isPending}
-            onClick={() => void handleSignOut()}
-            className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-danger-soft hover:text-red-700 focus-visible:bg-danger-soft focus-visible:text-red-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {logoutMutation.isPending ? (
-              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
-            ) : (
-              <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            )}
-            <span>{logoutMutation.isPending ? 'Signing out...' : 'Sign out'}</span>
-          </button>
-        </div>
-      )}
-    </div>
+      <SignOutDraftModal
+        open={signOutGuard.isOpen}
+        drafts={signOutGuard.drafts}
+        phase={signOutGuard.phase}
+        activeAction={signOutGuard.activeAction}
+        progress={signOutGuard.progress}
+        error={signOutGuard.error}
+        onSaveAndSignOut={() => void signOutGuard.handleSaveAndSignOut()}
+        onDiscardAndSignOut={() => void signOutGuard.handleDiscardAndSignOut()}
+        onCancel={signOutGuard.handleCancel}
+      />
+    </>
   );
 }

@@ -2,20 +2,23 @@ import { LoginInputSchema } from '@nexcv/shared';
 import { LogIn, Mail } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button, Input } from '../../components/ui';
 import { AuthLayout } from './AuthLayout';
+import { buildAuthPath, resolveAuthReturnTo } from './authRedirect';
 import { useAuth } from './useAuth';
 
 export function LoginPage() {
+  const location = useLocation();
   const navigate = useNavigate();
+  const returnTo = resolveAuthReturnTo(location.search, location.state);
   const { isAuthenticated, loginMutation } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={returnTo} replace />;
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -31,7 +34,7 @@ export function LoginPage() {
     try {
       await loginMutation.mutateAsync(parsed.data);
       toast.success('Signed in to NexCV Studio.');
-      navigate('/dashboard', { replace: true });
+      navigate(returnTo, { replace: true });
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : 'Unable to sign in. Please try again.';
@@ -46,7 +49,10 @@ export function LoginPage() {
       footer={
         <span>
           New to NexCV?{' '}
-          <Link to="/register" className="font-medium text-accent hover:underline">
+          <Link
+            to={buildAuthPath('/register', returnTo)}
+            className="font-medium text-accent hover:underline"
+          >
             Create an account
           </Link>
         </span>

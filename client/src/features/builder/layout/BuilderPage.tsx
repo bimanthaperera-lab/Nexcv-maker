@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Languages,
   LayoutTemplate,
+  Loader2,
   Palette,
   PenLine,
   User,
@@ -65,7 +66,22 @@ export function BuilderPage() {
   const workspaceTabBaseId = useId();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const { retrySave } = useBuilderSync(id);
+  const { retrySave, isResolving } = useBuilderSync(id);
+
+  if (isResolving) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-dvh items-center justify-center bg-canvas px-4 text-ink"
+      >
+        <div className="inline-flex items-center gap-2.5 text-sm font-medium text-ink-secondary">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" aria-hidden="true" />
+          <span>Opening studio...</span>
+        </div>
+      </div>
+    );
+  }
 
   const hiddenSet = new Set(draft.design.hiddenSections);
 

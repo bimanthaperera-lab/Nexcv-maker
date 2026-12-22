@@ -90,6 +90,24 @@ export function createNewDraft(title = 'Untitled Resume'): StudioCvDraft {
   };
 }
 
+export function stripGuestLocalDrafts(
+  drafts: StudioCvDraft[],
+  activeDraftId: string,
+  syncStatus: SyncStatus,
+): Partial<CvBuilderStoreState> | null {
+  const remaining = drafts.filter((d) => Boolean(d.isServerBacked));
+  if (!remaining.some((d) => d.id === activeDraftId) || remaining.length === 0) {
+    return {
+      drafts: remaining,
+      activeDraftId: remaining[0]?.id ?? '',
+      activeTemplateBundle: null,
+      lastSavedAt: null,
+      syncStatus: remaining.length === 0 ? 'local' : syncStatus,
+    };
+  }
+  return remaining.length === drafts.length ? null : { drafts: remaining };
+}
+
 export function clampZoom(zoom: number): number {
   if (!Number.isFinite(zoom)) {
     return 0.75;
@@ -209,9 +227,12 @@ export interface CvBuilderStoreState {
   deleteDraft: (id: string) => void;
 
   hydrateServerDrafts: (docs: CvDocument[], options?: HydrateServerDraftsOptions) => void;
+  hydrateLocalDrafts: (drafts: StudioCvDraft[], preferredActiveId?: string) => void;
   upsertServerDraft: (doc: CvDocument, select?: boolean) => void;
   removeServerDraft: (id: string) => void;
   resetToLocalDrafts: () => void;
+  purgeLocalDrafts: () => void;
+  clearForAuthenticatedSession: () => void;
   syncFromStorage: (raw: string | null) => void;
   setSyncStatus: (status: SyncStatus) => void;
 

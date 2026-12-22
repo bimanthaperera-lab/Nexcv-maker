@@ -11,6 +11,7 @@ export interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg';
+  dismissible?: boolean;
 }
 
 const SIZE_CLASSES: Record<NonNullable<ModalProps['size']>, string> = {
@@ -30,12 +31,15 @@ export function Modal({
   children,
   footer,
   size = 'md',
+  dismissible = true,
 }: ModalProps) {
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const dismissibleRef = useRef(dismissible);
+  dismissibleRef.current = dismissible;
 
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
@@ -76,7 +80,9 @@ export function Modal({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onCloseRef.current();
+        if (dismissibleRef.current) {
+          onCloseRef.current();
+        }
         return;
       }
 
@@ -135,7 +141,7 @@ export function Modal({
     >
       <div
         aria-hidden="true"
-        onClick={onClose}
+        onClick={dismissible ? onClose : undefined}
         className="fixed inset-0 bg-ink/25 backdrop-blur-[2px]"
       />
       <div
@@ -163,9 +169,10 @@ export function Modal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={dismissible ? onClose : undefined}
+            disabled={!dismissible}
             aria-label="Close dialog"
-            className="rounded-md p-1 text-ink-secondary hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer"
+            className="rounded-md p-1 text-ink-secondary hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-ink-secondary"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

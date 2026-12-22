@@ -1,7 +1,8 @@
 import { AlertCircle, ArrowLeft, Check, Cloud, Download, Eye, Loader2, PenLine } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Modal } from '../../../components/ui';
+import { Badge, Button, buttonClasses, Modal } from '../../../components/ui';
+import { buildAuthPath, BUILDER_RETURN_TO } from '../../auth/authRedirect';
 import { useAuth } from '../../auth/useAuth';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
 import { BuilderAccountMenu } from './BuilderAccountMenu';
@@ -17,12 +18,18 @@ export function BuilderToolbar({
   onMobilePaneChange,
   onRetrySync,
 }: BuilderToolbarProps) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
   const draft = useCvBuilderStore((state) => state.getActiveDraft());
   const updateTitle = useCvBuilderStore((state) => state.updateTitle);
   const lastSavedAt = useCvBuilderStore((state) => state.lastSavedAt);
   const syncStatus = useCvBuilderStore((state) => state.syncStatus);
   const [exportModalOpen, setExportModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setExportModalOpen(false);
+    }
+  }, [isAuthenticated]);
 
   const syncBadge =
     syncStatus === 'saving'
@@ -123,15 +130,40 @@ export function BuilderToolbar({
             </button>
           </div>
 
-          <Button
-            size="sm"
-            variant="primary"
-            className="whitespace-nowrap max-sm:gap-0 max-sm:px-2"
-            leftIcon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
-            onClick={() => setExportModalOpen(true)}
-          >
-            <span className="sr-only sm:not-sr-only">Export PDF</span>
-          </Button>
+          {isLoading ? (
+            <Button
+              size="sm"
+              variant="primary"
+              disabled
+              className="whitespace-nowrap max-sm:gap-0 max-sm:px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              leftIcon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
+            >
+              <span className="sr-only sm:not-sr-only">Download PDF</span>
+            </Button>
+          ) : isAuthenticated ? (
+            <Button
+              size="sm"
+              variant="primary"
+              className="whitespace-nowrap max-sm:gap-0 max-sm:px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              leftIcon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
+              onClick={() => setExportModalOpen(true)}
+            >
+              <span className="sr-only sm:not-sr-only">Download PDF</span>
+            </Button>
+          ) : (
+            <Link
+              to={buildAuthPath('/login', BUILDER_RETURN_TO)}
+              className={buttonClasses({
+                variant: 'primary',
+                size: 'sm',
+                className:
+                  'whitespace-nowrap max-sm:gap-0 max-sm:px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+              })}
+            >
+              <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Sign in to download</span>
+            </Link>
+          )}
 
           <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
 
@@ -139,28 +171,30 @@ export function BuilderToolbar({
         </div>
       </header>
 
-      <Modal
-        open={exportModalOpen}
-        onClose={() => setExportModalOpen(false)}
-        title="Puppeteer PDF export"
-        description="Server-side A4 PDF generation via Puppeteer connects in Phase 3 alongside dynamic MongoDB templates."
-        footer={
-          <Button size="sm" variant="primary" onClick={() => setExportModalOpen(false)}>
-            Got it
-          </Button>
-        }
-      >
-        <div className="rounded-lg border border-border bg-canvas p-3.5 text-xs leading-relaxed text-ink-secondary space-y-2">
-          <p>
-            Your resume content and design settings are saved automatically in your browser while
-            working in Phase 1.
-          </p>
-          <p>
-            In Phase 2–3, this button streams an ATS-friendly A4 PDF rendered by Puppeteer from the
-            exact same <code className="font-mono text-ink">@nexcv/shared</code> template engine.
-          </p>
-        </div>
-      </Modal>
+      {isAuthenticated && (
+        <Modal
+          open={exportModalOpen}
+          onClose={() => setExportModalOpen(false)}
+          title="Puppeteer PDF export"
+          description="Server-side A4 PDF generation via Puppeteer connects in Phase 3 alongside dynamic MongoDB templates."
+          footer={
+            <Button size="sm" variant="primary" onClick={() => setExportModalOpen(false)}>
+              Got it
+            </Button>
+          }
+        >
+          <div className="rounded-lg border border-border bg-canvas p-3.5 text-xs leading-relaxed text-ink-secondary space-y-2">
+            <p>
+              Your resume content and design settings are saved automatically in your browser while
+              working in Phase 1.
+            </p>
+            <p>
+              In Phase 2–3, this button streams an ATS-friendly A4 PDF rendered by Puppeteer from the
+              exact same <code className="font-mono text-ink">@nexcv/shared</code> template engine.
+            </p>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }

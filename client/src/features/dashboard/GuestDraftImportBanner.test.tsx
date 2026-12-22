@@ -346,4 +346,69 @@ describe('GuestDraftImportBanner & DashboardPage Guest-to-Cloud Integration', ()
       expect(screen.queryByRole('heading', { name: /Unsaved browser draft/i })).toBeNull();
     });
   });
+
+  it('TC-BLD-001: Discard purges guest drafts and activeTemplateBundle from Zustand while preserving server drafts', async () => {
+    const user = userEvent.setup();
+    const guestDraft = makeMeaningfulDraft('Discarded Guest Resume');
+    seedLocalDrafts([guestDraft]);
+    useCvBuilderStore.setState({
+      drafts: [guestDraft],
+      activeDraftId: guestDraft.id,
+      activeTemplateBundle: {
+        slug: 'classic-minimal',
+        name: 'Classic',
+        html: '<div />',
+        css: '',
+        version: '1',
+      },
+      lastSavedAt: guestDraft.updatedAt,
+      syncStatus: 'local',
+    });
+
+    setupMockFetch({ authenticated: true, initialServerDocs: [] });
+    const view = renderDashboard();
+
+    const heading = await screen.findByRole('heading', { name: 'Unsaved browser draft' });
+    await user.click(within(heading.closest('section')!).getByRole('button', { name: 'Discard' }));
+
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{"drafts":[],"activeDraftId":""}');
+    expect(useCvBuilderStore.getState().drafts).toEqual([]);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe('');
+    expect(useCvBuilderStore.getState().activeTemplateBundle).toBeNull();
+    expect(useCvBuilderStore.getState().lastSavedAt).toBeNull();
+
+    view.unmount();
+    vi.restoreAllMocks();
+
+    // With server CV present alongside stale guest draft in store, Discard removes only guest draft
+    const secondGuest = makeMeaningfulDraft('Second Guest Resume');
+    const serverCv = makeServerCv('server-keep-1', 'Kept Server Resume');
+    seedLocalDrafts([secondGuest]);
+    setupMockFetch({ authenticated: true, initialServerDocs: [serverCv] });
+    renderDashboard();
+
+    const secondHeading = await screen.findByRole('heading', { name: 'Unsaved browser draft' });
+    expect(await screen.findByText('Kept Server Resume')).toBeTruthy();
+
+    // Inject stale guest draft alongside server draft in Zustand to verify selective purge
+    useCvBuilderStore.getState().hydrateServerDrafts([serverCv]);
+    useCvBuilderStore.setState((s) => ({
+      drafts: [secondGuest, ...s.drafts],
+      activeDraftId: secondGuest.id,
+      activeTemplateBundle: {
+        slug: 'classic-minimal',
+        name: 'Classic',
+        html: '<div />',
+        css: '',
+        version: '1',
+      },
+    }));
+
+    await user.click(within(secondHeading.closest('section')!).getByRole('button', { name: 'Discard' }));
+
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{"drafts":[],"activeDraftId":""}');
+    expect(useCvBuilderStore.getState().drafts.map((d) => d.id)).toEqual([serverCv.id]);
+    expect(useCvBuilderStore.getState().activeDraftId).toBe(serverCv.id);
+    expect(useCvBuilderStore.getState().activeTemplateBundle).toBeNull();
+  });
 });

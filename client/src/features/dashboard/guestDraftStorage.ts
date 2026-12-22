@@ -163,12 +163,29 @@ export function isMeaningfulGuestDraft(draft: StudioCvDraft): boolean {
   );
 }
 
+export interface MeaningfulGuestDraftSnapshot {
+  drafts: StudioCvDraft[];
+  activeDraftId: string;
+}
+
 export function readLocalGuestDrafts(): StudioCvDraft[] {
   return readStoredLocalSnapshot().drafts;
 }
 
+export function readMeaningfulGuestDraftSnapshot(): MeaningfulGuestDraftSnapshot {
+  const { drafts, activeDraftId } = readStoredLocalSnapshot();
+  const meaningful = drafts.filter(isMeaningfulGuestDraft);
+  if (meaningful.length === 0) {
+    return { drafts: [], activeDraftId: '' };
+  }
+  const resolvedActiveId = meaningful.some((draft) => draft.id === activeDraftId)
+    ? activeDraftId
+    : meaningful[0]!.id;
+  return { drafts: meaningful, activeDraftId: resolvedActiveId };
+}
+
 export function readMeaningfulGuestDrafts(): StudioCvDraft[] {
-  return readLocalGuestDrafts().filter(isMeaningfulGuestDraft);
+  return readMeaningfulGuestDraftSnapshot().drafts;
 }
 
 export function toCreateCvInput(draft: StudioCvDraft): CreateCvInput {

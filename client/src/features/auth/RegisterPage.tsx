@@ -2,13 +2,16 @@ import { RegisterInputSchema } from '@nexcv/shared';
 import { Mail, User, UserPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import toast from 'react-hot-toast';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button, Input } from '../../components/ui';
 import { AuthLayout } from './AuthLayout';
+import { buildAuthPath, resolveAuthReturnTo } from './authRedirect';
 import { useAuth } from './useAuth';
 
 export function RegisterPage() {
+  const location = useLocation();
   const navigate = useNavigate();
+  const returnTo = resolveAuthReturnTo(location.search, location.state);
   const { isAuthenticated, registerMutation } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -16,7 +19,7 @@ export function RegisterPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={returnTo} replace />;
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -32,7 +35,7 @@ export function RegisterPage() {
     try {
       await registerMutation.mutateAsync(parsed.data);
       toast.success('Account created! Welcome to NexCV Studio.');
-      navigate('/dashboard', { replace: true });
+      navigate(returnTo, { replace: true });
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : 'Unable to create account. Please try again.';
@@ -47,7 +50,10 @@ export function RegisterPage() {
       footer={
         <span>
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-accent hover:underline">
+          <Link
+            to={buildAuthPath('/login', returnTo)}
+            className="font-medium text-accent hover:underline"
+          >
             Sign in
           </Link>
         </span>
