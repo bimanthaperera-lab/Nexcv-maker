@@ -155,8 +155,16 @@ export function useBuilderSync(routeDraftId?: string): { retrySave: () => void }
       setSyncStatus('local');
       const localDrafts = useCvBuilderStore.getState().drafts.filter((d) => !d.isServerBacked);
       if (routeDraftId) {
-        if (localDrafts.some((d) => d.id === routeDraftId)) selectDraft(routeDraftId);
-        else if (localDrafts.length === 0) navigate('/dashboard', { replace: true });
+        if (localDrafts.some((d) => d.id === routeDraftId)) {
+          selectDraft(routeDraftId);
+        } else if (localDrafts.length > 0) {
+          const fallbackId = localDrafts[0]!.id;
+          selectDraft(fallbackId);
+          navigate(`/builder/${fallbackId}`, { replace: true });
+        } else {
+          const newId = useCvBuilderStore.getState().createDraft('Untitled Resume');
+          navigate(`/builder/${newId}`, { replace: true });
+        }
       } else if (localDrafts.length === 0) {
         const newId = useCvBuilderStore.getState().createDraft('Untitled Resume');
         navigate(`/builder/${newId}`, { replace: true });

@@ -23,11 +23,14 @@ import { useCvBuilderStore } from '../builder/store/cvBuilderStore';
 import { mergeServerDrafts, type StudioCvDraft } from '../builder/store/types';
 import { CvDraftCard } from './CvDraftCard';
 import { DashboardModals } from './DashboardModals';
+import { GuestDraftImportBanner } from './GuestDraftImportBanner';
+import { useGuestDraftImport } from './useGuestDraftImport';
 
 export function DashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, isAuthenticated } = useAuth();
+  const guestImport = useGuestDraftImport(isAuthenticated, user?.id ?? null);
   const cvsQueryKey = ['cvs', user?.id ?? 'guest'] as const;
 
   const localDrafts = useCvBuilderStore((state) => state.drafts);
@@ -249,7 +252,17 @@ export function DashboardPage() {
         </div>
 
         {isAuthenticated ? (
-          <AccountQuotaStrip onOpenSettings={() => setAccountModalOpen(true)} />
+          <>
+            <AccountQuotaStrip onOpenSettings={() => setAccountModalOpen(true)} />
+            <GuestDraftImportBanner
+              drafts={guestImport.pendingDrafts}
+              isImporting={guestImport.isImporting}
+              progress={guestImport.progress}
+              error={guestImport.error}
+              onImport={() => void guestImport.importDrafts()}
+              onDiscard={guestImport.discardDrafts}
+            />
+          </>
         ) : (
           <div className="mt-5 flex flex-col gap-3 rounded-lg border border-border bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-ink-secondary">

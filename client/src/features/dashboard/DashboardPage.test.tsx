@@ -7,14 +7,15 @@ import {
   type UserProfile,
 } from '@nexcv/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { Link, MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthRouteGuard } from '../auth/AuthRouteGuard';
 import type { BuilderSavePayload } from '../builder/hooks/builderSyncQueue';
 import { resetBuilderSyncForAuthChange, useBuilderSync } from '../builder/hooks/useBuilderSync';
-import { STORAGE_KEY, useCvBuilderStore } from '../builder/store/cvBuilderStore';
+import { useCvBuilderStore } from '../builder/store/cvBuilderStore';
 import { createNewDraft } from '../builder/store/types';
 import { DashboardPage } from './DashboardPage';
 
@@ -120,7 +121,14 @@ function renderApp(initialEntries: string[] = ['/dashboard'], strict = false) {
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={initialEntries}>
         <Routes>
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <AuthRouteGuard>
+                <DashboardPage />
+              </AuthRouteGuard>
+            }
+          />
           <Route path="/builder" element={<BuilderTestHarness />} />
           <Route path="/builder/:id" element={<BuilderTestHarness />} />
           <Route path="/login" element={<div>Login route</div>} />
@@ -259,19 +267,7 @@ describe('DashboardPage — Sync Race Elimination, Guest Empty State & Focus Ref
     expect(patchPayloads[1]?.content?.personal.fullName).toBe('Updated Name');
   });
 
-  it('TC-FIX-003: deleting last guest draft persists 0 drafts and visiting /builder safely creates 1 fresh draft', async () => {
-    const user = userEvent.setup();
-    const onlyDraft = createNewDraft('Sole Local Draft');
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ version: 2, drafts: [onlyDraft], activeDraftId: onlyDraft.id }),
-    );
-    useCvBuilderStore.setState({
-      drafts: [onlyDraft],
-      activeDraftId: onlyDraft.id,
-      syncStatus: 'local',
-    });
-
+  it('TC-FIX-003 (TC-AUTH-NAV-006): guards /dashboard for guests and recovers guest /builder routes cleanly', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = parseUrl(input);
       if (url.pathname === '/api/v1/health') {
@@ -283,33 +279,55 @@ describe('DashboardPage — Sync Race Elimination, Guest Empty State & Focus Ref
       );
     });
 
+    // a. Unauthenticated guest visiting /dashboard redirects to /login
     renderApp(['/dashboard']);
-    await screen.findByText('Sole Local Draft');
-
-    await user.click(screen.getByRole('button', { name: 'Delete Sole Local Draft' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
-
-    await screen.findByText('No resumes yet');
-    expect(screen.getByText('Showing 0 of 0')).toBeTruthy();
-
-    const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as {
-      drafts?: unknown[];
-      activeDraftId?: string;
-    };
-    expect(persisted.drafts).toEqual([]);
-    expect(persisted.activeDraftId).toBe('');
+    await screen.findByText('Login route');
+    expect(screen.queryByText('No resumes yet')).toBeNull();
 
     cleanup();
 
-    // Visiting /builder/<deleted-id> with 0 drafts redirects to /dashboard (no ghost fallback)
-    renderApp([`/builder/${onlyDraft.id}`]);
-    await screen.findByText('No resumes yet');
-    expect(useCvBuilderStore.getState().drafts).toHaveLength(0);
+    // b. Guest with 0 local drafts visiting /builder/<stale-id> creates 1 fresh draft and navigates to /builder/<newId>
+    renderApp(['/builder/stale-draft-id']);
+    await waitFor(() => {
+      const state = useCvBuilderStore.getState();
+      expect(state.drafts).toHaveLength(1);
+      expect(state.drafts[0]!.title).toBe('Untitled Resume');
+      expect(screen.getByTestId('builder-path').textContent).toBe(`/builder/${state.drafts[0]!.id}`);
+      expect(screen.getByTestId('builder-title').textContent).toBe('Untitled Resume');
+    });
+    expect(screen.queryByText('Login route')).toBeNull();
 
     cleanup();
 
-    // Visiting /builder directly with 0 drafts (even under StrictMode) creates exactly 1 fresh draft
+    // c. Guest with 1 local draft visiting /builder/<missing-id> selects existing draft and replaces URL
+    const existingDraft = createNewDraft('Existing Local Draft');
+    useCvBuilderStore.setState({
+      drafts: [existingDraft],
+      activeDraftId: existingDraft.id,
+      syncStatus: 'local',
+    });
+
+    renderApp(['/builder/missing-draft-id']);
+    await waitFor(() => {
+      const state = useCvBuilderStore.getState();
+      expect(state.drafts).toHaveLength(1);
+      expect(state.activeDraftId).toBe(existingDraft.id);
+      expect(screen.getByTestId('builder-path').textContent).toBe(`/builder/${existingDraft.id}`);
+      expect(screen.getByTestId('builder-title').textContent).toBe('Existing Local Draft');
+    });
+
+    cleanup();
+
+    // d. Guest with 0 local drafts visiting /builder under StrictMode creates exactly 1 fresh draft
+    localStorage.clear();
+    useCvBuilderStore.setState({
+      drafts: [],
+      activeDraftId: '',
+      activeTemplateBundle: null,
+      syncStatus: 'local',
+      editRevision: 0,
+    });
+
     renderApp(['/builder'], true);
     await waitFor(() => {
       const state = useCvBuilderStore.getState();

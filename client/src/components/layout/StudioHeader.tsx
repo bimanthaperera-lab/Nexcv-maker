@@ -14,9 +14,9 @@ export interface StudioHeaderProps {
 }
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Studio', end: true },
-  { to: '/dashboard', label: 'Dashboard', end: false },
-  { to: '/builder', label: 'Builder', end: false },
+  { to: '/', label: 'Studio', end: true, requiresAuth: false },
+  { to: '/dashboard', label: 'Dashboard', end: false, requiresAuth: true },
+  { to: '/builder', label: 'Builder', end: false, requiresAuth: false },
 ] as const;
 
 export function StudioHeader({
@@ -75,7 +75,7 @@ export function StudioHeader({
           </Link>
 
           <nav aria-label="Primary navigation" className="hidden sm:flex items-center gap-1">
-            {NAV_ITEMS.map((item) => (
+            {NAV_ITEMS.filter((item) => !item.requiresAuth || isAuthenticated).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}

@@ -2,7 +2,9 @@ import { AlertCircle, ArrowLeft, Check, Cloud, Download, Eye, Loader2, PenLine }
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Modal } from '../../../components/ui';
+import { useAuth } from '../../auth/useAuth';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
+import { BuilderAccountMenu } from './BuilderAccountMenu';
 
 export interface BuilderToolbarProps {
   mobilePane: 'editor' | 'preview';
@@ -15,6 +17,7 @@ export function BuilderToolbar({
   onMobilePaneChange,
   onRetrySync,
 }: BuilderToolbarProps) {
+  const { isAuthenticated } = useAuth();
   const draft = useCvBuilderStore((state) => state.getActiveDraft());
   const updateTitle = useCvBuilderStore((state) => state.updateTitle);
   const lastSavedAt = useCvBuilderStore((state) => state.lastSavedAt);
@@ -48,14 +51,14 @@ export function BuilderToolbar({
 
   return (
     <>
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4">
-        <div className="flex min-w-0 items-center gap-3">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 sm:gap-3 border-b border-border bg-surface px-2.5 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <Link
-            to="/dashboard"
-            aria-label="Back to dashboard"
+            to={isAuthenticated ? '/dashboard' : '/'}
+            aria-label={isAuthenticated ? 'Back to dashboard' : 'Back to home'}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
 
           <input
@@ -69,7 +72,7 @@ export function BuilderToolbar({
             }}
             placeholder="Untitled Resume"
             maxLength={160}
-            className="min-w-0 max-w-xs truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-ink hover:border-border focus:border-accent focus:bg-surface focus:outline-none"
+            className="min-w-0 flex-1 max-w-xs truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-ink hover:border-border focus:border-accent focus:bg-surface focus:outline-none"
           />
 
           {syncStatus === 'error' && onRetrySync ? (
@@ -90,38 +93,49 @@ export function BuilderToolbar({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <div className="flex items-center rounded-md border border-border bg-surface-subtle p-0.5 lg:hidden">
             <button
               type="button"
+              aria-pressed={mobilePane === 'editor'}
               onClick={() => onMobilePaneChange('editor')}
-              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium ${
-                mobilePane === 'editor' ? 'bg-surface text-ink shadow-studio-xs' : 'text-ink-secondary'
+              className={`inline-flex cursor-pointer items-center gap-0 sm:gap-1.5 rounded px-2 sm:px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                mobilePane === 'editor'
+                  ? 'bg-surface text-ink shadow-studio-xs'
+                  : 'text-slate-600 hover:text-ink'
               }`}
             >
-              <PenLine className="h-3.5 w-3.5" />
-              Edit
+              <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Edit</span>
             </button>
             <button
               type="button"
+              aria-pressed={mobilePane === 'preview'}
               onClick={() => onMobilePaneChange('preview')}
-              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium ${
-                mobilePane === 'preview' ? 'bg-surface text-ink shadow-studio-xs' : 'text-ink-secondary'
+              className={`inline-flex cursor-pointer items-center gap-0 sm:gap-1.5 rounded px-2 sm:px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                mobilePane === 'preview'
+                  ? 'bg-surface text-ink shadow-studio-xs'
+                  : 'text-slate-600 hover:text-ink'
               }`}
             >
-              <Eye className="h-3.5 w-3.5" />
-              Preview
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Preview</span>
             </button>
           </div>
 
           <Button
             size="sm"
             variant="primary"
-            leftIcon={<Download className="h-3.5 w-3.5" />}
+            className="whitespace-nowrap max-sm:gap-0 max-sm:px-2"
+            leftIcon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
             onClick={() => setExportModalOpen(true)}
           >
-            Export PDF
+            <span className="sr-only sm:not-sr-only">Export PDF</span>
           </Button>
+
+          <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
+
+          <BuilderAccountMenu />
         </div>
       </header>
 

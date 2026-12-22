@@ -4,6 +4,7 @@ import { AdminRouteGuard } from '../features/admin/components/AdminRouteGuard';
 import { AdminDashboardPage } from '../features/admin/dashboard/AdminDashboardPage';
 import { AdminTemplatesPage } from '../features/admin/templates/AdminTemplatesPage';
 import { AdminUsersPage } from '../features/admin/users/AdminUsersPage';
+import { AuthRouteGuard } from '../features/auth/AuthRouteGuard';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { BuilderPage } from '../features/builder/layout/BuilderPage';
@@ -17,7 +18,11 @@ export const router = createBrowserRouter([
   },
   {
     path: '/dashboard',
-    element: <DashboardPage />,
+    element: (
+      <AuthRouteGuard>
+        <DashboardPage />
+      </AuthRouteGuard>
+    ),
   },
   {
     path: '/builder',

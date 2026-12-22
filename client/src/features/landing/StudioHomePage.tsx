@@ -16,6 +16,7 @@ import {
   buttonClasses,
   type TabItem,
 } from '../../components/ui';
+import { useAuth } from '../auth/useAuth';
 import { HealthStatusCard } from './HealthStatusCard';
 
 type OverviewTab = 'architecture' | 'tokens';
@@ -30,6 +31,7 @@ const DESIGN_TOKENS = [
 ] as const;
 
 export function StudioHomePage() {
+  const { isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState<OverviewTab>('architecture');
   const [isInspectorOpen, setIsInspectorOpen] = useState(false);
   const [workspaceName, setWorkspaceName] = useState('Default studio');
@@ -153,12 +155,21 @@ export function StudioHomePage() {
               <Link to="/builder" className={buttonClasses({ variant: 'primary', size: 'lg' })}>
                 Open builder
               </Link>
-              <Link
-                to="/dashboard"
-                className={buttonClasses({ variant: 'secondary', size: 'lg' })}
-              >
-                My resumes
-              </Link>
+              {isAuthenticated ? (
+                <Link
+                  to="/dashboard"
+                  className={buttonClasses({ variant: 'secondary', size: 'lg' })}
+                >
+                  My resumes
+                </Link>
+              ) : (
+                <Link
+                  to="/login"
+                  className={buttonClasses({ variant: 'secondary', size: 'lg' })}
+                >
+                  Sign in
+                </Link>
+              )}
               <Button
                 variant="ghost"
                 size="lg"
