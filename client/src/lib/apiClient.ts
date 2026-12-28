@@ -43,13 +43,13 @@ export interface ApiListResult<T> {
 
 let inFlightRefresh: Promise<boolean> | null = null;
 
-async function attemptSessionRefresh(): Promise<boolean> {
+export async function refreshAuthSession(): Promise<boolean> {
   if (inFlightRefresh) {
     return inFlightRefresh;
   }
   inFlightRefresh = (async () => {
     try {
-      const response = await fetch(buildUrl('/auth/refresh'), {
+      const response = await fetch(buildApiUrl('/auth/refresh'), {
         method: 'POST',
         credentials: 'include',
         headers: { Accept: 'application/json' },
@@ -80,7 +80,7 @@ function getApiBaseUrl(): string {
   return DEFAULT_API_BASE_URL;
 }
 
-function buildUrl(path: string): string {
+export function buildApiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) {
     return path;
   }
@@ -192,7 +192,7 @@ async function executeApiRequest(
 
   let response: Response;
   try {
-    response = await fetch(buildUrl(path), {
+    response = await fetch(buildApiUrl(path), {
       ...rest,
       headers,
       body: prepareBody(body, headers),
@@ -215,7 +215,7 @@ async function executeApiRequest(
   }
 
   if (shouldAttemptRefresh(path, response.status, skipAuthRefresh)) {
-    const refreshed = await attemptSessionRefresh();
+    const refreshed = await refreshAuthSession();
     if (refreshed) {
       return executeApiRequest(path, { ...options, skipAuthRefresh: true });
     }

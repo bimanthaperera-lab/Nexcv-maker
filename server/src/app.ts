@@ -84,8 +84,8 @@ export function createApp(env: Env, deps: AppDependencies = {}): Express {
   const authService = new AuthService(userRepo, env);
   const accountService = new AccountService({ userRepo, cvRepo, usageQuotaRepo, env });
   const templateService = new TemplateService(templateRepo);
-  const cvService = new CvService(cvRepo);
-  const uploadService = new UploadService(env.UPLOAD_DIR);
+  const cvService = new CvService(cvRepo, env.UPLOAD_DIR);
+  const uploadService = new UploadService(env.UPLOAD_DIR, cvRepo);
   const adminStatsService = new AdminStatsService({
     userRepo,
     cvRepo,
@@ -96,6 +96,7 @@ export function createApp(env: Env, deps: AppDependencies = {}): Express {
     userRepo,
     cvRepo,
     usageQuotaRepo,
+    uploadDir: env.UPLOAD_DIR,
   });
 
   const authController = createAuthController(authService, env);

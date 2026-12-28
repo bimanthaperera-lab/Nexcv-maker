@@ -34,6 +34,8 @@ export interface CvRepository {
   countByUserIds(userIds: string[]): Promise<Record<string, number>>;
   findPhotoUrlsByUserId(userId: string): Promise<string[]>;
   findReferencedPhotoUrls(photoUrls: string[]): Promise<string[]>;
+  hasPhotoUrlForUser(userId: string, photoUrl: string): Promise<boolean>;
+  isPhotoUrlReferencedElsewhere(photoUrl: string, excludeCvId: string): Promise<boolean>;
   deleteManyByUserId(userId: string): Promise<number>;
 }
 
@@ -193,6 +195,34 @@ export class MongooseCvRepository implements CvRepository {
       'content.personal.photoUrl': { $in: uniqueUrls },
     });
     return referenced.filter((value): value is string => typeof value === 'string');
+  }
+
+  async hasPhotoUrlForUser(userId: string, photoUrl: string): Promise<boolean> {
+    if (!mongoose.isValidObjectId(userId) || photoUrl.trim().length === 0) {
+      return false;
+    }
+    const exists = await CvModel.exists({
+      userId,
+      'content.personal.photoUrl': photoUrl,
+    });
+    return exists !== null;
+  }
+
+  async isPhotoUrlReferencedElsewhere(
+    photoUrl: string,
+    excludeCvId: string,
+  ): Promise<boolean> {
+    if (photoUrl.trim().length === 0) {
+      return false;
+    }
+    const filter: Record<string, unknown> = {
+      'content.personal.photoUrl': photoUrl,
+    };
+    if (mongoose.isValidObjectId(excludeCvId)) {
+      filter._id = { $ne: excludeCvId };
+    }
+    const exists = await CvModel.exists(filter);
+    return exists !== null;
   }
 
   async deleteManyByUserId(userId: string): Promise<number> {

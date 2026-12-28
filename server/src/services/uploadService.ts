@@ -1,41 +1,41 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
-import path from 'node:path';
 
 import {
   CV_PHOTO_EXTENSION_TO_MIME,
   CV_PHOTO_FILENAME_REGEX,
+  DeleteCvPhotoResponseSchema,
   UploadCvPhotoResponseSchema,
   type CvPhotoExtension,
   type CvPhotoMimeType,
+  type DeleteCvPhotoResponse,
   type UploadCvPhotoResponse,
 } from '@nexcv/shared';
 
+import type { CvRepository } from '../repositories/cvRepository.js';
 import { AppError } from '../utils/appError.js';
 import { assertValidCvPhotoBuffer } from '../utils/imageSignature.js';
+import {
+  assertCanonicalCvPhotoFilename,
+  assertSafeOwnerUserId,
+  isEnoentError,
+  isPhotoFilenameOwnedBy,
+  resolveContainedExistingRegularFile,
+  resolveContainedUploadDestination,
+} from '../utils/uploadPathSafety.js';
 
-const SAFE_OWNER_ID_REGEX = /^[a-zA-Z0-9-]+$/;
-const INVALID_USER_ID_MESSAGE = 'Invalid user identifier';
 const PHOTO_NOT_FOUND_MESSAGE = 'Photo not found';
+const FORBIDDEN_DELETE_MESSAGE = 'You do not have permission to delete this photo.';
+const INVALID_RESUME_ID_MESSAGE = 'Invalid resume identifier.';
 const UPLOAD_FILE_MODE = 0o644;
+
+export interface DeleteCvPhotoOptions {
+  readonly cvId?: string;
+}
 
 export interface StoredCvPhoto {
   readonly buffer: Buffer;
   readonly contentType: CvPhotoMimeType;
-}
-
-function isEnoentError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === 'ENOENT'
-  );
-}
-
-function isPathInsideDir(dirPath: string, candidatePath: string): boolean {
-  const dirPrefix = dirPath.endsWith(path.sep) ? dirPath : `${dirPath}${path.sep}`;
-  return candidatePath.startsWith(dirPrefix);
 }
 
 function resolveContentTypeFromFilename(filename: string): CvPhotoMimeType | null {
@@ -53,32 +53,24 @@ function resolveContentTypeFromFilename(filename: string): CvPhotoMimeType | nul
 }
 
 export class UploadService {
-  constructor(private readonly uploadDir: string) {}
+  constructor(
+    private readonly uploadDir: string,
+    private readonly cvRepo?: CvRepository,
+  ) {}
 
   async saveCvPhoto(
     ownerUserId: string,
     fileBuffer: Buffer,
   ): Promise<UploadCvPhotoResponse> {
-    if (typeof ownerUserId !== 'string' || !SAFE_OWNER_ID_REGEX.test(ownerUserId)) {
-      throw new AppError(400, 'BAD_REQUEST', INVALID_USER_ID_MESSAGE);
-    }
-
+    const safeOwnerUserId = assertSafeOwnerUserId(ownerUserId);
     const detected = assertValidCvPhotoBuffer(fileBuffer);
-    const filename = `${ownerUserId}_${crypto.randomUUID()}.${detected.extension}`;
-
-    if (!CV_PHOTO_FILENAME_REGEX.test(filename)) {
-      throw new AppError(400, 'BAD_REQUEST', 'Invalid upload filename');
-    }
+    const filename = `${safeOwnerUserId}_${crypto.randomUUID()}.${detected.extension}`;
 
     try {
-      const baseDir = path.resolve(this.uploadDir);
-      await fs.mkdir(baseDir, { recursive: true });
-      const realBaseDir = await fs.realpath(baseDir);
-      const targetPath = path.resolve(realBaseDir, filename);
-
-      if (!isPathInsideDir(realBaseDir, targetPath)) {
-        throw new AppError(400, 'BAD_REQUEST', 'Invalid upload destination');
-      }
+      const targetPath = await resolveContainedUploadDestination(
+        this.uploadDir,
+        filename,
+      );
 
       await fs.writeFile(targetPath, fileBuffer, {
         flag: 'wx',
@@ -108,21 +100,11 @@ export class UploadService {
     }
 
     try {
-      const baseDir = path.resolve(this.uploadDir);
-      const realBaseDir = await fs.realpath(baseDir);
-      const targetPath = path.resolve(realBaseDir, filename);
-
-      if (!isPathInsideDir(realBaseDir, targetPath)) {
-        throw new AppError(404, 'NOT_FOUND', PHOTO_NOT_FOUND_MESSAGE);
-      }
-
-      const stat = await fs.lstat(targetPath);
-      if (stat.isSymbolicLink() || !stat.isFile()) {
-        throw new AppError(404, 'NOT_FOUND', PHOTO_NOT_FOUND_MESSAGE);
-      }
-
-      const realTargetPath = await fs.realpath(targetPath);
-      if (!isPathInsideDir(realBaseDir, realTargetPath)) {
+      const realTargetPath = await resolveContainedExistingRegularFile(
+        this.uploadDir,
+        filename,
+      );
+      if (!realTargetPath) {
         throw new AppError(404, 'NOT_FOUND', PHOTO_NOT_FOUND_MESSAGE);
       }
 
@@ -136,6 +118,82 @@ export class UploadService {
         throw new AppError(404, 'NOT_FOUND', PHOTO_NOT_FOUND_MESSAGE);
       }
       throw new AppError(500, 'INTERNAL_ERROR', 'Failed to read uploaded photo');
+    }
+  }
+
+  async deleteCvPhoto(
+    ownerUserId: string,
+    filename: string,
+    options?: DeleteCvPhotoOptions,
+  ): Promise<DeleteCvPhotoResponse> {
+    const safeOwnerUserId = assertSafeOwnerUserId(ownerUserId);
+    const safeFilename = assertCanonicalCvPhotoFilename(filename);
+
+    if (!isPhotoFilenameOwnedBy(safeFilename, safeOwnerUserId)) {
+      throw new AppError(403, 'FORBIDDEN', FORBIDDEN_DELETE_MESSAGE);
+    }
+
+    if (!this.cvRepo) {
+      throw new AppError(500, 'INTERNAL_ERROR', 'Photo deletion is currently unavailable');
+    }
+
+    const photoUrl = `/uploads/${safeFilename}`;
+    let shouldUnlink = true;
+
+    if (options?.cvId !== undefined) {
+      if (!this.cvRepo.isValidId(options.cvId)) {
+        throw new AppError(400, 'BAD_REQUEST', INVALID_RESUME_ID_MESSAGE);
+      }
+
+      const cv = await this.cvRepo.findByIdForUser(options.cvId, safeOwnerUserId);
+      if (!cv || cv.content.personal.photoUrl !== photoUrl) {
+        throw new AppError(404, 'NOT_FOUND', PHOTO_NOT_FOUND_MESSAGE);
+      }
+
+      const referencedElsewhere = await this.cvRepo.isPhotoUrlReferencedElsewhere(
+        photoUrl,
+        options.cvId,
+      );
+      shouldUnlink = !referencedElsewhere;
+    } else {
+      const ownedByUserCv = await this.cvRepo.hasPhotoUrlForUser(
+        safeOwnerUserId,
+        photoUrl,
+      );
+      if (!ownedByUserCv) {
+        throw new AppError(404, 'NOT_FOUND', PHOTO_NOT_FOUND_MESSAGE);
+      }
+    }
+
+    try {
+      const realTargetPath = await resolveContainedExistingRegularFile(
+        this.uploadDir,
+        safeFilename,
+      );
+      if (!realTargetPath) {
+        throw new AppError(404, 'NOT_FOUND', PHOTO_NOT_FOUND_MESSAGE);
+      }
+
+      if (!shouldUnlink) {
+        return DeleteCvPhotoResponseSchema.parse({
+          deleted: false,
+          filename: safeFilename,
+        });
+      }
+
+      await fs.unlink(realTargetPath);
+      return DeleteCvPhotoResponseSchema.parse({
+        deleted: true,
+        filename: safeFilename,
+      });
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error;
+      }
+      if (isEnoentError(error)) {
+        throw new AppError(404, 'NOT_FOUND', PHOTO_NOT_FOUND_MESSAGE);
+      }
+      throw new AppError(500, 'INTERNAL_ERROR', 'Failed to delete uploaded photo');
     }
   }
 }

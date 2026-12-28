@@ -1,10 +1,120 @@
 import { Globe, Mail, MapPin, Phone, User } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useInRouterContext, useLocation } from 'react-router-dom';
 import { Input } from '../../../components/ui';
+import { ApiClientError } from '../../../lib/apiClient';
+import { BUILDER_RETURN_TO, buildAuthPath } from '../../auth/authRedirect';
+import { useAuth } from '../../auth/useAuth';
+import {
+  deleteCvPhotoApi,
+  extractFilenameFromPhotoUrl,
+  uploadCvPhotoApi,
+} from '../api/uploadApi';
+import { waitForPendingBuilderSaves } from '../hooks/useBuilderSync';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
+import {
+  CvPhotoUploadControl,
+  type CvPhotoUploadControlProps,
+} from './CvPhotoUploadControl';
+
+function RouterAwarePhotoUpload(
+  props: Omit<CvPhotoUploadControlProps, 'signInPath'>,
+) {
+  const { pathname } = useLocation();
+  const returnTo = pathname.startsWith('/builder') ? pathname : BUILDER_RETURN_TO;
+  return (
+    <CvPhotoUploadControl
+      {...props}
+      signInPath={buildAuthPath('/login', returnTo)}
+    />
+  );
+}
 
 export function PersonalSectionForm() {
-  const personal = useCvBuilderStore((state) => state.getActiveDraft().content.personal);
+  const inRouter = useInRouterContext();
+  const draft = useCvBuilderStore((state) => state.getActiveDraft());
   const updatePersonal = useCvBuilderStore((state) => state.updatePersonal);
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const [isRemoving, setIsRemoving] = useState(false);
+  const mountedRef = useRef(true);
+  const activeUserIdRef = useRef<string | null>(isAuthenticated && user ? user.id : null);
+  activeUserIdRef.current = isAuthenticated && user ? user.id : null;
+
+  const personal = draft.content.personal;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const handleUploadFile = useCallback(
+    async (
+      file: File,
+      options: { onProgress: (percent: number) => void; signal: AbortSignal },
+    ): Promise<string> => {
+      const targetUserId = activeUserIdRef.current;
+      const targetDraftId = draft.id;
+      const uploaded = await uploadCvPhotoApi(file, options);
+      if (
+        !options.signal.aborted &&
+        targetUserId !== null &&
+        activeUserIdRef.current === targetUserId &&
+        useCvBuilderStore.getState().activeDraftId === targetDraftId
+      ) {
+        updatePersonal({ photoUrl: uploaded.photoUrl });
+      }
+      return uploaded.photoUrl;
+    },
+    [draft.id, updatePersonal],
+  );
+
+  const handleRemove = useCallback(async (): Promise<void> => {
+    const targetUserId = activeUserIdRef.current;
+    const targetDraftId = draft.id;
+    const currentPhotoUrl = draft.content.personal.photoUrl;
+    const isServerBacked = Boolean(draft.isServerBacked);
+    const filename = extractFilenameFromPhotoUrl(currentPhotoUrl);
+
+    if (mountedRef.current) setIsRemoving(true);
+    try {
+      if (isServerBacked && targetUserId && filename) {
+        await waitForPendingBuilderSaves(targetUserId);
+        try {
+          await deleteCvPhotoApi(filename, { cvId: targetDraftId });
+        } catch (error: unknown) {
+          if (!(error instanceof ApiClientError && error.status === 404)) {
+            throw error;
+          }
+        }
+      }
+      if (
+        targetUserId !== null &&
+        activeUserIdRef.current === targetUserId &&
+        useCvBuilderStore.getState().activeDraftId === targetDraftId
+      ) {
+        updatePersonal({ photoUrl: '' });
+      }
+    } finally {
+      if (mountedRef.current) setIsRemoving(false);
+    }
+  }, [
+    draft.id,
+    draft.content.personal.photoUrl,
+    draft.isServerBacked,
+    updatePersonal,
+  ]);
+
+  const photoControlProps: Omit<CvPhotoUploadControlProps, 'signInPath'> = {
+    photoUrl: personal.photoUrl,
+    fullName: personal.fullName,
+    isAuthenticated,
+    isAuthLoading,
+    isRemoving,
+    onUploadFile: handleUploadFile,
+    onRemove: handleRemove,
+  };
 
   return (
     <div className="space-y-6">
@@ -17,6 +127,15 @@ export function PersonalSectionForm() {
           Header information shown at the top of your resume.
         </p>
       </header>
+
+      {inRouter ? (
+        <RouterAwarePhotoUpload {...photoControlProps} />
+      ) : (
+        <CvPhotoUploadControl
+          {...photoControlProps}
+          signInPath={buildAuthPath('/login', BUILDER_RETURN_TO)}
+        />
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Input

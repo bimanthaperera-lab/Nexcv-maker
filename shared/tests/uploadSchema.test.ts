@@ -13,11 +13,15 @@ import {
   CvPhotoFilenameSchema,
   CvPhotoMimeTypeSchema,
   CvPhotoUrlSchema,
+  DeleteCvPhotoQuerySchema,
+  DeleteCvPhotoResponseSchema,
   ERROR_CODES,
   UploadCvPhotoResponseSchema,
   type ApiErrorResponse,
   type CvPhotoExtension,
   type CvPhotoMimeType,
+  type DeleteCvPhotoQuery,
+  type DeleteCvPhotoResponse,
   type UploadCvPhotoResponse,
 } from '../src/index.js';
 
@@ -186,5 +190,70 @@ describe('CV photo filename, URL, and response schemas', () => {
       expect(result.error.issues[0]?.path).toEqual(['photoUrl']);
       expect(result.error.issues[0]?.message).toBe('photoUrl must match filename');
     }
+  });
+});
+
+describe('CV photo delete query and response schemas', () => {
+  it('accepts omitted or trimmed valid cvId in DeleteCvPhotoQuerySchema', () => {
+    const emptyParsed: DeleteCvPhotoQuery = DeleteCvPhotoQuerySchema.parse({});
+    expect(emptyParsed).toEqual({});
+
+    const undefinedParsed = DeleteCvPhotoQuerySchema.parse({ cvId: undefined });
+    expect(undefinedParsed).toEqual({ cvId: undefined });
+
+    const trimmed = DeleteCvPhotoQuerySchema.parse({
+      cvId: '  507f1f77bcf86cd799439011  ',
+    });
+    expect(trimmed).toEqual({ cvId: '507f1f77bcf86cd799439011' });
+
+    const maxLenId = 'a'.repeat(64);
+    expect(DeleteCvPhotoQuerySchema.parse({ cvId: maxLenId })).toEqual({
+      cvId: maxLenId,
+    });
+  });
+
+  it('rejects blank, overlong, or non-string cvId in DeleteCvPhotoQuerySchema', () => {
+    expect(DeleteCvPhotoQuerySchema.safeParse({ cvId: '' }).success).toBe(false);
+    expect(DeleteCvPhotoQuerySchema.safeParse({ cvId: '   ' }).success).toBe(false);
+    expect(DeleteCvPhotoQuerySchema.safeParse({ cvId: 'a'.repeat(65) }).success).toBe(false);
+    expect(DeleteCvPhotoQuerySchema.safeParse({ cvId: ['id1', 'id2'] }).success).toBe(false);
+    expect(DeleteCvPhotoQuerySchema.safeParse({ cvId: 12345 }).success).toBe(false);
+  });
+
+  it('accepts valid DeleteCvPhotoResponse payloads for deleted true and false', () => {
+    for (const ext of CV_PHOTO_ALLOWED_EXTENSIONS) {
+      const filename = `user-123_${VALID_UUID}.${ext}`;
+      const deletedTrue: DeleteCvPhotoResponse = DeleteCvPhotoResponseSchema.parse({
+        deleted: true,
+        filename,
+      });
+      const deletedFalse: DeleteCvPhotoResponse = DeleteCvPhotoResponseSchema.parse({
+        deleted: false,
+        filename,
+      });
+      expect(deletedTrue).toEqual({ deleted: true, filename });
+      expect(deletedFalse).toEqual({ deleted: false, filename });
+    }
+  });
+
+  it('rejects invalid filenames or non-boolean deleted flags in DeleteCvPhotoResponseSchema', () => {
+    expect(
+      DeleteCvPhotoResponseSchema.safeParse({
+        deleted: true,
+        filename: '../package.json',
+      }).success,
+    ).toBe(false);
+    expect(
+      DeleteCvPhotoResponseSchema.safeParse({
+        deleted: true,
+        filename: `user-123_${VALID_UUID}.svg`,
+      }).success,
+    ).toBe(false);
+    expect(
+      DeleteCvPhotoResponseSchema.safeParse({
+        deleted: 'yes',
+        filename: `user-123_${VALID_UUID}.png`,
+      }).success,
+    ).toBe(false);
   });
 });

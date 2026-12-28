@@ -391,6 +391,29 @@ export class InMemoryCvRepository implements CvRepository {
     return Array.from(referenced);
   }
 
+  async hasPhotoUrlForUser(userId: string, photoUrl: string): Promise<boolean> {
+    if (photoUrl.trim().length === 0) return false;
+    for (const cv of this.cvs.values()) {
+      if (cv.userId === userId && cv.content?.personal?.photoUrl === photoUrl) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async isPhotoUrlReferencedElsewhere(
+    photoUrl: string,
+    excludeCvId: string,
+  ): Promise<boolean> {
+    if (photoUrl.trim().length === 0) return false;
+    for (const cv of this.cvs.values()) {
+      if (cv.id !== excludeCvId && cv.content?.personal?.photoUrl === photoUrl) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   async deleteManyByUserId(userId: string): Promise<number> {
     let deleted = 0;
     for (const [id, cv] of this.cvs.entries()) {

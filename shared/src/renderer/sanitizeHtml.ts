@@ -19,7 +19,8 @@ const HREF_ATTR_RE =
   /(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i;
 
 const SAFE_URL_PROTOCOLS = ['http://', 'https://', 'mailto:'] as const;
-const DANGEROUS_URL_PREFIXES = ['javascript:', 'vbscript:', 'data:text/html'] as const;
+const DANGEROUS_URL_PREFIXES = ['javascript:', 'vbscript:'] as const;
+const SAFE_DATA_IMAGE_URL_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif)(?:;base64)?,/i;
 const TEMPLATE_URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href']);
 const ALLOWED_CSS_IMPORT_HOST = 'fonts.googleapis.com';
 const CSS_IMPORT_RE =
@@ -34,18 +35,16 @@ export function escapeHtml(value: string): string {
 function decodeBasicEntities(value: string): string {
   return value
     .replace(/&#x([0-9a-f]+);?/gi, (_m, hex: string) => {
-      const codePoint = Number.parseInt(hex, 16);
-      return codePoint >= 0 && codePoint <= 0x10ffff
-        ? String.fromCodePoint(codePoint)
-        : '';
+      const cp = Number.parseInt(hex, 16);
+      return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
     })
     .replace(/&#([0-9]+);?/g, (_m, dec: string) => {
-      const codePoint = Number.parseInt(dec, 10);
-      return codePoint >= 0 && codePoint <= 0x10ffff
-        ? String.fromCodePoint(codePoint)
-        : '';
+      const cp = Number.parseInt(dec, 10);
+      return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
     })
     .replace(/&colon;/gi, ':')
+    .replace(/&sol;/gi, '/')
+    .replace(/&plus;/gi, '+')
     .replace(/&tab;/gi, '\t')
     .replace(/&newline;/gi, '\n')
     .replace(/&amp;/gi, '&');
@@ -63,13 +62,13 @@ function stripControlAndWhitespace(value: string): string {
 }
 
 function isSafeHref(rawHref: string): boolean {
-  const decoded = decodeBasicEntities(rawHref);
-  const normalized = stripControlAndWhitespace(decoded).toLowerCase();
+  const normalized = stripControlAndWhitespace(decodeBasicEntities(rawHref)).toLowerCase();
   return SAFE_URL_PROTOCOLS.some((protocol) => normalized.startsWith(protocol));
 }
 
 function isDangerousUrl(rawUrl: string): boolean {
   const normalized = stripControlAndWhitespace(decodeBasicEntities(rawUrl)).toLowerCase();
+  if (normalized.startsWith('data:')) return !SAFE_DATA_IMAGE_URL_RE.test(normalized);
   return DANGEROUS_URL_PREFIXES.some((prefix) => normalized.startsWith(prefix));
 }
 

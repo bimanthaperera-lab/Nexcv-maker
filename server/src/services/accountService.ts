@@ -19,7 +19,7 @@ import {
 import { toUserProfile, type UserRepository } from '../repositories/userRepository.js';
 import { AppError } from '../utils/appError.js';
 import { signAccessToken, signRefreshToken } from '../utils/jwt.js';
-import { deleteOwnedUploadFiles } from '../utils/uploadCleanup.js';
+import { cleanupAllOwnedUserPhotos } from '../utils/uploadCleanup.js';
 
 const PROD_BCRYPT_ROUNDS = 12;
 const TEST_BCRYPT_ROUNDS = 4;
@@ -182,16 +182,21 @@ export class AccountService {
       this.usageQuotaRepo.deleteManyByUserId(userId),
     ]);
 
-    const referencedPhotoUrls = new Set(
-      await this.cvRepo.findReferencedPhotoUrls(photoUrls),
-    );
-    const unreferencedPhotoUrls = photoUrls.filter((url) => !referencedPhotoUrls.has(url));
-
-    const deletedPhotoFilesCount = await deleteOwnedUploadFiles(
-      this.env.UPLOAD_DIR,
-      userId,
-      unreferencedPhotoUrls,
-    );
+    let deletedPhotoFilesCount = 0;
+    try {
+      deletedPhotoFilesCount = await cleanupAllOwnedUserPhotos(
+        this.env.UPLOAD_DIR,
+        userId,
+        photoUrls,
+        this.cvRepo,
+      );
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : 'UNKNOWN';
+      console.warn('[accountService] Post-delete photo cleanup failed', { code });
+    }
 
     return {
       deleted: true,

@@ -81,8 +81,8 @@ flowchart LR
 | **[Sprint 7](#sprint-7--template-studio-safety-visual-templatepicker--admin-qa-done)** | Admin Portal & Templates | Template Studio Safety, Visual `TemplatePicker` & Admin QA | Medium | 6 / 6 | **Done** | Runnable visual `TemplatePicker` with category filters/fallbacks, frontend admin/picker tests & Admin QA |
 | **[Sprint 8](#sprint-8--account-settings-modal-dashboard-quota-strip--security-apis-done)** | Account Settings & CV Media | Account Settings Modal, Dashboard Quota Strip & Security APIs | High | 5 / 5 | **Done** | Compact monthly quota strip on `/dashboard` + lightweight `AccountSettingsModal` (edit name, change password with `tokenVersion++`, Sign Out All Devices, password-confirmed Delete Account) |
 | **[Sprint 9](#sprint-9--hardened-cv-photo-upload-api-security-core-done)** | Account Settings & CV Media | Hardened CV Photo Upload API (Security Core) | High | 5 / 5 | **Done** | Magic-byte-verified `POST /api/v1/uploads/photo` with 2 MB limit, UUID filenames, safe headers & rate limit |
-| **[Sprint 10](#sprint-10--cv-photo-ownership-cleanup--builder-upload-ui-planned)** | Account Settings & CV Media | CV Photo Ownership, Cleanup & Builder Upload UI | Medium | 0 / 5 | **Planned (Next)** | Runnable CV headshot upload/preview/replace/delete inside CV Builder (`PersonalSectionForm` -> A4 preview) with path-safety & orphan cleanup |
-| **[Sprint 11](#sprint-11--account-settings--cv-media-security-test-suite--phase-qa-planned)** | Account Settings & CV Media | Account Settings & CV Media Security Test Suite & Phase QA | Medium | 0 / 3 | **Planned** | Full backend security tests (spoofed bytes, traversal, IDOR, auth rotation), frontend tests & Phase QA |
+| **[Sprint 10](#sprint-10--cv-photo-ownership-cleanup--builder-upload-ui-done)** | Account Settings & CV Media | CV Photo Ownership, Cleanup & Builder Upload UI | Medium | 5 / 5 | **Done** | Runnable CV headshot upload/preview/replace/delete inside CV Builder (`PersonalSectionForm` -> A4 preview) with path-safety & orphan cleanup |
+| **[Sprint 11](#sprint-11--account-settings--cv-media-security-test-suite--phase-qa-planned)** | Account Settings & CV Media | Account Settings & CV Media Security Test Suite & Phase QA | Medium | 0 / 3 | **Planned (Next)** | Full backend security tests (spoofed bytes, traversal, IDOR, auth rotation), frontend tests & Phase QA |
 | **[Sprint 12](#sprint-12--puppeteer-a4-pdf-engine--real-builder-download-end-to-end-planned)** | Core Export Engine | Puppeteer A4 PDF Engine & Real Builder Download End-to-End | High | 0 / 5 | **Planned** | Click **Export PDF** in Builder to stream a real pixel-exact A4 PDF with inlined local CV photos |
 | **[Sprint 13](#sprint-13--puppeteer-ssrf-isolation--browser-lifecycle-hardening-planned)** | Core Export Engine | Puppeteer SSRF Isolation & Browser Lifecycle Hardening | High | 0 / 3 | **Planned** | Outbound SSRF blocking, render timeouts, bounded concurrency semaphore & clean `SIGINT`/`SIGTERM` shutdown |
 | **[Sprint 14](#sprint-14--atomic-monthly-pdf-quotas-builder-quota-ux--pdf-qa-planned)** | Core Export Engine | Atomic Monthly PDF Quotas, Builder Quota UX & PDF QA | Medium | 0 / 7 | **Planned** | Plan-based atomic `pdfExportCount` with rollback, Builder quota badge & `429`/timeout UX, PDF/SSRF tests & QA |
@@ -322,20 +322,20 @@ flowchart LR
 
 ---
 
-### Sprint 10 — CV Photo Ownership, Cleanup & Builder Upload UI `[PLANNED]`
+### Sprint 10 — CV Photo Ownership, Cleanup & Builder Upload UI `[DONE]`
 
-> **Release Phase:** Account Settings & CV Media (3 of 4) | **Complexity:** Medium (Vertical Feature) | **Progress:** `0 / 5 tasks done`  
+> **Release Phase:** Account Settings & CV Media (3 of 4) | **Complexity:** Medium (Vertical Feature) | **Progress:** `5 / 5 tasks done`  
 > **Runnable Deliverable:** Upload, preview, replace, and delete CV headshot photos directly inside the CV Builder (`PersonalSectionForm` -> live A4 preview) with path-traversal protection and automatic orphan file cleanup.  
-> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
+> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review (`PASS`) -> Commit & Push `dev`.
 
 #### Ownership Enforcement, Path-Traversal Safety & Orphan Cleanup
-- [ ] **S10-T01** `[Security]` Implement strict filename allowlist regex (UUID + whitelisted extension) and resolved-path containment check inside `UPLOAD_DIR` to eliminate path-traversal (`../`) risks.
-- [ ] **S10-T02** `[Backend]` Implement `DELETE /api/v1/uploads/photo/:filename` verifying authenticated ownership against user-owned `Cv.content.personal.photoUrl` before deleting from disk.
-- [ ] **S10-T03** `[Backend]` Clean up previous CV photo file automatically on photo replacement and integrate CV photo cleanup into CV delete, Admin user delete, and User self-delete flows.
+- [x] **S10-T01** `[Security]` Implement strict filename allowlist regex (UUID + whitelisted extension) and resolved-path containment check inside `UPLOAD_DIR` to eliminate path-traversal (`../`) risks.
+- [x] **S10-T02** `[Backend]` Implement `DELETE /api/v1/uploads/photo/:filename` verifying authenticated ownership against user-owned `Cv.content.personal.photoUrl` before deleting from disk.
+- [x] **S10-T03** `[Backend]` Clean up previous CV photo file automatically on photo replacement and integrate CV photo cleanup into CV delete, Admin user delete, and User self-delete flows.
 
 #### Builder CV Photo Upload UX
-- [ ] **S10-T04** `[Frontend]` Build reusable `CvPhotoUploadControl` component (drag/drop or file picker, client-side size/type pre-check, upload progress, preview thumbnail, remove action).
-- [ ] **S10-T05** `[Frontend]` Integrate `CvPhotoUploadControl` into `PersonalSectionForm` (syncing `personal.photoUrl`) and verify clean rendering inside `LiveA4Preview` and `@nexcv/shared` `renderCvHtml`.
+- [x] **S10-T04** `[Frontend]` Build reusable `CvPhotoUploadControl` component (drag/drop or file picker, client-side size/type pre-check, upload progress, preview thumbnail, remove action).
+- [x] **S10-T05** `[Frontend]` Integrate `CvPhotoUploadControl` into `PersonalSectionForm` (syncing `personal.photoUrl`) and verify clean rendering inside `LiveA4Preview` and `@nexcv/shared` `renderCvHtml`.
 
 ---
 

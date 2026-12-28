@@ -2,11 +2,20 @@ import { renderCvHtml, type CvSectionKey } from '@nexcv/shared';
 import { FileText, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useMemo } from 'react';
 import { Badge, Button } from '../../../components/ui';
+import { resolveCvPhotoDisplayUrl } from '../api/uploadApi';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
 import type { StudioCvDraft } from '../store/types';
 
 const A4_WIDTH_PX = 794;
 const A4_HEIGHT_PX = 1123;
+const UNSAFE_PHOTO_PREFIXES = ['javascript:', 'vbscript:', 'data:text/html', 'data:image/svg+xml'] as const;
+const SAFE_PHOTO_PREFIXES = ['/uploads/', 'http://', 'https://', 'data:image/jpeg;', 'data:image/png;', 'data:image/webp;'] as const;
+
+function isSafePreviewPhotoUrl(rawUrl: string): boolean {
+  const compact = Array.from(rawUrl).filter((ch) => { const c = ch.charCodeAt(0); return c > 0x20 && c !== 0x7f; }).join('').toLowerCase();
+  if (!compact || UNSAFE_PHOTO_PREFIXES.some((p) => compact.startsWith(p))) return false;
+  return SAFE_PHOTO_PREFIXES.some((p) => compact.startsWith(p));
+}
 
 function WireframeSheet({ draft }: { draft: StudioCvDraft }) {
   const { content, design } = draft;
@@ -194,6 +203,11 @@ function WireframeSheet({ draft }: { draft: StudioCvDraft }) {
     return null;
   };
 
+  const safePhotoSrc = isSafePreviewPhotoUrl(content.personal.photoUrl)
+    ? resolveCvPhotoDisplayUrl(content.personal.photoUrl)
+    : '';
+  const photoAlt = content.personal.fullName.trim() ? `${content.personal.fullName.trim()} headshot` : 'Profile photo';
+
   return (
     <div
       className="h-full w-full bg-surface p-12 text-ink box-border"
@@ -203,18 +217,15 @@ function WireframeSheet({ draft }: { draft: StudioCvDraft }) {
         lineHeight: design.lineHeight,
       }}
     >
-      <header className="border-b-2 pb-4" style={{ borderColor: design.accentColor }}>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">
-          {content.personal.fullName || 'Your full name'}
-        </h1>
-        {content.personal.headline && (
-          <p className="mt-0.5 text-sm font-medium" style={{ color: design.accentColor }}>
-            {content.personal.headline}
-          </p>
+      <header className={safePhotoSrc ? 'flex items-start gap-4 border-b-2 pb-4' : 'border-b-2 pb-4'} style={{ borderColor: design.accentColor }}>
+        {safePhotoSrc && (
+          <img src={safePhotoSrc} alt={photoAlt} className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover" />
         )}
-        {contactItems.length > 0 && (
-          <p className="mt-2 text-[11.5px] text-ink-secondary">{contactItems.join('  |  ')}</p>
-        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">{content.personal.fullName || 'Your full name'}</h1>
+          {content.personal.headline && <p className="mt-0.5 text-sm font-medium" style={{ color: design.accentColor }}>{content.personal.headline}</p>}
+          {contactItems.length > 0 && <p className="mt-2 text-[11.5px] text-ink-secondary">{contactItems.join('  |  ')}</p>}
+        </div>
       </header>
 
       {design.sectionOrder.map((key) => renderSection(key))}
@@ -230,8 +241,13 @@ export function LiveA4Preview() {
 
   const renderedTemplateDoc = useMemo(() => {
     if (!activeTemplateBundle) return null;
+    const previewPhotoUrl = resolveCvPhotoDisplayUrl(draft.content.personal.photoUrl);
     return renderCvHtml(
-      { title: draft.title, design: draft.design, content: draft.content },
+      {
+        title: draft.title,
+        design: draft.design,
+        content: { ...draft.content, personal: { ...draft.content.personal, photoUrl: previewPhotoUrl } },
+      },
       { html: activeTemplateBundle.html, css: activeTemplateBundle.css },
       { forPdf: false },
     );

@@ -579,6 +579,79 @@ describe('renderCvHtml', () => {
     expect(html).toContain('<div class="sk">Empty|NONE</div>');
     expect(html).toContain('<div class="pr">NexCV|2024 – 2025|React · Express · MongoDB|H</div>');
   });
+
+  it('renders relative and origin-resolved /uploads/ personal.photoUrl values cleanly (TC-UPL-011)', () => {
+    const relativeUrl = '/uploads/user-1_550e8400-e29b-41d4-a716-446655440000.png';
+    const absoluteUrl = `http://localhost:5173${relativeUrl}`;
+    const template = {
+      html: '{{#personal.photoUrl}}<img class="cv-photo" src="{{personal.photoUrl}}" alt="{{personal.fullName}}" />{{/personal.photoUrl}}',
+      css: '',
+    };
+
+    const relativeCv = makeSampleCv();
+    relativeCv.content.personal.photoUrl = relativeUrl;
+    const relativeHtml = renderCvHtml(relativeCv, template);
+    expect(relativeHtml).toContain(`src="${relativeUrl}"`);
+
+    const absoluteCv = makeSampleCv();
+    absoluteCv.content.personal.photoUrl = absoluteUrl;
+    const absoluteHtml = renderCvHtml(absoluteCv, template);
+    expect(absoluteHtml).toContain(`src="${absoluteUrl}"`);
+  });
+
+  it('strips javascript: and data:image/svg+xml protocols from personal.photoUrl while preserving safe raster data URIs', () => {
+    const template = {
+      html: '{{#personal.photoUrl}}<img class="cv-photo" src="{{personal.photoUrl}}" alt="Photo" />{{/personal.photoUrl}}',
+      css: '',
+    };
+
+    const jsCv = makeSampleCv();
+    jsCv.content.personal.photoUrl = 'javascript:alert(1)';
+    const jsHtml = renderCvHtml(jsCv, template);
+    expect(jsHtml).not.toMatch(/javascript:/i);
+    expect(jsHtml).not.toMatch(/src="javascript:/i);
+
+    const svgCv = makeSampleCv();
+    svgCv.content.personal.photoUrl = 'data:image/svg+xml,<svg onload=alert(1)>';
+    const svgHtml = renderCvHtml(svgCv, template);
+    expect(svgHtml).not.toMatch(/data:image\/svg\+xml/i);
+    expect(svgHtml).not.toContain('onload');
+
+    const rasterCv = makeSampleCv();
+    rasterCv.content.personal.photoUrl = 'data:image/png;base64,iVBORw0KGgo=';
+    const rasterHtml = renderCvHtml(rasterCv, template);
+    expect(rasterHtml).toContain('src="data:image/png;base64,iVBORw0KGgo="');
+  });
+
+  it('blocks HTML5 entity-encoded SVG/HTML data URIs and non-raster data: URIs while keeping safe raster data URIs and /uploads/ URLs', () => {
+    const cv = makeSampleCv();
+    const html = renderCvHtml(cv, {
+      html: [
+        '<a href="data:image&sol;svg&plus;xml,<svg onload=alert(1)>">entity-svg-link</a>',
+        '<img src="data:image&sol;svg&plus;xml;base64,PHN2Zz4=" alt="entity-svg-img" />',
+        '<a href="data:text&sol;html,<script>alert(1)</script>">entity-html-link</a>',
+        '<a href="data:application/xhtml+xml,<html/>">xhtml-link</a>',
+        '<a href="data:text/xml,<x/>">text-xml-link</a>',
+        '<a href="data:application/xml,<x/>">app-xml-link</a>',
+        '<img src="data:image/png;base64,iVBORw0KGgo=" alt="safe-raster" />',
+        '<img src="/uploads/user-1_550e8400-e29b-41d4-a716-446655440000.png" alt="safe-upload" />',
+      ].join(''),
+      css: '',
+    });
+
+    const bodyMatch = html.match(/<body>([\s\S]*)<\/body>/i);
+    const body = bodyMatch?.[1] ?? '';
+
+    expect(body).not.toMatch(/href\s*=\s*"data:/i);
+    expect(body).not.toMatch(/src\s*=\s*"data:image&sol;/i);
+    expect(body).not.toMatch(/data:image&sol;svg&plus;xml/i);
+    expect(body).not.toMatch(/data:text&sol;html/i);
+    expect(body).not.toMatch(/data:application\/xhtml\+xml/i);
+    expect(body).not.toMatch(/data:text\/xml/i);
+    expect(body).not.toMatch(/data:application\/xml/i);
+    expect(body).toContain('src="data:image/png;base64,iVBORw0KGgo="');
+    expect(body).toContain('src="/uploads/user-1_550e8400-e29b-41d4-a716-446655440000.png"');
+  });
 });
 
 describe('Admin & auth shared schemas', () => {

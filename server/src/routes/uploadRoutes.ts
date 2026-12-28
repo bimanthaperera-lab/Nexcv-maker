@@ -24,15 +24,33 @@ export function createUploadApiRouter({
   uploadController,
 }: UploadApiRouterDeps): Router {
   const router = Router();
-  const handlers: RequestHandler[] = [
+  const authGuardHandlers: RequestHandler[] = [
     requireDb,
     requireAuth,
     ...(uploadRateLimiter ? [uploadRateLimiter] : []),
-    photoUploadMiddleware,
-    asyncHandler(uploadController.uploadPhoto),
   ];
 
-  router.post('/photo', ...handlers);
+  router.post(
+    '/photo',
+    ...authGuardHandlers,
+    photoUploadMiddleware,
+    asyncHandler(uploadController.uploadPhoto),
+  );
+  router.delete(
+    '/photo/:filename',
+    ...authGuardHandlers,
+    asyncHandler(uploadController.deletePhoto),
+  );
+  router.delete(
+    '/photo',
+    ...authGuardHandlers,
+    asyncHandler(uploadController.rejectInvalidPhotoPath),
+  );
+  router.delete(
+    '/photo/*',
+    ...authGuardHandlers,
+    asyncHandler(uploadController.rejectInvalidPhotoPath),
+  );
 
   return router;
 }

@@ -21,6 +21,7 @@ import {
   type UserRepository,
 } from '../repositories/userRepository.js';
 import { AppError } from '../utils/appError.js';
+import { cleanupAllOwnedUserPhotos } from '../utils/uploadCleanup.js';
 
 const MAX_LIST_LIMIT = 100;
 const DEFAULT_PAGE = 1;
@@ -30,6 +31,7 @@ export interface AdminUsersServiceDeps {
   userRepo: UserRepository;
   cvRepo: CvRepository;
   usageQuotaRepo: UsageQuotaRepository;
+  uploadDir?: string;
 }
 
 export interface ListAdminUsersResult {
@@ -66,11 +68,13 @@ export class AdminUsersService {
   private readonly userRepo: UserRepository;
   private readonly cvRepo: CvRepository;
   private readonly usageQuotaRepo: UsageQuotaRepository;
+  private readonly uploadDir: string | undefined;
 
   constructor(deps: AdminUsersServiceDeps) {
     this.userRepo = deps.userRepo;
     this.cvRepo = deps.cvRepo;
     this.usageQuotaRepo = deps.usageQuotaRepo;
+    this.uploadDir = deps.uploadDir;
   }
 
   async listUsers(query: AdminUserListQuery): Promise<ListAdminUsersResult> {
@@ -220,6 +224,8 @@ export class AdminUsersService {
       }
     }
 
+    const photoUrls = await this.cvRepo.findPhotoUrlsByUserId(target.id);
+
     const deleted = await this.userRepo.deleteById(target.id);
     if (!deleted) {
       throw new AppError(404, 'NOT_FOUND', 'User not found');
@@ -229,6 +235,25 @@ export class AdminUsersService {
       this.cvRepo.deleteManyByUserId(target.id),
       this.usageQuotaRepo.deleteManyByUserId(target.id),
     ]);
+
+    if (this.uploadDir) {
+      try {
+        await cleanupAllOwnedUserPhotos(
+          this.uploadDir,
+          target.id,
+          photoUrls,
+          this.cvRepo,
+        );
+      } catch (error) {
+        const code =
+          typeof error === 'object' && error !== null && 'code' in error
+            ? String((error as { code?: unknown }).code)
+            : 'UNKNOWN';
+        console.warn('[adminUsersService] Post-delete photo cleanup failed', {
+          code,
+        });
+      }
+    }
 
     return {
       deleted: true,

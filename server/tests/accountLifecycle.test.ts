@@ -9,7 +9,7 @@ import {
   createEmptyCvContent,
 } from '@nexcv/shared';
 import request from 'supertest';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
@@ -369,5 +369,116 @@ describe('Account Lifecycle API (logout-all & self-delete)', () => {
     expect(await pathExists(victimFilePath)).toBe(true);
     expect(await pathExists(unscopedFilePath)).toBe(true);
     expect(await pathExists(referencedFilePath)).toBe(true);
+  });
+
+  it('TC-UPL-009: sweeps unreferenced canonical owner orphans alongside CV-referenced photos on DELETE /api/v1/users/me', async () => {
+    const { uploadDir } = await createTempUploadSandbox();
+    const { app, cvRepo } = createTestHarness(uploadDir);
+
+    const { userId, cookies } = await registerUser(app, {
+      name: 'Orphan Sweeper',
+      email: 'orphan-sweeper@example.com',
+      password: 'Password123!',
+    });
+    const { userId: otherUserId } = await registerUser(app, {
+      name: 'Other Owner',
+      email: 'other-owner@example.com',
+      password: 'Password123!',
+    });
+
+    const cvPhotoName = `${userId}_550e8400-e29b-41d4-a716-446655440001.png`;
+    const orphanPhotoName = `${userId}_550e8400-e29b-41d4-a716-446655440002.webp`;
+    const stillReferencedName = `${userId}_550e8400-e29b-41d4-a716-446655440003.jpg`;
+    const otherUserPhotoName = `${otherUserId}_550e8400-e29b-41d4-a716-446655440004.png`;
+
+    await Promise.all([
+      fs.writeFile(path.join(uploadDir, cvPhotoName), 'cv-photo-bytes'),
+      fs.writeFile(path.join(uploadDir, orphanPhotoName), 'orphan-bytes'),
+      fs.writeFile(path.join(uploadDir, stillReferencedName), 'referenced-bytes'),
+      fs.writeFile(path.join(uploadDir, otherUserPhotoName), 'other-user-bytes'),
+    ]);
+
+    await createCvWithPhoto(cvRepo, userId, 'Owned CV', `/uploads/${cvPhotoName}`);
+    await createCvWithPhoto(cvRepo, otherUserId, 'Other Ref CV', `/uploads/${stillReferencedName}`);
+
+    const res = await request(app)
+      .delete('/api/v1/users/me')
+      .set('Cookie', cookies)
+      .send({ password: 'Password123!' });
+
+    expect(res.status).toBe(200);
+    expect(DeleteAccountResponseSchema.parse(res.body.data)).toEqual({
+      deleted: true,
+      userId,
+      deletedCvsCount: 1,
+      deletedQuotasCount: 0,
+      deletedPhotoFilesCount: 2,
+    });
+
+    expect(await pathExists(path.join(uploadDir, cvPhotoName))).toBe(false);
+    expect(await pathExists(path.join(uploadDir, orphanPhotoName))).toBe(false);
+    expect(await pathExists(path.join(uploadDir, stillReferencedName))).toBe(true);
+    expect(await pathExists(path.join(uploadDir, otherUserPhotoName))).toBe(true);
+  });
+
+  it('completes DELETE /api/v1/users/me cleanly with deletedPhotoFilesCount: 0 when post-commit photo cleanup fails (ENOTDIR)', async () => {
+    const { rootDir } = await createTempUploadSandbox();
+    const fileAsUploadDir = path.join(rootDir, 'not-a-directory');
+    await fs.writeFile(fileAsUploadDir, 'regular-file-blocking-readdir');
+
+    const { app, userRepo, cvRepo, usageQuotaRepo } = createTestHarness(fileAsUploadDir);
+    const { userId, cookies } = await registerUser(app, {
+      name: 'Cleanup Failure User',
+      email: 'cleanup-fail@example.com',
+      password: 'Password123!',
+    });
+
+    await createCvWithPhoto(
+      cvRepo,
+      userId,
+      'User CV',
+      `/uploads/${userId}_550e8400-e29b-41d4-a716-446655440010.png`,
+    );
+    const monthKey = getCurrentUtcMonthKey();
+    usageQuotaRepo.seedQuota({
+      userId,
+      monthKey,
+      pdfExportCount: 1,
+      aiSummaryCount: 0,
+      aiBulletsCount: 0,
+    });
+
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const deleteRes = await request(app)
+        .delete('/api/v1/users/me')
+        .set('Cookie', cookies)
+        .send({ password: 'Password123!' });
+
+      expect(deleteRes.status).toBe(200);
+      expect(deleteRes.body.success).toBe(true);
+      expect(DeleteAccountResponseSchema.parse(deleteRes.body.data)).toEqual({
+        deleted: true,
+        userId,
+        deletedCvsCount: 1,
+        deletedQuotasCount: 1,
+        deletedPhotoFilesCount: 0,
+      });
+
+      const clearedCookies = extractCookies(deleteRes.headers['set-cookie']);
+      expect(hasClearedCookie(clearedCookies, ACCESS_COOKIE_NAME)).toBe(true);
+      expect(hasClearedCookie(clearedCookies, REFRESH_COOKIE_NAME)).toBe(true);
+
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[accountService] Post-delete photo cleanup failed',
+        { code: 'ENOTDIR' },
+      );
+    } finally {
+      warnSpy.mockRestore();
+    }
+
+    expect(await userRepo.findById(userId)).toBeNull();
+    expect(await cvRepo.listByUser(userId)).toHaveLength(0);
+    expect(await usageQuotaRepo.findByUserIdsAndMonth([userId], monthKey)).toEqual({});
   });
 });

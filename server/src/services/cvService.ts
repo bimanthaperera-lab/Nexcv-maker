@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import {
+  CV_PHOTO_URL_REGEX,
   CV_SECTION_KEYS,
   createDefaultCvDesign,
   createEmptyCvContent,
@@ -13,9 +14,79 @@ import {
 
 import type { CvRepository } from '../repositories/cvRepository.js';
 import { AppError } from '../utils/appError.js';
+import { deleteUnreferencedOwnedUploadFiles } from '../utils/uploadCleanup.js';
+import {
+  extractCanonicalPhotoFilename,
+  isPhotoFilenameOwnedBy,
+} from '../utils/uploadPathSafety.js';
 
 const MAX_TITLE_LENGTH = 160;
 const COPY_SUFFIX = ' (Copy)';
+
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isValidExternalHttpUrl(value: string): boolean {
+  if (hasControlChar(value)) {
+    return false;
+  }
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function assertValidOwnedCvPhotoUrl(
+  userId: string,
+  photoUrl: string | undefined,
+): void {
+  if (photoUrl === undefined) {
+    return;
+  }
+
+  const trimmed = photoUrl.trim();
+  if (trimmed.length === 0) {
+    return;
+  }
+
+  if (CV_PHOTO_URL_REGEX.test(trimmed)) {
+    const filename = extractCanonicalPhotoFilename(trimmed);
+    if (!filename) {
+      throw new AppError(400, 'BAD_REQUEST', 'Invalid photo URL.');
+    }
+
+    if (!isPhotoFilenameOwnedBy(filename, userId)) {
+      throw new AppError(
+        403,
+        'FORBIDDEN',
+        'You do not have permission to use this photo.',
+      );
+    }
+    return;
+  }
+
+  if (isValidExternalHttpUrl(trimmed)) {
+    return;
+  }
+
+  throw new AppError(400, 'BAD_REQUEST', 'Invalid photo URL.');
+}
+
+function getSafeErrorCode(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    return String((error as { code?: unknown }).code);
+  }
+  return 'UNKNOWN';
+}
 
 function normalizeSectionOrder(order: CvSectionKey[]): CvSectionKey[] {
   const seen = new Set<CvSectionKey>(['personal']);
@@ -72,17 +143,18 @@ function buildCopyTitle(originalTitle: string): string {
 }
 
 export class CvService {
-  private readonly cvRepo: CvRepository;
-
-  constructor(cvRepo: CvRepository) {
-    this.cvRepo = cvRepo;
-  }
+  constructor(
+    private readonly cvRepo: CvRepository,
+    private readonly uploadDir?: string,
+  ) {}
 
   async listUserCvs(userId: string): Promise<CvDocument[]> {
     return this.cvRepo.listByUser(userId);
   }
 
   async createCv(userId: string, input: CreateCvInput): Promise<CvDocument> {
+    assertValidOwnedCvPhotoUrl(userId, input.content?.personal?.photoUrl);
+
     const design = normalizeDesign(createDefaultCvDesign(), input.design);
     const content = input.content
       ? {
@@ -124,6 +196,9 @@ export class CvService {
       throw new AppError(404, 'NOT_FOUND', 'Resume not found');
     }
 
+    assertValidOwnedCvPhotoUrl(userId, input.content?.personal?.photoUrl);
+    const previousPhotoUrl = existing.content.personal.photoUrl;
+
     const nextDesign = input.design
       ? normalizeDesign(existing.design, input.design)
       : undefined;
@@ -149,19 +224,40 @@ export class CvService {
     if (!updated) {
       throw new AppError(404, 'NOT_FOUND', 'Resume not found');
     }
+
+    if (
+      previousPhotoUrl &&
+      updated.content.personal.photoUrl !== previousPhotoUrl
+    ) {
+      await this.cleanupUnreferencedPhotoAfterCommit(userId, previousPhotoUrl);
+    }
+
     return updated;
   }
 
   async deleteUserCv(userId: string, cvId: string): Promise<void> {
     this.assertValidId(cvId);
+    const existing = await this.cvRepo.findByIdForUser(cvId, userId);
+    if (!existing) {
+      throw new AppError(404, 'NOT_FOUND', 'Resume not found');
+    }
+
     const deleted = await this.cvRepo.deleteForUser(cvId, userId);
     if (!deleted) {
       throw new AppError(404, 'NOT_FOUND', 'Resume not found');
+    }
+
+    if (existing.content.personal.photoUrl) {
+      await this.cleanupUnreferencedPhotoAfterCommit(
+        userId,
+        existing.content.personal.photoUrl,
+      );
     }
   }
 
   async duplicateUserCv(userId: string, cvId: string): Promise<CvDocument> {
     const source = await this.getUserCvById(userId, cvId);
+    assertValidOwnedCvPhotoUrl(userId, source.content.personal.photoUrl);
     return this.cvRepo.create({
       userId,
       title: buildCopyTitle(source.title),
@@ -174,6 +270,28 @@ export class CvService {
   private assertValidId(id: string): void {
     if (!this.cvRepo.isValidId(id)) {
       throw new AppError(400, 'BAD_REQUEST', 'Invalid resume identifier');
+    }
+  }
+
+  private async cleanupUnreferencedPhotoAfterCommit(
+    userId: string,
+    photoUrl: string,
+  ): Promise<void> {
+    if (!this.uploadDir) {
+      return;
+    }
+
+    try {
+      await deleteUnreferencedOwnedUploadFiles(
+        this.uploadDir,
+        userId,
+        [photoUrl],
+        this.cvRepo,
+      );
+    } catch (error) {
+      console.warn('[cvService] Post-commit photo cleanup failed', {
+        code: getSafeErrorCode(error),
+      });
     }
   }
 }

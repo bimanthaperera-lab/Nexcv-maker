@@ -5,12 +5,15 @@ import path from 'node:path';
 import {
   CV_PHOTO_FILENAME_REGEX,
   CV_PHOTO_URL_REGEX,
+  createDefaultCvDesign,
+  createEmptyCvContent,
 } from '@nexcv/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { UploadService } from '../src/services/uploadService.js';
 import { AppError } from '../src/utils/appError.js';
 import { deleteOwnedUploadFiles } from '../src/utils/uploadCleanup.js';
+import { InMemoryCvRepository } from './helpers/inMemoryRepos.js';
 
 const VALID_JPEG = Buffer.from([
   0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01,
@@ -287,6 +290,137 @@ describe('UploadService', () => {
         [uploadDir, tempRoot, outsideSecret],
       );
       expect(err.message).toBe('Photo not found');
+    });
+  });
+
+  describe('deleteCvPhoto (TC-UPL-006, TC-UPL-007, TC-UPL-008)', () => {
+    let cvRepo: InMemoryCvRepository;
+    let ownedService: UploadService;
+
+    async function createCvWithPhoto(userId: string, photoUrl: string) {
+      const content = createEmptyCvContent();
+      content.personal.photoUrl = photoUrl;
+      return cvRepo.create({
+        userId,
+        title: 'Test Resume',
+        templateSlug: 'classic-minimal',
+        design: createDefaultCvDesign(),
+        content,
+      });
+    }
+
+    beforeEach(() => {
+      cvRepo = new InMemoryCvRepository();
+      ownedService = new UploadService(uploadDir, cvRepo);
+    });
+
+    it.each([
+      '../../.env',
+      '..\\..\\.env',
+      '%2e%2e%2fpackage.json',
+      'sub/file.png',
+      'not-a-uuid.png',
+      'user-1_550e8400-e29b-41d4-a716-446655440000.svg',
+      '',
+    ])(
+      'rejects traversal or invalid filename "%s" with 400 BAD_REQUEST (TC-UPL-006)',
+      async (badFilename) => {
+        const err = await expectAppError(
+          ownedService.deleteCvPhoto('user-1', badFilename),
+          400,
+          'BAD_REQUEST',
+          [uploadDir, tempRoot],
+        );
+        expect(err.message).toBe('Invalid photo filename.');
+      },
+    );
+
+    it('rejects cross-user deletion with 403 FORBIDDEN even if attacker references the URL (TC-UPL-007)', async () => {
+      const saved = await ownedService.saveCvPhoto('user-a', VALID_PNG);
+      await createCvWithPhoto('user-a', saved.photoUrl);
+      await createCvWithPhoto('user-b', saved.photoUrl);
+
+      const err = await expectAppError(
+        ownedService.deleteCvPhoto('user-b', saved.filename),
+        403,
+        'FORBIDDEN',
+        [uploadDir, tempRoot],
+      );
+      expect(err.message).toBe('You do not have permission to delete this photo.');
+      expect(await pathExists(path.join(uploadDir, saved.filename))).toBe(true);
+    });
+
+    it('returns 404 NOT_FOUND when owned filename is not referenced by any of the user CVs (TC-UPL-007)', async () => {
+      const saved = await ownedService.saveCvPhoto('user-a', VALID_PNG);
+
+      const err = await expectAppError(
+        ownedService.deleteCvPhoto('user-a', saved.filename),
+        404,
+        'NOT_FOUND',
+        [uploadDir, tempRoot],
+      );
+      expect(err.message).toBe('Photo not found');
+      expect(await pathExists(path.join(uploadDir, saved.filename))).toBe(true);
+    });
+
+    it('deletes owned CV-referenced photo from disk and returns deleted: true (TC-UPL-008)', async () => {
+      const saved = await ownedService.saveCvPhoto('user-a', VALID_PNG);
+      await createCvWithPhoto('user-a', saved.photoUrl);
+
+      const result = await ownedService.deleteCvPhoto('user-a', saved.filename);
+
+      expect(result).toEqual({ deleted: true, filename: saved.filename });
+      expect(await pathExists(path.join(uploadDir, saved.filename))).toBe(false);
+    });
+
+    it('preserves shared photo on disk when ?cvId is passed and another CV still references it, then deletes once unshared (TC-UPL-008)', async () => {
+      const saved = await ownedService.saveCvPhoto('user-a', VALID_PNG);
+      const cv1 = await createCvWithPhoto('user-a', saved.photoUrl);
+      const cv2 = await createCvWithPhoto('user-a', saved.photoUrl);
+
+      const sharedResult = await ownedService.deleteCvPhoto('user-a', saved.filename, {
+        cvId: cv1.id,
+      });
+      expect(sharedResult).toEqual({ deleted: false, filename: saved.filename });
+      expect(await pathExists(path.join(uploadDir, saved.filename))).toBe(true);
+
+      await cvRepo.deleteForUser(cv2.id, 'user-a');
+
+      const finalResult = await ownedService.deleteCvPhoto('user-a', saved.filename, {
+        cvId: cv1.id,
+      });
+      expect(finalResult).toEqual({ deleted: true, filename: saved.filename });
+      expect(await pathExists(path.join(uploadDir, saved.filename))).toBe(false);
+    });
+
+    it('returns 400 BAD_REQUEST on invalid cvId and 404 NOT_FOUND when cvId does not reference photo', async () => {
+      const saved = await ownedService.saveCvPhoto('user-a', VALID_PNG);
+      const otherCv = await createCvWithPhoto('user-a', '');
+
+      await expectAppError(
+        ownedService.deleteCvPhoto('user-a', saved.filename, { cvId: '   ' }),
+        400,
+        'BAD_REQUEST',
+      );
+
+      await expectAppError(
+        ownedService.deleteCvPhoto('user-a', saved.filename, { cvId: otherCv.id }),
+        404,
+        'NOT_FOUND',
+      );
+      expect(await pathExists(path.join(uploadDir, saved.filename))).toBe(true);
+    });
+
+    it('returns 404 NOT_FOUND when referenced photo is already missing from disk', async () => {
+      const missingFilename = 'user-a_550e8400-e29b-41d4-a716-446655440000.png';
+      await createCvWithPhoto('user-a', `/uploads/${missingFilename}`);
+
+      await expectAppError(
+        ownedService.deleteCvPhoto('user-a', missingFilename),
+        404,
+        'NOT_FOUND',
+        [uploadDir, tempRoot],
+      );
     });
   });
 });

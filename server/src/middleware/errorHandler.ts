@@ -12,6 +12,7 @@ const INVALID_PHOTO_UPLOAD_MESSAGE =
   "A single image file is required in the 'photo' field.";
 const REQUEST_PAYLOAD_TOO_LARGE_MESSAGE =
   'Request payload exceeds the maximum allowed size.';
+const INVALID_REQUEST_PATH_MESSAGE = 'Invalid request path.';
 
 function isPayloadTooLargeError(err: unknown): boolean {
   if (typeof err !== 'object' || err === null) {
@@ -116,6 +117,18 @@ export const errorHandler: ErrorRequestHandler = (
       error: {
         code: 'BAD_REQUEST',
         message: 'Malformed JSON request body',
+      },
+    };
+    res.status(400).json(response);
+    return;
+  }
+
+  if (err instanceof URIError) {
+    const response: ApiErrorResponse = {
+      success: false,
+      error: {
+        code: 'BAD_REQUEST',
+        message: INVALID_REQUEST_PATH_MESSAGE,
       },
     };
     res.status(400).json(response);

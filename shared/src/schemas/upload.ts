@@ -62,3 +62,16 @@ export const UploadCvPhotoResponseSchema = z
   });
 
 export type UploadCvPhotoResponse = z.infer<typeof UploadCvPhotoResponseSchema>;
+
+export const DeleteCvPhotoQuerySchema = z.object({
+  cvId: z.string().trim().min(1).max(64).optional(),
+});
+
+export type DeleteCvPhotoQuery = z.infer<typeof DeleteCvPhotoQuerySchema>;
+
+export const DeleteCvPhotoResponseSchema = z.object({
+  deleted: z.boolean(),
+  filename: CvPhotoFilenameSchema,
+});
+
+export type DeleteCvPhotoResponse = z.infer<typeof DeleteCvPhotoResponseSchema>;

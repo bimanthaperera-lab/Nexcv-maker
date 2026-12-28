@@ -154,9 +154,13 @@ export {
   CvPhotoFilenameSchema,
   CvPhotoMimeTypeSchema,
   CvPhotoUrlSchema,
+  DeleteCvPhotoQuerySchema,
+  DeleteCvPhotoResponseSchema,
   UploadCvPhotoResponseSchema,
   type CvPhotoExtension,
   type CvPhotoMimeType,
+  type DeleteCvPhotoQuery,
+  type DeleteCvPhotoResponse,
   type UploadCvPhotoResponse,
 } from './schemas/upload.js';
 

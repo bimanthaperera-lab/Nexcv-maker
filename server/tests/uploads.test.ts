@@ -5,7 +5,10 @@ import path from 'node:path';
 import {
   CV_PHOTO_FIELD_NAME,
   CV_PHOTO_MAX_SIZE_BYTES,
+  DeleteCvPhotoResponseSchema,
   UploadCvPhotoResponseSchema,
+  createDefaultCvDesign,
+  createEmptyCvContent,
 } from '@nexcv/shared';
 import express from 'express';
 import jwt from 'jsonwebtoken';
@@ -68,15 +71,37 @@ function assertConsumerSafeError(body: unknown, uploadDir: string): void {
 function createUploadHarness(uploadDir: string, uploadRateLimit?: RateLimitConfig) {
   const env = parseEnv({ NODE_ENV: 'test', UPLOAD_DIR: uploadDir });
   const userRepo = new InMemoryUserRepository();
+  const cvRepo = new InMemoryCvRepository();
   const app = createApp(env, {
     userRepo,
     templateRepo: new InMemoryTemplateRepository(),
-    cvRepo: new InMemoryCvRepository(),
+    cvRepo,
     usageQuotaRepo: new InMemoryUsageQuotaRepository(),
     bypassDbCheck: true,
     uploadRateLimit,
   });
-  return { app, userRepo, env };
+  return { app, userRepo, cvRepo, env };
+}
+
+async function createCvWithPhoto(
+  app: ReturnType<typeof createApp>,
+  cookies: string[],
+  title: string,
+  photoUrl: string,
+): Promise<string> {
+  const created = await request(app)
+    .post('/api/v1/cvs')
+    .set('Cookie', cookies)
+    .send({ title, templateSlug: null });
+  expect(created.status).toBe(201);
+  const cvId = created.body.data.id as string;
+
+  const updated = await request(app)
+    .patch(`/api/v1/cvs/${cvId}`)
+    .set('Cookie', cookies)
+    .send({ content: { personal: { photoUrl } } });
+  expect(updated.status).toBe(200);
+  return cvId;
 }
 
 async function registerUser(
@@ -322,5 +347,181 @@ describe('Uploads HTTP API (/api/v1/uploads & /uploads)', () => {
       error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request payload exceeds the maximum allowed size.' },
     });
     assertConsumerSafeError(entityRes.body, uploadDir);
+  });
+
+  it('TC-UPL-006: blocks path traversal, nested paths, empty filename, and non-UUID/disallowed extensions on DELETE without touching outside files', async () => {
+    const { app } = createUploadHarness(uploadDir);
+    const { userId, cookies } = await registerUser(app, 'upl006@example.com');
+    const outsideCanary = path.join(path.dirname(uploadDir), 'nexcv-delete-canary.txt');
+    await fs.writeFile(outsideCanary, 'intact');
+
+    try {
+      for (const unauthPath of [
+        '/api/v1/uploads/photo/%2e%2e%2fpackage.json',
+        '/api/v1/uploads/photo/sub/file.png',
+      ]) {
+        const res = await request(app).delete(unauthPath);
+        expect(res.status).toBe(401);
+        expect(res.body.error.code).toBe('UNAUTHORIZED');
+      }
+
+      const invalidDeletePaths = [
+        '/api/v1/uploads/photo/%2e%2e%2fpackage.json',
+        '/api/v1/uploads/photo/..%2f..%2f.env',
+        '/api/v1/uploads/photo/sub/file.png',
+        '/api/v1/uploads/photo',
+        '/api/v1/uploads/photo/not-a-uuid.png',
+        `/api/v1/uploads/photo/${userId}_550e8400-e29b-41d4-a716-446655440000.svg`,
+      ];
+
+      for (const badPath of invalidDeletePaths) {
+        const res = await request(app).delete(badPath).set('Cookie', cookies);
+        expect(res.status).toBe(400);
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('BAD_REQUEST');
+        assertConsumerSafeError(res.body, uploadDir);
+      }
+
+      expect(await fs.readFile(outsideCanary, 'utf8')).toBe('intact');
+    } finally {
+      await fs.rm(outsideCanary, { force: true });
+    }
+  });
+
+  it('TC-UPL-007: blocks cross-user CV photo deletion (403) and unreferenced owner deletion (404) while keeping files intact', async () => {
+    const { app, cvRepo } = createUploadHarness(uploadDir);
+    const userA = await registerUser(app, 'upl007-a@example.com');
+    const userB = await registerUser(app, 'upl007-b@example.com');
+
+    const uploadA = await uploadPhoto(app, userA.cookies, VALID_PNG, 'a.png', 'image/png');
+    expect(uploadA.status).toBe(201);
+    const { filename: filenameA, photoUrl: photoUrlA } = uploadA.body.data as {
+      filename: string;
+      photoUrl: string;
+    };
+
+    await createCvWithPhoto(app, userA.cookies, 'User A CV', photoUrlA);
+
+    const crossUserRes = await request(app)
+      .delete(`/api/v1/uploads/photo/${filenameA}`)
+      .set('Cookie', userB.cookies);
+    expect(crossUserRes.status).toBe(403);
+    expect(crossUserRes.body.error.code).toBe('FORBIDDEN');
+    assertConsumerSafeError(crossUserRes.body, uploadDir);
+
+    // Even if a legacy/direct DB row for User B references User A's photoUrl, filename prefix ownership still blocks with 403
+    const spoofedContent = createEmptyCvContent();
+    spoofedContent.personal.photoUrl = photoUrlA;
+    await cvRepo.create({
+      userId: userB.userId,
+      title: 'User B Spoofed CV',
+      templateSlug: null,
+      design: createDefaultCvDesign(),
+      content: spoofedContent,
+    });
+    const crossUserWithRefRes = await request(app)
+      .delete(`/api/v1/uploads/photo/${filenameA}`)
+      .set('Cookie', userB.cookies);
+    expect(crossUserWithRefRes.status).toBe(403);
+    expect(crossUserWithRefRes.body.error.code).toBe('FORBIDDEN');
+    expect(await listUploadFiles(uploadDir)).toContain(filenameA);
+
+    const getAfterCross = await request(app).get(photoUrlA);
+    expect(getAfterCross.status).toBe(200);
+
+    // User A deleting an uploaded photo not saved to any CV gets 404 and leaves file untouched
+    const unreferencedUpload = await uploadPhoto(
+      app,
+      userA.cookies,
+      VALID_JPEG,
+      'unused.jpg',
+      'image/jpeg',
+    );
+    expect(unreferencedUpload.status).toBe(201);
+    const unreferencedFilename = unreferencedUpload.body.data.filename as string;
+
+    const unrefRes = await request(app)
+      .delete(`/api/v1/uploads/photo/${unreferencedFilename}`)
+      .set('Cookie', userA.cookies);
+    expect(unrefRes.status).toBe(404);
+    expect(unrefRes.body.error.code).toBe('NOT_FOUND');
+    assertConsumerSafeError(unrefRes.body, uploadDir);
+    expect(await listUploadFiles(uploadDir)).toContain(unreferencedFilename);
+  });
+
+  it('TC-UPL-008: deletes owned referenced CV photo from disk and preserves shared photo while duplicated CV still references it', async () => {
+    const { app } = createUploadHarness(uploadDir);
+    const userA = await registerUser(app, 'upl008@example.com');
+
+    // Flow 1: delete without cvId removes file from disk and subsequent GET returns 404
+    const firstUpload = await uploadPhoto(app, userA.cookies, VALID_PNG, 'p1.png', 'image/png');
+    expect(firstUpload.status).toBe(201);
+    const { filename: firstFile, photoUrl: firstUrl } = firstUpload.body.data as {
+      filename: string;
+      photoUrl: string;
+    };
+    await createCvWithPhoto(app, userA.cookies, 'Primary CV', firstUrl);
+
+    const deleteDirect = await request(app)
+      .delete(`/api/v1/uploads/photo/${firstFile}`)
+      .set('Cookie', userA.cookies);
+    expect(deleteDirect.status).toBe(200);
+    expect(deleteDirect.body.success).toBe(true);
+    expect(DeleteCvPhotoResponseSchema.parse(deleteDirect.body.data)).toEqual({
+      deleted: true,
+      filename: firstFile,
+    });
+    expect(await listUploadFiles(uploadDir)).not.toContain(firstFile);
+
+    const getDeleted = await request(app).get(firstUrl);
+    expect(getDeleted.status).toBe(404);
+
+    // Flow 2: ?cvId=<id> preserves file while a duplicated CV still references it, then deletes once unreferenced elsewhere
+    const secondUpload = await uploadPhoto(app, userA.cookies, VALID_WEBP, 'p2.webp', 'image/webp');
+    expect(secondUpload.status).toBe(201);
+    const { filename: secondFile, photoUrl: secondUrl } = secondUpload.body.data as {
+      filename: string;
+      photoUrl: string;
+    };
+    const cv1Id = await createCvWithPhoto(app, userA.cookies, 'Original CV', secondUrl);
+    const dupRes = await request(app)
+      .post(`/api/v1/cvs/${cv1Id}/duplicate`)
+      .set('Cookie', userA.cookies);
+    expect(dupRes.status).toBe(201);
+    const cv2Id = dupRes.body.data.id as string;
+
+    const invalidQueryRes = await request(app)
+      .delete(`/api/v1/uploads/photo/${secondFile}?cvId=`)
+      .set('Cookie', userA.cookies);
+    expect(invalidQueryRes.status).toBe(400);
+    expect(invalidQueryRes.body.error.code).toBe('BAD_REQUEST');
+    assertConsumerSafeError(invalidQueryRes.body, uploadDir);
+
+    const preservedRes = await request(app)
+      .delete(`/api/v1/uploads/photo/${secondFile}?cvId=${cv1Id}`)
+      .set('Cookie', userA.cookies);
+    expect(preservedRes.status).toBe(200);
+    expect(DeleteCvPhotoResponseSchema.parse(preservedRes.body.data)).toEqual({
+      deleted: false,
+      filename: secondFile,
+    });
+    expect(await listUploadFiles(uploadDir)).toContain(secondFile);
+    expect((await request(app).get(secondUrl)).status).toBe(200);
+
+    const removeDupCv = await request(app)
+      .delete(`/api/v1/cvs/${cv2Id}`)
+      .set('Cookie', userA.cookies);
+    expect(removeDupCv.status).toBe(200);
+
+    const finalDeleteRes = await request(app)
+      .delete(`/api/v1/uploads/photo/${secondFile}?cvId=${cv1Id}`)
+      .set('Cookie', userA.cookies);
+    expect(finalDeleteRes.status).toBe(200);
+    expect(DeleteCvPhotoResponseSchema.parse(finalDeleteRes.body.data)).toEqual({
+      deleted: true,
+      filename: secondFile,
+    });
+    expect(await listUploadFiles(uploadDir)).not.toContain(secondFile);
+    expect((await request(app).get(secondUrl)).status).toBe(404);
   });
 });
