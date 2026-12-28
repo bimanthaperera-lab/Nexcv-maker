@@ -10,9 +10,15 @@ import { createAdminUsersController } from './controllers/adminUsersController.j
 import { createAuthController } from './controllers/authController.js';
 import { createCvController } from './controllers/cvController.js';
 import { createTemplateController } from './controllers/templateController.js';
+import { UploadController } from './controllers/uploadController.js';
 import { createRequireAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
-import { createAuthRateLimiter, type RateLimitConfig } from './middleware/rateLimit.js';
+import { createPhotoUploadMiddleware } from './middleware/photoUpload.js';
+import {
+  createAuthRateLimiter,
+  createUploadRateLimiter,
+  type RateLimitConfig,
+} from './middleware/rateLimit.js';
 import { createRequireDb } from './middleware/requireDb.js';
 import { MongooseCvRepository, type CvRepository } from './repositories/cvRepository.js';
 import {
@@ -37,12 +43,17 @@ import {
   createAdminTemplateRouter,
   createPublicTemplateRouter,
 } from './routes/templateRoutes.js';
+import {
+  createUploadApiRouter,
+  createUploadStaticRouter,
+} from './routes/uploadRoutes.js';
 import { AccountService } from './services/accountService.js';
 import { AdminStatsService } from './services/adminStatsService.js';
 import { AdminUsersService } from './services/adminUsersService.js';
 import { AuthService } from './services/authService.js';
 import { CvService } from './services/cvService.js';
 import { TemplateService } from './services/templateService.js';
+import { UploadService } from './services/uploadService.js';
 import { AppError } from './utils/appError.js';
 
 const JSON_BODY_LIMIT = '1mb';
@@ -54,6 +65,7 @@ export interface AppDependencies {
   usageQuotaRepo?: UsageQuotaRepository;
   bypassDbCheck?: boolean;
   authRateLimit?: RateLimitConfig;
+  uploadRateLimit?: RateLimitConfig;
 }
 
 export function createApp(env: Env, deps: AppDependencies = {}): Express {
@@ -66,11 +78,14 @@ export function createApp(env: Env, deps: AppDependencies = {}): Express {
   const requireDb = createRequireDb(deps.bypassDbCheck ?? false);
   const requireAuth = createRequireAuth(env, userRepo);
   const authRateLimiter = createAuthRateLimiter(env, deps.authRateLimit);
+  const uploadRateLimiter = createUploadRateLimiter(env, deps.uploadRateLimit);
+  const photoUploadMiddleware = createPhotoUploadMiddleware();
 
   const authService = new AuthService(userRepo, env);
   const accountService = new AccountService({ userRepo, cvRepo, usageQuotaRepo, env });
   const templateService = new TemplateService(templateRepo);
   const cvService = new CvService(cvRepo);
+  const uploadService = new UploadService(env.UPLOAD_DIR);
   const adminStatsService = new AdminStatsService({
     userRepo,
     cvRepo,
@@ -87,6 +102,7 @@ export function createApp(env: Env, deps: AppDependencies = {}): Express {
   const accountController = createAccountController(accountService, env);
   const templateController = createTemplateController(templateService);
   const cvController = createCvController(cvService);
+  const uploadController = new UploadController(uploadService);
   const adminStatsController = createAdminStatsController(adminStatsService);
   const adminUsersController = createAdminUsersController(adminUsersService);
 
@@ -158,6 +174,22 @@ export function createApp(env: Env, deps: AppDependencies = {}): Express {
       controller: cvController,
       requireAuth,
       requireDb,
+    }),
+  );
+  app.use(
+    '/api/v1/uploads',
+    createUploadApiRouter({
+      requireDb,
+      requireAuth,
+      uploadRateLimiter,
+      photoUploadMiddleware,
+      uploadController,
+    }),
+  );
+  app.use(
+    '/uploads',
+    createUploadStaticRouter({
+      uploadController,
     }),
   );
 

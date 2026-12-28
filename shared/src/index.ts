@@ -141,6 +141,26 @@ export {
 } from './schemas/cv.js';
 
 export {
+  CV_PHOTO_ALLOWED_EXTENSIONS,
+  CV_PHOTO_ALLOWED_MIME_TYPES,
+  CV_PHOTO_EXTENSION_TO_MIME,
+  CV_PHOTO_FIELD_NAME,
+  CV_PHOTO_FILENAME_REGEX,
+  CV_PHOTO_MAX_SIZE_BYTES,
+  CV_PHOTO_MIME_TO_EXTENSION,
+  CV_PHOTO_UPLOAD_CONSTRAINTS,
+  CV_PHOTO_URL_REGEX,
+  CvPhotoExtensionSchema,
+  CvPhotoFilenameSchema,
+  CvPhotoMimeTypeSchema,
+  CvPhotoUrlSchema,
+  UploadCvPhotoResponseSchema,
+  type CvPhotoExtension,
+  type CvPhotoMimeType,
+  type UploadCvPhotoResponse,
+} from './schemas/upload.js';
+
+export {
   escapeHtml,
   sanitizeCss,
   sanitizeRichText,

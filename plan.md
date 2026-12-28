@@ -80,8 +80,8 @@ flowchart LR
 | **[Sprint 6](#sprint-6--admin-user-management-end-to-end-adminusers-done)** | Admin Portal & Templates | Admin User Management End-to-End (`/admin/users`) | Medium | 6 / 6 | **Done** (`5598139`) | Runnable `/admin/users` directory with role/plan controls, suspend/revoke/quota/delete modals & backend tests |
 | **[Sprint 7](#sprint-7--template-studio-safety-visual-templatepicker--admin-qa-done)** | Admin Portal & Templates | Template Studio Safety, Visual `TemplatePicker` & Admin QA | Medium | 6 / 6 | **Done** | Runnable visual `TemplatePicker` with category filters/fallbacks, frontend admin/picker tests & Admin QA |
 | **[Sprint 8](#sprint-8--account-settings-modal-dashboard-quota-strip--security-apis-done)** | Account Settings & CV Media | Account Settings Modal, Dashboard Quota Strip & Security APIs | High | 5 / 5 | **Done** | Compact monthly quota strip on `/dashboard` + lightweight `AccountSettingsModal` (edit name, change password with `tokenVersion++`, Sign Out All Devices, password-confirmed Delete Account) |
-| **[Sprint 9](#sprint-9--hardened-cv-photo-upload-api-security-core-planned)** | Account Settings & CV Media | Hardened CV Photo Upload API (Security Core) | High | 0 / 5 | **Planned (Next)** | Magic-byte-verified `POST /api/v1/uploads/photo` with 2 MB limit, UUID filenames, safe headers & rate limit |
-| **[Sprint 10](#sprint-10--cv-photo-ownership-cleanup--builder-upload-ui-planned)** | Account Settings & CV Media | CV Photo Ownership, Cleanup & Builder Upload UI | Medium | 0 / 5 | **Planned** | Runnable CV headshot upload/preview/replace/delete inside CV Builder (`PersonalSectionForm` -> A4 preview) with path-safety & orphan cleanup |
+| **[Sprint 9](#sprint-9--hardened-cv-photo-upload-api-security-core-done)** | Account Settings & CV Media | Hardened CV Photo Upload API (Security Core) | High | 5 / 5 | **Done** | Magic-byte-verified `POST /api/v1/uploads/photo` with 2 MB limit, UUID filenames, safe headers & rate limit |
+| **[Sprint 10](#sprint-10--cv-photo-ownership-cleanup--builder-upload-ui-planned)** | Account Settings & CV Media | CV Photo Ownership, Cleanup & Builder Upload UI | Medium | 0 / 5 | **Planned (Next)** | Runnable CV headshot upload/preview/replace/delete inside CV Builder (`PersonalSectionForm` -> A4 preview) with path-safety & orphan cleanup |
 | **[Sprint 11](#sprint-11--account-settings--cv-media-security-test-suite--phase-qa-planned)** | Account Settings & CV Media | Account Settings & CV Media Security Test Suite & Phase QA | Medium | 0 / 3 | **Planned** | Full backend security tests (spoofed bytes, traversal, IDOR, auth rotation), frontend tests & Phase QA |
 | **[Sprint 12](#sprint-12--puppeteer-a4-pdf-engine--real-builder-download-end-to-end-planned)** | Core Export Engine | Puppeteer A4 PDF Engine & Real Builder Download End-to-End | High | 0 / 5 | **Planned** | Click **Export PDF** in Builder to stream a real pixel-exact A4 PDF with inlined local CV photos |
 | **[Sprint 13](#sprint-13--puppeteer-ssrf-isolation--browser-lifecycle-hardening-planned)** | Core Export Engine | Puppeteer SSRF Isolation & Browser Lifecycle Hardening | High | 0 / 3 | **Planned** | Outbound SSRF blocking, render timeouts, bounded concurrency semaphore & clean `SIGINT`/`SIGTERM` shutdown |
@@ -307,18 +307,18 @@ flowchart LR
 
 ---
 
-### Sprint 9 — Hardened CV Photo Upload API (Security Core) `[PLANNED]`
+### Sprint 9 — Hardened CV Photo Upload API (Security Core) `[DONE]`
 
-> **Release Phase:** Account Settings & CV Media (2 of 4) | **Complexity:** High (File Upload Security) | **Progress:** `0 / 5 tasks done`  
+> **Release Phase:** Account Settings & CV Media (2 of 4) | **Complexity:** High (File Upload Security) | **Progress:** `5 / 5 tasks done`  
 > **Runnable Deliverable:** Call `POST /api/v1/uploads/photo` with real JPEG/PNG/WebP images to store UUID-named CV headshot files safely under `UPLOAD_DIR`, while spoofed MIME types, SVGs, oversized files, and rate abuse are rejected before touching disk.  
-> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
+> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review (`PASS`) -> Commit & Push `dev`.
 
 #### Validated CV Photo Upload API (`POST /api/v1/uploads/photo`)
-- [ ] **S9-T01** `[Shared]` Define Zod schemas and constants for CV photo upload constraints (allowed formats: JPEG/PNG/WebP, max size: `2 MB`, response DTO `{ photoUrl, filename }`).
-- [ ] **S9-T02** `[Backend]` Configure `multer` memory storage with strict `2 MB` size limit and single-file field enforcement.
-- [ ] **S9-T03** `[Security]` Implement magic-byte file signature inspector rejecting spoofed MIME types, SVGs, HTML, and executables before touching disk.
-- [ ] **S9-T04** `[Backend]` Implement `POST /api/v1/uploads/photo` writing validated CV headshots to `UPLOAD_DIR` under non-guessable UUID filenames and serving them with safe headers (`X-Content-Type-Options: nosniff`, non-executable content types).
-- [ ] **S9-T05** `[Backend]` Add upload-specific rate limiting and clean `400` / `413` error mapping.
+- [x] **S9-T01** `[Shared]` Define Zod schemas and constants for CV photo upload constraints (allowed formats: JPEG/PNG/WebP, max size: `2 MB`, response DTO `{ photoUrl, filename }`).
+- [x] **S9-T02** `[Backend]` Configure `multer` memory storage with strict `2 MB` size limit and single-file field enforcement.
+- [x] **S9-T03** `[Security]` Implement magic-byte file signature inspector rejecting spoofed MIME types, SVGs, HTML, and executables before touching disk.
+- [x] **S9-T04** `[Backend]` Implement `POST /api/v1/uploads/photo` writing validated CV headshots to `UPLOAD_DIR` under non-guessable UUID filenames and serving them with safe headers (`X-Content-Type-Options: nosniff`, non-executable content types).
+- [x] **S9-T05** `[Backend]` Add upload-specific rate limiting and clean `400` / `413` error mapping.
 
 ---
 
