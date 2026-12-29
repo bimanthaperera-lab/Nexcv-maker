@@ -54,6 +54,7 @@ async function seedGuestLocalDraftWithPhoto(withBundle: boolean): Promise<{ draf
     headline: 'Staff Engineer',
     photoUrl: '',
   });
+  store.setTemplateSlug(withBundle ? SAMPLE_TEMPLATE_BUNDLE.slug : null);
   store.setActiveTemplateBundle(withBundle ? SAMPLE_TEMPLATE_BUNDLE : null);
 
   const pngFile = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], 'guest.png', {

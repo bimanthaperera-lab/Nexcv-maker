@@ -237,8 +237,13 @@ export function LiveA4Preview() {
     ? (guestPhoto?.dataUrl || draft.content.personal.photoUrl)
     : draft.content.personal.photoUrl;
 
+  const matchedTemplateBundle =
+    activeTemplateBundle && activeTemplateBundle.slug === draft.templateSlug
+      ? activeTemplateBundle
+      : null;
+
   const renderedTemplateDoc = useMemo(() => {
-    if (!activeTemplateBundle) return null;
+    if (!matchedTemplateBundle) return null;
     const previewPhotoUrl = isSafeCvPhotoUrl(effectivePhotoUrl)
       ? resolveCvPhotoDisplayUrl(effectivePhotoUrl)
       : '';
@@ -248,10 +253,10 @@ export function LiveA4Preview() {
         design: draft.design,
         content: { ...draft.content, personal: { ...draft.content.personal, photoUrl: previewPhotoUrl } },
       },
-      { html: activeTemplateBundle.html, css: activeTemplateBundle.css },
+      { html: matchedTemplateBundle.html, css: matchedTemplateBundle.css },
       { forPdf: false },
     );
-  }, [activeTemplateBundle, draft.content, draft.design, draft.title, effectivePhotoUrl]);
+  }, [matchedTemplateBundle, draft.content, draft.design, draft.title, effectivePhotoUrl]);
 
   return (
     <div className="flex h-full flex-col bg-canvas">
@@ -259,8 +264,8 @@ export function LiveA4Preview() {
         <div className="flex items-center gap-2">
           <FileText className="h-3.5 w-3.5 text-ink-secondary" aria-hidden="true" />
           <span className="text-xs font-medium text-ink">A4 Preview</span>
-          <Badge variant={activeTemplateBundle ? 'accent' : 'neutral'} mono>
-            {activeTemplateBundle ? activeTemplateBundle.name : 'Studio wireframe'}
+          <Badge variant={matchedTemplateBundle ? 'accent' : 'neutral'} mono>
+            {matchedTemplateBundle ? matchedTemplateBundle.name : 'Studio wireframe'}
           </Badge>
         </div>
 
@@ -311,8 +316,9 @@ export function LiveA4Preview() {
               transform: `scale(${previewZoom})`,
             }}
           >
-            {renderedTemplateDoc ? (
+            {renderedTemplateDoc && matchedTemplateBundle ? (
               <iframe
+                key={`${draft.id}:${matchedTemplateBundle.slug}`}
                 title="Live CV template preview"
                 sandbox=""
                 srcDoc={renderedTemplateDoc}

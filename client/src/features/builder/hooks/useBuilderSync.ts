@@ -143,7 +143,7 @@ export function useBuilderSync(routeDraftId?: string): { retrySave: () => void; 
   const queryClient = useQueryClient();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const draft = useCvBuilderStore((s) => s.getActiveDraft());
-  const hasServerDraftForRoute = useCvBuilderStore((s) => Boolean(routeDraftId && s.drafts.some((d) => d.id === routeDraftId && d.isServerBacked)));
+  const hasServerDraftForRoute = useCvBuilderStore((s) => Boolean(routeDraftId && s.activeDraftId === routeDraftId && s.drafts.some((d) => d.id === routeDraftId && d.isServerBacked)));
   const hasLocalDraftInStore = useCvBuilderStore((s) => s.drafts.some((d) => d.id === s.activeDraftId && !d.isServerBacked));
   const editRevision = useCvBuilderStore((s) => s.editRevision);
   const [localRootReadyUserId, setLocalRootReadyUserId] = useState<string | null>(null);
@@ -345,7 +345,7 @@ export function useBuilderSync(routeDraftId?: string): { retrySave: () => void; 
   }, [authLoading, hasInvalidTemplateParam, requestedTemplateSlug, isAuthenticated, authUserId, routeDraftId, resolvedServerRouteKey, location.pathname, location.search, location.hash, queryClient, navigate]);
 
   const hasReadyLocalRootDraft = !routeDraftId && !hasTemplateParam && Boolean(authUserId) && localRootReadyUserId === authUserId && hasLocalDraftInStore;
-  const hasReadyRouteDraft = hasServerDraftForRoute || Boolean(routeDraftId && authUserId && coordinator.getFailedSave(routeDraftId, authUserId));
+  const hasReadyRouteDraft = hasServerDraftForRoute || Boolean(routeDraftId && authUserId && draft.id === routeDraftId && coordinator.getFailedSave(routeDraftId, authUserId));
   const isResolving = authLoading || (Boolean(isAuthenticated && authUserId) && (routeDraftId ? !hasReadyRouteDraft : !hasReadyLocalRootDraft));
 
   const templateBundleQuery = useQuery({
@@ -357,7 +357,10 @@ export function useBuilderSync(routeDraftId?: string): { retrySave: () => void; 
     const store = useCvBuilderStore.getState();
     if (!draft.templateSlug || templateBundleQuery.isError) { if (store.activeTemplateBundle !== null) store.setActiveTemplateBundle(null); return; }
     const d = templateBundleQuery.data;
-    if (!d || d.slug !== draft.templateSlug) return;
+    if (!d || d.slug !== draft.templateSlug) {
+      if (store.activeTemplateBundle !== null && store.activeTemplateBundle.slug !== draft.templateSlug) store.setActiveTemplateBundle(null);
+      return;
+    }
     const c = store.activeTemplateBundle;
     if (!c || c.slug !== d.slug || c.name !== d.name || c.html !== d.html || c.css !== d.css || c.version !== d.version) store.setActiveTemplateBundle(toActiveTemplateBundle(d));
   }, [draft.templateSlug, templateBundleQuery.data, templateBundleQuery.isError]);
