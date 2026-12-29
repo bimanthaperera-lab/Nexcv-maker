@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MotionConfig } from 'framer-motion';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StudioHomePage } from './StudioHomePage';
 
@@ -315,6 +315,75 @@ describe('TemplateShowcaseSection infinite carousel & preview overlay CTA (TC-UI
     expect(useTemplateLink.getAttribute('href')).toBe('/builder?template=modern-two-column');
     useTemplateLink.focus();
     expect(document.activeElement).toBe(useTemplateLink);
+  });
+
+  it('exposes hover overlay and clickable builder links on infinite-loop clone cards while preserving screen-reader and keyboard deduplication', async () => {
+    const user = userEvent.setup();
+    mockLandingFetch({ user: null });
+
+    function BuilderRouteProbe() {
+      const location = useLocation();
+      return <div data-testid="builder-location">{`${location.pathname}${location.search}`}</div>;
+    }
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, retryDelay: 0, gcTime: 0 } },
+    });
+    render(
+      <MotionConfig reducedMotion="user">
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={['/']}>
+            <Routes>
+              <Route path="/" element={<StudioHomePage />} />
+              <Route path="/builder" element={<BuilderRouteProbe />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </MotionConfig>,
+    );
+
+    const templatesSection = document.getElementById('templates')!;
+    const carousel = await within(templatesSection).findByRole('region', { name: 'Resume templates carousel' });
+
+    // Only the 5 real slides expose semantic article roles and headings (no duplicate articles or headings)
+    expect(within(carousel).getAllByRole('article')).toHaveLength(SEEDED_BUNDLES.length);
+    expect(within(carousel).getAllByRole('heading', { level: 3 })).toHaveLength(SEEDED_BUNDLES.length);
+
+    const allTemplateLinks = Array.from(carousel.querySelectorAll<HTMLAnchorElement>('a[href^="/builder?template="]'));
+    const realLinks = allTemplateLinks.filter((link) => link.closest('article') !== null);
+    const cloneLinks = allTemplateLinks.filter((link) => link.closest('article') === null);
+
+    expect(realLinks).toHaveLength(SEEDED_BUNDLES.length);
+    expect(cloneLinks).toHaveLength(6);
+
+    // Real cards keep keyboard focus-within overlay reveal
+    for (const realLink of realLinks) {
+      const realOverlay = realLink.parentElement!;
+      expect(realLink.getAttribute('tabindex')).toBeNull();
+      expect(realOverlay.className).toContain('group-focus-within:opacity-100');
+      expect(realOverlay.className).toContain('group-focus-within:pointer-events-auto');
+    }
+
+    // Clone cards keep screen-reader/keyboard deduplication while enabling pointer hover overlay & clicks
+    for (const cloneLink of cloneLinks) {
+      const cloneOverlay = cloneLink.parentElement!;
+      expect(cloneLink.closest('[aria-hidden="true"]')).toBeTruthy();
+      expect(cloneLink.getAttribute('tabindex')).toBe('-1');
+      expect(cloneLink.getAttribute('aria-hidden')).toBe('true');
+      expect(cloneLink.className).not.toContain('pointer-events-none');
+      expect(cloneOverlay.className).toContain('group-hover:opacity-100');
+      expect(cloneOverlay.className).toContain('group-hover:pointer-events-auto');
+      expect(cloneOverlay.className).toContain('max-sm:opacity-100');
+      expect(cloneOverlay.className).toContain('max-sm:pointer-events-auto');
+      expect(cloneOverlay.className).not.toContain('group-focus-within:opacity-100');
+      expect(cloneOverlay.className).not.toContain('group-focus-within:pointer-events-auto');
+    }
+
+    // Visible left-neighbor clone on initial load (Executive Serif) navigates cleanly to /builder
+    const leftNeighborCloneLink = cloneLinks[2]!;
+    expect(leftNeighborCloneLink.getAttribute('href')).toBe('/builder?template=executive-serif');
+    await user.click(leftNeighborCloneLink);
+    expect(screen.getByTestId('builder-location').textContent).toBe('/builder?template=executive-serif');
   });
 });
 

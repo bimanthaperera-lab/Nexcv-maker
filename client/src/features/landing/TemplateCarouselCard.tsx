@@ -312,8 +312,8 @@ export const TemplateCarouselCard = memo(function TemplateCarouselCard({ templat
             'pointer-events-none absolute inset-0 flex items-end justify-center p-4',
             'bg-gradient-to-t from-primary/75 via-primary/20 to-transparent max-sm:from-primary/60 max-sm:via-transparent',
             'opacity-0 transition-opacity duration-200',
-            !isDecorativePeek &&
-              'group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 max-sm:pointer-events-auto max-sm:opacity-100',
+            'group-hover:pointer-events-auto group-hover:opacity-100 max-sm:pointer-events-auto max-sm:opacity-100',
+            !isDecorativePeek && 'group-focus-within:pointer-events-auto group-focus-within:opacity-100',
           )}
         >
           <Link
@@ -326,7 +326,6 @@ export const TemplateCarouselCard = memo(function TemplateCarouselCard({ templat
               'translate-y-2 transition-all duration-200 hover:bg-accent-hover',
               'group-hover:translate-y-0 group-focus-within:translate-y-0 max-sm:translate-y-0',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
-              isDecorativePeek && 'pointer-events-none',
             )}
           >
             <span>Use template</span>
