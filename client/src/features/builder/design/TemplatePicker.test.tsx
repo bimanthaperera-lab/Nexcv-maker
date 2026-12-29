@@ -132,10 +132,10 @@ describe('TemplatePicker — Scaled A4 Specimen Cards & Badges (TC-TPL-006)', ()
     const techBtn = screen.getByRole('button', { name: /Technical Clean/i });
 
     expect(classicBtn.textContent).toContain('ATS');
-    expect(classicBtn.textContent).toContain('Inter');
+    expect(classicBtn.textContent).not.toContain('Inter');
     expect(execBtn.textContent).toContain('Executive');
     expect(execBtn.textContent).toContain('Pro');
-    expect(execBtn.textContent).toContain('Merriweather');
+    expect(execBtn.textContent).not.toContain('Merriweather');
 
     await waitFor(() => {
       const classicIframe = classicBtn.querySelector('iframe');

@@ -28,6 +28,7 @@ export interface StudioCvDraft {
   updatedAt: string;
   isServerBacked?: boolean;
   hasCustomDesign?: boolean;
+  hasLocalPhoto?: boolean;
 }
 
 export function isDefaultTypographyDesign(design: CvDesign): boolean {
@@ -225,6 +226,7 @@ export interface CvBuilderStoreState {
   duplicateDraft: (id: string) => string;
   renameDraft: (id: string, title: string) => void;
   deleteDraft: (id: string) => void;
+  setDraftHasLocalPhoto: (draftId: string, hasLocalPhoto: boolean) => void;
 
   hydrateServerDrafts: (docs: CvDocument[], options?: HydrateServerDraftsOptions) => void;
   hydrateLocalDrafts: (drafts: StudioCvDraft[], preferredActiveId?: string) => void;

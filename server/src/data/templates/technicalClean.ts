@@ -131,7 +131,7 @@ body { font-family: var(--cv-font); font-size: calc(10pt * var(--cv-scale)); lin
 .tech-header-inner { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .tech-name { font-size: calc(20pt * var(--cv-scale)); font-weight: 700; letter-spacing: -0.025em; color: #09090b; line-height: 1.15; }
 .tech-headline { font-size: calc(10.5pt * var(--cv-scale)); color: var(--cv-accent); font-weight: 600; margin-top: 2px; }
-.tech-photo { width: 58px; height: 58px; border-radius: 8px; object-fit: cover; border: 1px solid #d4d4d8; flex-shrink: 0; }
+.tech-photo { width: 120px; height: 120px; border-radius: 8px; object-fit: cover; border: 1px solid #d4d4d8; flex-shrink: 0; }
 .tech-links { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 7px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: calc(8.2pt * var(--cv-scale)); color: #52525b; }
 .tech-section { margin-top: var(--cv-section-gap); }
 .tech-heading { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: calc(8.8pt * var(--cv-scale)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cv-accent); border-bottom: 1px solid #e4e4e7; padding-bottom: 3px; margin-bottom: 8px; }

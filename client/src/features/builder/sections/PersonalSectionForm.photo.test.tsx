@@ -13,8 +13,10 @@ import { ApiClientError } from '../../../lib/apiClient';
 import { useAuth } from '../../auth/useAuth';
 import { deleteCvPhotoApi, uploadCvPhotoApi } from '../api/uploadApi';
 import { waitForPendingBuilderSaves } from '../hooks/useBuilderSync';
-import { useCvBuilderStore } from '../store/cvBuilderStore';
+import { STORAGE_KEY, useCvBuilderStore } from '../store/cvBuilderStore';
+import { getGuestPhoto, resetGuestPhotoStoreForTests } from '../store/guestPhotoStore';
 import { PersonalSectionForm } from './PersonalSectionForm';
+import * as photoCropUtils from './photoCropUtils';
 
 vi.mock('../../auth/useAuth', () => ({
   useAuth: vi.fn(),
@@ -51,6 +53,9 @@ const MOCK_USER: UserProfile = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
+const originalCreateObjectURL = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+const originalRevokeObjectURL = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+
 function seedServerDraft(photoUrl = ''): CvDocument {
   const content = createEmptyCvContent();
   content.personal.fullName = 'Ada Lovelace';
@@ -72,6 +77,14 @@ function seedServerDraft(photoUrl = ''): CvDocument {
   return doc;
 }
 
+function seedLocalDraft(): string {
+  localStorage.clear();
+  useCvBuilderStore.getState().resetToLocalDrafts();
+  const draft = useCvBuilderStore.getState().getActiveDraft();
+  useCvBuilderStore.getState().updatePersonal({ fullName: 'Ada Lovelace', photoUrl: '' });
+  return draft.id;
+}
+
 function mockAuthState(overrides?: {
   user?: UserProfile | null;
   isAuthenticated?: boolean;
@@ -89,10 +102,39 @@ function mockAuthState(overrides?: {
 }
 
 function createImageFile(name: string, type: string): File {
-  return new File([new Uint8Array([137, 80, 78, 71])], name, { type });
+  return new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], name, { type });
+}
+
+async function selectAndConfirmPhoto(inputFile: File, bakedFile: File = inputFile): Promise<void> {
+  vi.spyOn(photoCropUtils, 'exportAdjustedPhotoToFile').mockResolvedValueOnce(bakedFile);
+  const input = screen.getByLabelText('Choose profile photo') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [inputFile] } });
+
+  const previewImg = (await screen.findByAltText('Profile photo preview')) as HTMLImageElement;
+  Object.defineProperty(previewImg, 'naturalWidth', { value: 640, configurable: true });
+  Object.defineProperty(previewImg, 'naturalHeight', { value: 640, configurable: true });
+  fireEvent.load(previewImg);
+
+  const saveButton = screen.getByRole('button', { name: 'Save photo' }) as HTMLButtonElement;
+  await waitFor(() => {
+    expect(saveButton.disabled).toBe(false);
+  });
+  fireEvent.click(saveButton);
 }
 
 beforeEach(() => {
+  resetGuestPhotoStoreForTests();
+  let counter = 0;
+  Object.defineProperty(URL, 'createObjectURL', {
+    value: vi.fn(() => `blob:test-${++counter}`),
+    configurable: true,
+    writable: true,
+  });
+  Object.defineProperty(URL, 'revokeObjectURL', {
+    value: vi.fn(),
+    configurable: true,
+    writable: true,
+  });
   vi.mocked(uploadCvPhotoApi).mockReset();
   vi.mocked(deleteCvPhotoApi).mockReset();
   vi.mocked(waitForPendingBuilderSaves).mockReset();
@@ -101,7 +143,19 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetGuestPhotoStoreForTests();
+  localStorage.clear();
   vi.unstubAllGlobals();
+  if (originalCreateObjectURL) {
+    Object.defineProperty(URL, 'createObjectURL', originalCreateObjectURL);
+  } else {
+    delete (URL as unknown as Record<string, unknown>).createObjectURL;
+  }
+  if (originalRevokeObjectURL) {
+    Object.defineProperty(URL, 'revokeObjectURL', originalRevokeObjectURL);
+  } else {
+    delete (URL as unknown as Record<string, unknown>).revokeObjectURL;
+  }
   vi.restoreAllMocks();
 });
 
@@ -120,9 +174,8 @@ describe('PersonalSectionForm photo integration (TC-UPL-011)', () => {
       </MemoryRouter>,
     );
 
-    const input = screen.getByLabelText('Choose profile photo') as HTMLInputElement;
     const png = createImageFile('headshot.png', 'image/png');
-    fireEvent.change(input, { target: { files: [png] } });
+    await selectAndConfirmPhoto(png);
 
     await waitFor(() => {
       expect(useCvBuilderStore.getState().getActiveDraft().content.personal.photoUrl).toBe(
@@ -149,9 +202,8 @@ describe('PersonalSectionForm photo integration (TC-UPL-011)', () => {
 
     expect(screen.getByRole('button', { name: 'Replace' })).toBeTruthy();
 
-    const input = screen.getByLabelText('Choose profile photo') as HTMLInputElement;
     const webp = createImageFile('new-headshot.webp', 'image/webp');
-    fireEvent.change(input, { target: { files: [webp] } });
+    await selectAndConfirmPhoto(webp);
 
     await waitFor(() => {
       expect(useCvBuilderStore.getState().getActiveDraft().content.personal.photoUrl).toBe(
@@ -218,22 +270,70 @@ describe('PersonalSectionForm photo integration (TC-UPL-011)', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('renders guest sign-in prompt and never calls uploadCvPhotoApi', () => {
+  it('saves guest photo locally in guestPhotoStore without calling upload API or storing base64 in personal.photoUrl/localStorage, and removes locally', async () => {
+    const user = userEvent.setup();
     mockAuthState({ user: null, isAuthenticated: false, isLoading: false });
-    useCvBuilderStore.getState().resetToLocalDrafts();
+    const draftId = seedLocalDraft();
 
     render(
-      <MemoryRouter initialEntries={['/builder/local-1']}>
+      <MemoryRouter initialEntries={[`/builder/${draftId}`]}>
+        <PersonalSectionForm />
+      </MemoryRouter>,
+    );
+
+    const signInLink = screen.getByRole('link', { name: 'Sign in' }) as HTMLAnchorElement;
+    expect(signInLink.getAttribute('href')).toBe(`/login?returnTo=%2Fbuilder%2F${draftId}`);
+    expect(screen.getByText(/Saved in this browser\./)).toBeTruthy();
+
+    const guestPng = createImageFile('guest-headshot.png', 'image/png');
+    await selectAndConfirmPhoto(guestPng);
+
+    await waitFor(() => {
+      expect(useCvBuilderStore.getState().getActiveDraft().hasLocalPhoto).toBe(true);
+    });
+
+    const storedRecord = await getGuestPhoto(draftId);
+    expect(storedRecord?.dataUrl).toMatch(/^data:image\/png;base64,/);
+    expect(useCvBuilderStore.getState().getActiveDraft().content.personal.photoUrl).toBe('');
+    expect(localStorage.getItem(STORAGE_KEY) ?? '').not.toContain('data:image/');
+    expect(uploadCvPhotoApi).not.toHaveBeenCalled();
+
+    const previewImg = (await screen.findByAltText('Ada Lovelace profile photo')) as HTMLImageElement;
+    expect(previewImg.src).toBe(storedRecord?.dataUrl);
+
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+
+    await waitFor(() => {
+      expect(useCvBuilderStore.getState().getActiveDraft().hasLocalPhoto).toBeFalsy();
+    });
+    expect(await getGuestPhoto(draftId)).toBeNull();
+    expect(deleteCvPhotoApi).not.toHaveBeenCalled();
+  });
+
+  it('routes authenticated un-imported local draft photo uploads to guestPhotoStore with local-draft note', async () => {
+    mockAuthState({ user: MOCK_USER, isAuthenticated: true, isLoading: false });
+    const draftId = seedLocalDraft();
+
+    render(
+      <MemoryRouter initialEntries={[`/builder/${draftId}`]}>
         <PersonalSectionForm />
       </MemoryRouter>,
     );
 
     expect(
-      screen.getByText('Sign in to add a headshot photo to your resume.'),
+      screen.getByText('Saved in this browser until you import this draft.'),
     ).toBeTruthy();
-    const signInLink = screen.getByRole('link', { name: 'Sign in' }) as HTMLAnchorElement;
-    expect(signInLink.getAttribute('href')).toBe('/login?returnTo=%2Fbuilder%2Flocal-1');
-    expect(screen.queryByLabelText('Choose profile photo')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+
+    const png = createImageFile('local-auth.png', 'image/png');
+    await selectAndConfirmPhoto(png);
+
+    await waitFor(() => {
+      expect(useCvBuilderStore.getState().getActiveDraft().hasLocalPhoto).toBe(true);
+    });
+    expect(useCvBuilderStore.getState().getActiveDraft().content.personal.photoUrl).toBe('');
+    expect(localStorage.getItem(STORAGE_KEY) ?? '').not.toContain('data:image/');
+    expect((await getGuestPhoto(draftId))?.dataUrl).toMatch(/^data:image\/png;base64,/);
     expect(uploadCvPhotoApi).not.toHaveBeenCalled();
   });
 
@@ -305,9 +405,10 @@ describe('PersonalSectionForm photo integration (TC-UPL-011)', () => {
       </MemoryRouter>,
     );
 
-    const input = screen.getByLabelText('Choose profile photo') as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [createImageFile('headshot.png', 'image/png')] } });
-    expect(uploadCvPhotoApi).toHaveBeenCalledTimes(1);
+    await selectAndConfirmPhoto(createImageFile('headshot.png', 'image/png'));
+    await waitFor(() => {
+      expect(uploadCvPhotoApi).toHaveBeenCalledTimes(1);
+    });
 
     mockAuthState({ isAuthenticated: false, user: null, isLoading: false });
     rerender(

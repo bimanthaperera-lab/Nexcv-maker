@@ -4,6 +4,7 @@ import {
   type CvContent,
 } from '@nexcv/shared';
 import { create } from 'zustand';
+import { duplicateGuestPhoto, removeGuestPhoto } from './guestPhotoStore';
 import {
   cloneContentWithFreshIds,
   hydratePersistedState,
@@ -123,11 +124,14 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
         createdAt: now,
         updatedAt: now,
       };
+      if (!source.isServerBacked && source.hasLocalPhoto) copy.hasLocalPhoto = true;
+      else delete copy.hasLocalPhoto;
       set((state) => {
         const nextDrafts = [copy, ...state.drafts];
         persistState(nextDrafts, copy.id);
         return { drafts: nextDrafts, activeDraftId: copy.id, lastSavedAt: now };
       });
+      if (!source.isServerBacked && source.hasLocalPhoto) void duplicateGuestPhoto(source.id, copy.id);
       return copy.id;
     },
 
@@ -147,6 +151,7 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
     },
 
     deleteDraft: (id) => {
+      const target = get().drafts.find((draft) => draft.id === id);
       set((state) => {
         const remaining = state.drafts.filter((draft) => draft.id !== id);
         if (remaining.length === 0) {
@@ -159,6 +164,24 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
             : state.activeDraftId;
         persistState(remaining, nextActiveId);
         return { drafts: remaining, activeDraftId: nextActiveId };
+      });
+      if (target && !target.isServerBacked) void removeGuestPhoto(id);
+    },
+
+    setDraftHasLocalPhoto: (draftId, hasLocalPhoto) => {
+      const now = new Date().toISOString();
+      set((state) => {
+        const target = state.drafts.find((d) => d.id === draftId && !d.isServerBacked);
+        if (!target) return state;
+        const nextDrafts = state.drafts.map((d) => {
+          if (d.id !== draftId) return d;
+          const updated: StudioCvDraft = { ...d, updatedAt: now };
+          if (hasLocalPhoto) updated.hasLocalPhoto = true;
+          else delete updated.hasLocalPhoto;
+          return updated;
+        });
+        persistState(nextDrafts.filter((d) => !d.isServerBacked), state.activeDraftId);
+        return { drafts: nextDrafts, lastSavedAt: now };
       });
     },
 
@@ -352,12 +375,14 @@ export const useCvBuilderStore = create<CvBuilderStoreState>((set, get) => {
     },
 
     resetActiveDraft: () => {
-      mutateActiveDraft((draft) => ({
+      const activeBefore = get().drafts.find((d) => d.id === get().activeDraftId);
+      mutateActiveDraft(({ hasLocalPhoto: _ignored, ...draft }) => ({
         ...draft,
         hasCustomDesign: false,
         design: createDefaultCvDesign(),
         content: createEmptyCvContent(),
       }));
+      if (activeBefore && !activeBefore.isServerBacked) void removeGuestPhoto(activeBefore.id);
     },
   };
 });

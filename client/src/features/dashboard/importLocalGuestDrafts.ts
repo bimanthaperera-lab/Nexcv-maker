@@ -2,7 +2,13 @@ import type { CvDocument } from '@nexcv/shared';
 import type { QueryClient } from '@tanstack/react-query';
 import { ApiClientError } from '../../lib/apiClient';
 import { createCvApi } from '../builder/api/cvApi';
+import { uploadCvPhotoApi } from '../builder/api/uploadApi';
 import { useCvBuilderStore } from '../builder/store/cvBuilderStore';
+import {
+  getGuestPhoto,
+  guestPhotoRecordToFile,
+  removeGuestPhoto,
+} from '../builder/store/guestPhotoStore';
 import type { StudioCvDraft } from '../builder/store/types';
 import {
   readMeaningfulGuestDrafts,
@@ -42,9 +48,6 @@ const DEFAULT_IMPORT_ERROR_MESSAGE = 'Unable to save browser draft.';
 
 function formatImportErrorMessage(err: unknown): string {
   if (err instanceof ApiClientError && err.message.trim().length > 0) {
-    return err.message;
-  }
-  if (err instanceof Error && err.message.trim().length > 0) {
     return err.message;
   }
   return DEFAULT_IMPORT_ERROR_MESSAGE;
@@ -98,7 +101,33 @@ export async function importLocalGuestDrafts(
     onProgress?.({ current: i + 1, total: targets.length });
 
     try {
-      const created = await createCvApi(toCreateCvInput(draft));
+      const input = toCreateCvInput(draft);
+      const guestPhoto = await getGuestPhoto(draft.id);
+
+      if (shouldContinue?.() === false) {
+        aborted = true;
+        break;
+      }
+
+      if (guestPhoto) {
+        const photoFile = guestPhotoRecordToFile(guestPhoto);
+        if (!photoFile) {
+          void removeGuestPhoto(draft.id);
+        } else {
+          const uploaded = await uploadCvPhotoApi(photoFile);
+
+          if (shouldContinue?.() === false) {
+            aborted = true;
+            break;
+          }
+
+          if (input.content) {
+            input.content.personal.photoUrl = uploaded.photoUrl;
+          }
+        }
+      }
+
+      const created = await createCvApi(input);
 
       if (shouldContinue?.() === false) {
         aborted = true;
@@ -107,6 +136,7 @@ export async function importLocalGuestDrafts(
 
       importedCount += 1;
       const remainingDrafts = removeLocalDraftsByIds(new Set([draft.id]));
+      void removeGuestPhoto(draft.id);
 
       if (syncStoreOnSuccess) {
         useCvBuilderStore.getState().upsertServerDraft(created, false);

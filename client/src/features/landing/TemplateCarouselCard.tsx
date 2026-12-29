@@ -20,15 +20,16 @@ const HEADER_BLOCK_RE = /(<header\b[^>]*>)([\s\S]*?)(<\/header>)/i;
 const SKELETON_KEYS = [0, 1, 2] as const;
 
 const PREVIEW_PORTRAIT_FRAMING_CSS =
+  'html,body{overflow:hidden;}' +
   'img.cv-photo,img.ats-photo,img.exec-photo,img.sb-photo,img.tech-photo,img.nexcv-preview-photo{object-fit:cover;object-position:top center;}';
 const PREVIEW_PHOTO_CSS =
   '.nexcv-preview-header-row{display:flex;align-items:center;gap:16px;}' +
   '.nexcv-preview-header-body{min-width:0;flex:1;}' +
   '.nexcv-preview-photo{width:64px;height:64px;border-radius:9999px;object-fit:cover;object-position:top center;flex-shrink:0;border:2px solid rgba(15,20,41,0.12);box-shadow:0 2px 6px rgba(15,20,41,0.08);}';
 const COMPACT_ATS_PREVIEW_CSS =
-  '.ats-page{padding:30px 36px;}.ats-header{padding-bottom:12px;}.ats-contact{gap:4px 12px;margin-top:7px;}' +
-  '.ats-photo{width:54px;height:54px;border-radius:8px;}.ats-title{padding-bottom:4px;margin-bottom:8px;}' +
-  '.ats-entry{margin-bottom:10px;}.ats-rich,.ats-text,.ats-list{margin-top:4px;}' +
+  '.ats-page{padding:28px 34px;}.ats-header{padding-bottom:12px;}.ats-contact{gap:4px 12px;margin-top:7px;}' +
+  '.ats-photo{width:120px;height:120px;border-radius:10px;object-position:50% 18%;}.ats-title{padding-bottom:4px;margin-bottom:8px;}' +
+  '.ats-entry{margin-bottom:9px;}.ats-rich,.ats-text,.ats-list{margin-top:4px;}' +
   '.ats-list li{margin-bottom:3px;}.ats-skill,.ats-compact{margin-bottom:4px;}';
 
 interface PreviewPersona {

@@ -6,6 +6,10 @@ import {
   type PersonalInfo,
 } from '@nexcv/shared';
 import { z } from 'zod';
+import {
+  clearAllGuestPhotos,
+  removeGuestPhotosByIds,
+} from '../builder/store/guestPhotoStore';
 import { STORAGE_KEY } from '../builder/store/persistence';
 import { isDefaultTypographyDesign, type StudioCvDraft } from '../builder/store/types';
 
@@ -40,6 +44,7 @@ const PersistedDraftSchema = z.object({
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
   hasCustomDesign: z.boolean().optional(),
+  hasLocalPhoto: z.boolean().optional(),
 });
 
 interface StoredLocalSnapshot {
@@ -97,10 +102,16 @@ function readStoredLocalSnapshot(): StoredLocalSnapshot {
         draft.hasCustomDesign !== undefined
           ? draft.hasCustomDesign
           : !isDefaultTypographyDesign(draft.design) || draft.templateSlug !== null;
-      recovered.push({
+      const hydratedDraft: StudioCvDraft = {
         ...draft,
         hasCustomDesign,
-      });
+      };
+      if (draft.hasLocalPhoto === true) {
+        hydratedDraft.hasLocalPhoto = true;
+      } else {
+        delete hydratedDraft.hasLocalPhoto;
+      }
+      recovered.push(hydratedDraft);
     }
 
     const activeDraftId = typeof record.activeDraftId === 'string' ? record.activeDraftId : '';
@@ -125,6 +136,10 @@ function writeLocalStoragePayload(drafts: StudioCvDraft[], activeDraftId: string
 }
 
 export function isMeaningfulGuestDraft(draft: StudioCvDraft): boolean {
+  if (draft.hasLocalPhoto === true) {
+    return true;
+  }
+
   const trimmedTitle = draft.title.trim();
   if (trimmedTitle.length > 0 && !UNTOUCHED_STARTER_TITLES.has(trimmedTitle)) {
     return true;
@@ -193,12 +208,16 @@ export function toCreateCvInput(draft: StudioCvDraft): CreateCvInput {
   const normalizedTemplateSlug = draft.templateSlug?.trim()
     ? draft.templateSlug.trim().slice(0, 100)
     : null;
+  const clonedContent = structuredClone(draft.content);
+  if (/^\s*data:/i.test(clonedContent.personal.photoUrl)) {
+    clonedContent.personal.photoUrl = '';
+  }
 
   return {
     title: normalizedTitle,
     templateSlug: normalizedTemplateSlug,
     design: structuredClone(draft.design),
-    content: structuredClone(draft.content),
+    content: clonedContent,
   };
 }
 
@@ -212,6 +231,8 @@ export function removeLocalDraftsByIds(idsToRemove: ReadonlySet<string>): Studio
     return [];
   }
 
+  void removeGuestPhotosByIds(idsToRemove);
+
   const nextActiveId = remaining.some((draft) => draft.id === prevActiveId)
     ? prevActiveId
     : remaining[0]!.id;
@@ -221,6 +242,7 @@ export function removeLocalDraftsByIds(idsToRemove: ReadonlySet<string>): Studio
 }
 
 export function clearLocalGuestDrafts(): void {
+  void clearAllGuestPhotos();
   if (typeof window === 'undefined' || !window.localStorage) {
     return;
   }

@@ -21,6 +21,7 @@ const PersistedDraftSchema = z.object({
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
   hasCustomDesign: z.boolean().optional(),
+  hasLocalPhoto: z.boolean().optional(),
 });
 
 export function cloneContentWithFreshIds(content: CvContent): CvContent {
@@ -58,10 +59,16 @@ export function hydratePersistedState(
                 draft.hasCustomDesign !== undefined
                   ? draft.hasCustomDesign
                   : !isDefaultTypographyDesign(draft.design) || draft.templateSlug !== null;
-              recovered.push({
+              const hydratedDraft: StudioCvDraft = {
                 ...draft,
                 hasCustomDesign,
-              });
+              };
+              if (draft.hasLocalPhoto) {
+                hydratedDraft.hasLocalPhoto = true;
+              } else {
+                delete hydratedDraft.hasLocalPhoto;
+              }
+              recovered.push(hydratedDraft);
             }
           }
           if (recovered.length > 0) {

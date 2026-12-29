@@ -2,6 +2,7 @@
 import { createDefaultCvDesign, type CvDocument, type TemplateDefaultDesign } from '@nexcv/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { hydratePersistedState, STORAGE_KEY, useCvBuilderStore } from './cvBuilderStore';
+import { getGuestPhoto, resetGuestPhotoStoreForTests, saveGuestPhoto } from './guestPhotoStore';
 import { persistState } from './persistence';
 import { getDraftCompletionPercent, getSectionCompletionCount } from './sectionMeta';
 import {
@@ -30,6 +31,7 @@ const EXECUTIVE_DEFAULT_DESIGN: TemplateDefaultDesign = {
 describe('useCvBuilderStore', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    resetGuestPhotoStoreForTests();
     vi.restoreAllMocks();
     const fresh = createNewDraft('Initial Draft');
     useCvBuilderStore.setState({
@@ -848,5 +850,85 @@ describe('useCvBuilderStore', () => {
     expect(state.activeDraftId).toBe(newId);
     expect(state.drafts.some((d) => d.isServerBacked)).toBe(false);
     expect(state.drafts.map((d) => d.id)).toEqual([newId, localDraft.id]);
+  });
+
+  it('setDraftHasLocalPhoto persists hasLocalPhoto without touching photoUrl and ignores server drafts', () => {
+    const store = useCvBuilderStore.getState();
+    const draftId = store.getActiveDraft().id;
+    expect(store.getActiveDraft().content.personal.photoUrl).toBe('');
+
+    store.setDraftHasLocalPhoto(draftId, true);
+    let active = useCvBuilderStore.getState().getActiveDraft();
+    expect(active.hasLocalPhoto).toBe(true);
+    expect(active.content.personal.photoUrl).toBe('');
+    expect(useCvBuilderStore.getState().lastSavedAt).toBe(active.updatedAt);
+
+    const hydratedTrue = hydratePersistedState(window.localStorage.getItem(STORAGE_KEY));
+    expect(hydratedTrue.drafts[0]?.hasLocalPhoto).toBe(true);
+
+    store.setDraftHasLocalPhoto(draftId, false);
+    active = useCvBuilderStore.getState().getActiveDraft();
+    expect('hasLocalPhoto' in active).toBe(false);
+    expect(active.content.personal.photoUrl).toBe('');
+
+    const hydratedFalse = hydratePersistedState(window.localStorage.getItem(STORAGE_KEY));
+    expect('hasLocalPhoto' in (hydratedFalse.drafts[0] ?? {})).toBe(false);
+
+    // Server-backed drafts are ignored without persisting
+    const now = '2026-04-01T10:00:00.000Z';
+    const serverDoc: CvDocument = {
+      id: '65f000000000000000000088',
+      userId: 'user-1',
+      title: 'Server Resume',
+      templateSlug: null,
+      design: createDefaultCvDesign(),
+      content: active.content,
+      isPublic: false,
+      shareSlug: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.hydrateServerDrafts([serverDoc]);
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+    store.setDraftHasLocalPhoto(serverDoc.id, true);
+    expect('hasLocalPhoto' in useCvBuilderStore.getState().getActiveDraft()).toBe(false);
+    expect(setItemSpy).not.toHaveBeenCalled();
+  });
+
+  it('duplicateDraft clones guest photo, deleteDraft removes it, and resetActiveDraft clears hasLocalPhoto and removes it', async () => {
+    const store = useCvBuilderStore.getState();
+    const sourceId = store.getActiveDraft().id;
+    const pngFile = new File(
+      [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+      'avatar.png',
+      { type: 'image/png' },
+    );
+    const saved = await saveGuestPhoto(sourceId, pngFile);
+    store.setDraftHasLocalPhoto(sourceId, true);
+
+    const copyId = store.duplicateDraft(sourceId);
+    const copy = useCvBuilderStore.getState().drafts.find((d) => d.id === copyId);
+    expect(copy?.hasLocalPhoto).toBe(true);
+    await vi.waitFor(async () => {
+      const cloned = await getGuestPhoto(copyId);
+      expect(cloned?.dataUrl).toBe(saved.dataUrl);
+      expect(cloned?.draftId).toBe(copyId);
+    });
+
+    // resetActiveDraft clears hasLocalPhoto and removes guest photo for active copy
+    store.resetActiveDraft();
+    const resetDraft = useCvBuilderStore.getState().getActiveDraft();
+    expect(resetDraft.id).toBe(copyId);
+    expect('hasLocalPhoto' in resetDraft).toBe(false);
+    await vi.waitFor(async () => {
+      expect(await getGuestPhoto(copyId)).toBeNull();
+    });
+
+    // deleteDraft removes guest photo for deleted source draft
+    expect(await getGuestPhoto(sourceId)).not.toBeNull();
+    store.deleteDraft(sourceId);
+    await vi.waitFor(async () => {
+      expect(await getGuestPhoto(sourceId)).toBeNull();
+    });
   });
 });

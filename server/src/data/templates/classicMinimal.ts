@@ -129,7 +129,7 @@ body { font-family: var(--cv-font); font-size: calc(10.5pt * var(--cv-scale)); l
 .cv-header-main { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .cv-name { font-size: calc(21pt * var(--cv-scale)); font-weight: 700; letter-spacing: -0.02em; color: #0f172a; line-height: 1.15; }
 .cv-headline { font-size: calc(11pt * var(--cv-scale)); color: var(--cv-accent); font-weight: 500; margin-top: 3px; }
-.cv-photo { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; border: 1.5px solid #e5e7eb; flex-shrink: 0; }
+.cv-photo { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 1.5px solid #e5e7eb; flex-shrink: 0; }
 .cv-contact { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: calc(9pt * var(--cv-scale)); color: #4b5563; }
 .cv-section { margin-top: var(--cv-section-gap); }
 .cv-section-title { font-size: calc(9.5pt * var(--cv-scale)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cv-accent); border-bottom: 1px solid #e5e7eb; padding-bottom: 3px; margin-bottom: 8px; }

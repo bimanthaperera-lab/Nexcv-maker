@@ -1,16 +1,22 @@
-import { AlertCircle, Lock, Trash2, Upload, User, X } from 'lucide-react';
+import { AlertCircle, SlidersHorizontal, Trash2, Upload, User, X } from 'lucide-react';
 import { type ChangeEvent, type DragEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useInRouterContext } from 'react-router-dom';
-import { Button, buttonClasses } from '../../../components/ui';
+import { Button } from '../../../components/ui';
 import { ApiClientError } from '../../../lib/apiClient';
 import { cn } from '../../../lib/cn';
 import { BUILDER_RETURN_TO, buildAuthPath } from '../../auth/authRedirect';
 import { resolveCvPhotoDisplayUrl, validateCvPhotoFile } from '../api/uploadApi';
+import { CvPhotoAdjustModal } from './CvPhotoAdjustModal';
+import { isSafeCvPhotoUrl, type PhotoAdjustSource } from './photoCropUtils';
+
+export type CvPhotoStorageMode = 'server' | 'local';
 
 export interface CvPhotoUploadControlProps {
   photoUrl: string;
   fullName?: string;
   isAuthenticated: boolean;
+  storageMode?: CvPhotoStorageMode;
+  uploadScopeKey?: string;
   isAuthLoading?: boolean;
   isRemoving?: boolean;
   onUploadFile: (
@@ -42,15 +48,21 @@ function toSafeErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function CvPhotoUploadControl({
-  photoUrl, fullName, isAuthenticated, isAuthLoading = false,
-  isRemoving = false, onUploadFile, onRemove, signInPath,
+  photoUrl, fullName, isAuthenticated, storageMode, uploadScopeKey,
+  isAuthLoading = false, isRemoving = false, onUploadFile, onRemove, signInPath,
 }: CvPhotoUploadControlProps) {
   const inRouter = useInRouterContext();
   const inputId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const localPreviewUrlRef = useRef<string | null>(null);
+  const pendingOriginalFileRef = useRef<File | null>(null);
+  const lastOriginalFileRef = useRef<File | null>(null);
   const dragDepthRef = useRef(0);
+
+  const resolvedStorageMode: CvPhotoStorageMode = storageMode ?? (isAuthenticated ? 'server' : 'local');
+  const resolvedScopeKey = uploadScopeKey ?? `${isAuthenticated ? 'auth' : 'guest'}:${resolvedStorageMode}`;
+  const prevScopeKeyRef = useRef(resolvedScopeKey);
 
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -58,8 +70,10 @@ export function CvPhotoUploadControl({
   const [isDragActive, setIsDragActive] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [imgLoadFailed, setImgLoadFailed] = useState(false);
+  const [adjustSource, setAdjustSource] = useState<PhotoAdjustSource | null>(null);
 
-  const resolvedPhotoUrl = resolveCvPhotoDisplayUrl(photoUrl);
+  const resolvedPhotoUrl = isSafeCvPhotoUrl(photoUrl) ? resolveCvPhotoDisplayUrl(photoUrl) : '';
+  const prevResolvedPhotoUrlRef = useRef(resolvedPhotoUrl);
   const hasPhoto = resolvedPhotoUrl.length > 0;
   const resolvedSignInPath = signInPath ?? buildAuthPath('/login', BUILDER_RETURN_TO);
   const initials = getInitials(fullName);
@@ -73,29 +87,44 @@ export function CvPhotoUploadControl({
     setLocalPreviewUrl(null);
   }, []);
 
-  useEffect(() => { setImgLoadFailed(false); }, [resolvedPhotoUrl]);
-  useEffect(() => {
-    if (isAuthenticated) return;
+  const abortActiveUpload = useCallback(() => {
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
     setIsUploading(false);
     setProgress(0);
     setErrorMessage(null);
     revokeLocalPreview();
-  }, [isAuthenticated, revokeLocalPreview]);
+  }, [revokeLocalPreview]);
+
+  useEffect(() => {
+    setImgLoadFailed(false);
+    if (prevResolvedPhotoUrlRef.current.length > 0 && resolvedPhotoUrl.length === 0) {
+      lastOriginalFileRef.current = null;
+    }
+    prevResolvedPhotoUrlRef.current = resolvedPhotoUrl;
+  }, [resolvedPhotoUrl]);
+
+  useEffect(() => {
+    if (prevScopeKeyRef.current === resolvedScopeKey) return;
+    prevScopeKeyRef.current = resolvedScopeKey;
+    pendingOriginalFileRef.current = null;
+    lastOriginalFileRef.current = null;
+    setAdjustSource(null);
+    abortActiveUpload();
+  }, [resolvedScopeKey, abortActiveUpload]);
+
   useEffect(() => () => {
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
+    pendingOriginalFileRef.current = null;
+    lastOriginalFileRef.current = null;
     revokeLocalPreview();
   }, [revokeLocalPreview]);
 
   const startUpload = useCallback(async (file: File) => {
     setErrorMessage(null);
     const validationError = validateCvPhotoFile(file);
-    if (validationError) {
-      setErrorMessage(validationError);
-      return;
-    }
+    if (validationError) { setErrorMessage(validationError); return; }
 
     abortControllerRef.current?.abort();
     revokeLocalPreview();
@@ -134,19 +163,40 @@ export function CvPhotoUploadControl({
     }
   }, [onUploadFile, revokeLocalPreview]);
 
+  const openAdjustForFile = useCallback((file: File) => {
+    setErrorMessage(null);
+    const validationError = validateCvPhotoFile(file);
+    if (validationError) { setErrorMessage(validationError); return; }
+    pendingOriginalFileRef.current = file;
+    setAdjustSource({ kind: 'file', file });
+  }, []);
+
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
-    if (file) void startUpload(file);
+    if (file) openAdjustForFile(file);
   };
 
-  const handleCancelUpload = () => {
-    abortControllerRef.current?.abort();
-    abortControllerRef.current = null;
-    setIsUploading(false);
-    setProgress(0);
+  const handleAdjustCancel = () => { pendingOriginalFileRef.current = null; setAdjustSource(null); };
+
+  const handleAdjustApply = (bakedFile: File) => {
+    setAdjustSource(null);
+    if (pendingOriginalFileRef.current) {
+      lastOriginalFileRef.current = pendingOriginalFileRef.current;
+      pendingOriginalFileRef.current = null;
+    }
+    void startUpload(bakedFile);
+  };
+
+  const handleOpenAdjust = () => {
+    if (isBusy || !hasPhoto) return;
     setErrorMessage(null);
-    revokeLocalPreview();
+    pendingOriginalFileRef.current = null;
+    setAdjustSource(
+      lastOriginalFileRef.current
+        ? { kind: 'file', file: lastOriginalFileRef.current }
+        : { kind: 'url', url: resolvedPhotoUrl },
+    );
   };
 
   const handleRemove = async () => {
@@ -155,21 +205,24 @@ export function CvPhotoUploadControl({
     try {
       await onRemove();
       setImgLoadFailed(false);
+      lastOriginalFileRef.current = null;
+      pendingOriginalFileRef.current = null;
     } catch (error: unknown) {
       setErrorMessage(toSafeErrorMessage(error, 'Could not remove your photo. Please try again.'));
     }
   };
 
+  const isDropBlocked = isBusy || adjustSource !== null;
   const dragHandlers = {
     onDragEnter: (event: DragEvent<HTMLDivElement>) => {
       event.preventDefault();
-      if (isBusy) return;
+      if (isDropBlocked) return;
       dragDepthRef.current += 1;
       setIsDragActive(true);
     },
     onDragOver: (event: DragEvent<HTMLDivElement>) => {
       event.preventDefault();
-      if (!isBusy) event.dataTransfer.dropEffect = 'copy';
+      if (!isDropBlocked) event.dataTransfer.dropEffect = 'copy';
     },
     onDragLeave: (event: DragEvent<HTMLDivElement>) => {
       event.preventDefault();
@@ -180,8 +233,8 @@ export function CvPhotoUploadControl({
       event.preventDefault();
       dragDepthRef.current = 0;
       setIsDragActive(false);
-      const droppedFile = !isBusy ? event.dataTransfer.files?.[0] : undefined;
-      if (droppedFile) void startUpload(droppedFile);
+      const droppedFile = !isDropBlocked ? event.dataTransfer.files?.[0] : undefined;
+      if (droppedFile) openAdjustForFile(droppedFile);
     },
   };
 
@@ -198,35 +251,15 @@ export function CvPhotoUploadControl({
     );
   }
 
-  if (!isAuthenticated) {
-    const signInClassName = buttonClasses({ variant: 'secondary', size: 'sm' });
-    return (
-      <div className="flex items-center gap-3.5 rounded-xl border border-border bg-canvas/70 p-3.5">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-border-strong bg-surface text-ink-muted">
-          <Lock className="h-4 w-4" aria-hidden="true" />
-        </div>
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="space-y-0.5">
-            <p className="text-xs font-medium text-ink">Profile photo</p>
-            <p className="text-xs text-ink-secondary">Sign in to add a headshot photo to your resume.</p>
-          </div>
-          {inRouter ? (
-            <Link to={resolvedSignInPath} className={signInClassName}>Sign in</Link>
-          ) : (
-            <a href={resolvedSignInPath} className={signInClassName}>Sign in</a>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   const previewSrc = isUploading ? localPreviewUrl : !imgLoadFailed ? resolvedPhotoUrl : '';
   const imageAlt = fullName?.trim() ? `${fullName.trim()} profile photo` : 'Profile photo';
   const helperCopy = isDragActive
-    ? 'Drop your image here to upload.'
+    ? 'Drop your image here to adjust and upload.'
     : imgLoadFailed && hasPhoto
       ? 'Preview unavailable. Replace or remove this photo.'
       : 'JPEG, PNG, or WebP up to 2 MB. Drop here or browse.';
+  const signInLinkClasses =
+    'font-medium text-ink-secondary underline underline-offset-2 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/35 focus-visible:rounded-sm';
 
   return (
     <div className="space-y-2">
@@ -262,7 +295,7 @@ export function CvPhotoUploadControl({
               <div role="progressbar" aria-label="Photo upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
                 <div className="h-full rounded-full bg-accent transition-[width] duration-150 ease-out" style={{ width: `${progress}%` }} />
               </div>
-              <Button size="sm" variant="ghost" onClick={handleCancelUpload} leftIcon={<X className="h-3.5 w-3.5" aria-hidden="true" />}>Cancel</Button>
+              <Button size="sm" variant="ghost" onClick={abortActiveUpload} leftIcon={<X className="h-3.5 w-3.5" aria-hidden="true" />}>Cancel</Button>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
@@ -270,11 +303,29 @@ export function CvPhotoUploadControl({
                 {hasPhoto ? 'Replace' : 'Upload photo'}
               </Button>
               {hasPhoto && (
-                <Button size="sm" variant="ghost" loading={isRemoving} onClick={() => void handleRemove()} leftIcon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} className="text-ink-secondary hover:bg-danger-soft hover:text-danger">
-                  Remove
-                </Button>
+                <>
+                  <Button size="sm" variant="secondary" disabled={isRemoving} onClick={handleOpenAdjust} leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />}>
+                    Adjust
+                  </Button>
+                  <Button size="sm" variant="ghost" loading={isRemoving} onClick={() => void handleRemove()} leftIcon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} className="text-ink-secondary hover:bg-danger-soft hover:text-danger">
+                    Remove
+                  </Button>
+                </>
               )}
             </div>
+          )}
+          {resolvedStorageMode === 'local' && (
+            <p className="text-[11px] leading-relaxed text-ink-muted">
+              {!isAuthenticated ? (
+                <>
+                  Saved in this browser.{' '}
+                  {inRouter ? <Link to={resolvedSignInPath} className={signInLinkClasses}>Sign in</Link> : <a href={resolvedSignInPath} className={signInLinkClasses}>Sign in</a>}{' '}
+                  to save to your account.
+                </>
+              ) : (
+                'Saved in this browser until you import this draft.'
+              )}
+            </p>
           )}
         </div>
       </div>
@@ -284,6 +335,7 @@ export function CvPhotoUploadControl({
           <span>{errorMessage}</span>
         </div>
       )}
+      <CvPhotoAdjustModal open={adjustSource !== null} source={adjustSource} onCancel={handleAdjustCancel} onApply={handleAdjustApply} />
     </div>
   );
 }

@@ -133,7 +133,7 @@ body { font-family: var(--cv-font); font-size: calc(10pt * var(--cv-scale)); lin
 .cv-layout { display: grid; grid-template-columns: 31% 69%; min-height: 297mm; max-width: 210mm; margin: 0 auto; }
 .cv-sidebar { background: #f8fafc; border-right: 1px solid #e2e8f0; padding: 26px 18px; }
 .sb-profile { margin-bottom: 18px; }
-.sb-photo { width: 72px; height: 72px; border-radius: 14px; object-fit: cover; border: 2px solid var(--cv-accent); margin-bottom: 10px; display: block; }
+.sb-photo { width: 136px; height: 136px; border-radius: 14px; object-fit: cover; border: 2px solid var(--cv-accent); margin-bottom: 10px; display: block; }
 .sb-name { font-size: calc(17pt * var(--cv-scale)); font-weight: 700; color: #0f172a; line-height: 1.15; letter-spacing: -0.02em; }
 .sb-headline { font-size: calc(9.5pt * var(--cv-scale)); color: var(--cv-accent); font-weight: 600; margin-top: 4px; }
 .sb-section { margin-top: var(--cv-section-gap); }

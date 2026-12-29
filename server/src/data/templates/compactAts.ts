@@ -120,7 +120,7 @@ body { font-family: var(--cv-font); font-size: calc(9.8pt * var(--cv-scale)); li
 .ats-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .ats-name { font-size: calc(17.5pt * var(--cv-scale)); font-weight: 700; color: #0f172a; display: inline; margin-right: 8px; }
 .ats-headline { font-size: calc(10pt * var(--cv-scale)); color: var(--cv-accent); font-weight: 600; }
-.ats-photo { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; border: 1px solid #d1d5db; flex-shrink: 0; }
+.ats-photo { width: 108px; height: 108px; border-radius: 8px; object-fit: cover; border: 1px solid #d1d5db; flex-shrink: 0; }
 .ats-contact { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; font-size: calc(8.6pt * var(--cv-scale)); color: #374151; }
 .ats-section { margin-top: var(--cv-section-gap); }
 .ats-title { font-size: calc(9.2pt * var(--cv-scale)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cv-accent); border-bottom: 1px solid #d1d5db; padding-bottom: 4px; margin-bottom: 8px; }

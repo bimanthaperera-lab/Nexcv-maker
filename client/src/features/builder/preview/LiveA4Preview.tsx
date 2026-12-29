@@ -3,21 +3,15 @@ import { FileText, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useMemo } from 'react';
 import { Badge, Button } from '../../../components/ui';
 import { resolveCvPhotoDisplayUrl } from '../api/uploadApi';
+import { isSafeCvPhotoUrl } from '../sections/photoCropUtils';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
+import { useGuestPhoto } from '../store/guestPhotoStore';
 import type { StudioCvDraft } from '../store/types';
 
 const A4_WIDTH_PX = 794;
 const A4_HEIGHT_PX = 1123;
-const UNSAFE_PHOTO_PREFIXES = ['javascript:', 'vbscript:', 'data:text/html', 'data:image/svg+xml'] as const;
-const SAFE_PHOTO_PREFIXES = ['/uploads/', 'http://', 'https://', 'data:image/jpeg;', 'data:image/png;', 'data:image/webp;'] as const;
 
-function isSafePreviewPhotoUrl(rawUrl: string): boolean {
-  const compact = Array.from(rawUrl).filter((ch) => { const c = ch.charCodeAt(0); return c > 0x20 && c !== 0x7f; }).join('').toLowerCase();
-  if (!compact || UNSAFE_PHOTO_PREFIXES.some((p) => compact.startsWith(p))) return false;
-  return SAFE_PHOTO_PREFIXES.some((p) => compact.startsWith(p));
-}
-
-function WireframeSheet({ draft }: { draft: StudioCvDraft }) {
+function WireframeSheet({ draft, photoUrl }: { draft: StudioCvDraft; photoUrl: string }) {
   const { content, design } = draft;
   const hidden = new Set<CvSectionKey>(design.hiddenSections);
   const contactItems = [
@@ -203,8 +197,8 @@ function WireframeSheet({ draft }: { draft: StudioCvDraft }) {
     return null;
   };
 
-  const safePhotoSrc = isSafePreviewPhotoUrl(content.personal.photoUrl)
-    ? resolveCvPhotoDisplayUrl(content.personal.photoUrl)
+  const safePhotoSrc = isSafeCvPhotoUrl(photoUrl)
+    ? resolveCvPhotoDisplayUrl(photoUrl)
     : '';
   const photoAlt = content.personal.fullName.trim() ? `${content.personal.fullName.trim()} headshot` : 'Profile photo';
 
@@ -219,7 +213,7 @@ function WireframeSheet({ draft }: { draft: StudioCvDraft }) {
     >
       <header className={safePhotoSrc ? 'flex items-start gap-4 border-b-2 pb-4' : 'border-b-2 pb-4'} style={{ borderColor: design.accentColor }}>
         {safePhotoSrc && (
-          <img src={safePhotoSrc} alt={photoAlt} className="h-14 w-14 shrink-0 rounded-lg border border-border object-cover" />
+          <img src={safePhotoSrc} alt={photoAlt} className="h-28 w-28 shrink-0 rounded-lg border border-border object-cover" />
         )}
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">{content.personal.fullName || 'Your full name'}</h1>
@@ -238,10 +232,16 @@ export function LiveA4Preview() {
   const previewZoom = useCvBuilderStore((state) => state.previewZoom);
   const setPreviewZoom = useCvBuilderStore((state) => state.setPreviewZoom);
   const activeTemplateBundle = useCvBuilderStore((state) => state.activeTemplateBundle);
+  const guestPhoto = useGuestPhoto(draft.id, !draft.isServerBacked);
+  const effectivePhotoUrl = !draft.isServerBacked
+    ? (guestPhoto?.dataUrl || draft.content.personal.photoUrl)
+    : draft.content.personal.photoUrl;
 
   const renderedTemplateDoc = useMemo(() => {
     if (!activeTemplateBundle) return null;
-    const previewPhotoUrl = resolveCvPhotoDisplayUrl(draft.content.personal.photoUrl);
+    const previewPhotoUrl = isSafeCvPhotoUrl(effectivePhotoUrl)
+      ? resolveCvPhotoDisplayUrl(effectivePhotoUrl)
+      : '';
     return renderCvHtml(
       {
         title: draft.title,
@@ -251,7 +251,7 @@ export function LiveA4Preview() {
       { html: activeTemplateBundle.html, css: activeTemplateBundle.css },
       { forPdf: false },
     );
-  }, [activeTemplateBundle, draft.content, draft.design, draft.title]);
+  }, [activeTemplateBundle, draft.content, draft.design, draft.title, effectivePhotoUrl]);
 
   return (
     <div className="flex h-full flex-col bg-canvas">
@@ -319,7 +319,7 @@ export function LiveA4Preview() {
                 className="h-[1123px] w-full border-0 bg-surface"
               />
             ) : (
-              <WireframeSheet draft={draft} />
+              <WireframeSheet draft={draft} photoUrl={effectivePhotoUrl} />
             )}
           </div>
         </div>

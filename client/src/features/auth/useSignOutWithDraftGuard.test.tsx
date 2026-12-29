@@ -14,6 +14,11 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetBuilderSyncForAuthChange, useBuilderSync } from '../builder/hooks/useBuilderSync';
 import { useCvBuilderStore } from '../builder/store/cvBuilderStore';
+import {
+  getGuestPhoto,
+  resetGuestPhotoStoreForTests,
+  saveGuestPhoto,
+} from '../builder/store/guestPhotoStore';
 import { STORAGE_KEY } from '../builder/store/persistence';
 import { createNewDraft, type StudioCvDraft } from '../builder/store/types';
 import { readMeaningfulGuestDrafts } from '../dashboard/guestDraftStorage';
@@ -162,6 +167,7 @@ function renderGuardHook(initialEntry = '/dashboard') {
 beforeEach(() => {
   vi.clearAllMocks();
   resetBuilderSyncForAuthChange();
+  resetGuestPhotoStoreForTests();
   localStorage.clear();
   useCvBuilderStore.setState({
     drafts: [],
@@ -174,6 +180,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetBuilderSyncForAuthChange();
+  resetGuestPhotoStoreForTests();
   cleanup();
   vi.restoreAllMocks();
   localStorage.clear();
@@ -621,5 +628,48 @@ describe('useSignOutWithDraftGuard', () => {
 
     expect(localStorage.getItem(STORAGE_KEY)).toBe(EMPTY_STORAGE_SENTINEL);
     expect(useCvBuilderStore.getState().drafts).toEqual([]);
+  });
+
+  it('photo-only starter draft triggers unsaved draft modal and Discard & sign out clears guestPhotoStore and localStorage', async () => {
+    const photoOnlyStarter: StudioCvDraft = {
+      ...createNewDraft('Software Engineer Resume'),
+      id: 'local-photo-only',
+      hasLocalPhoto: true,
+    };
+    seedLocalDrafts([photoOnlyStarter]);
+    useCvBuilderStore.getState().hydrateLocalDrafts([photoOnlyStarter], photoOnlyStarter.id);
+
+    const photoFile = new File(
+      [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13])],
+      'headshot.png',
+      { type: 'image/png' },
+    );
+    await saveGuestPhoto(photoOnlyStarter.id, photoFile);
+    expect(await getGuestPhoto(photoOnlyStarter.id)).not.toBeNull();
+
+    const mock = setupMockFetch();
+    const { result } = renderGuardHook('/builder');
+
+    let opened = false;
+    await act(async () => {
+      opened = await result.current.guard.requestSignOut();
+    });
+
+    expect(opened).toBe(true);
+    expect(result.current.guard.isOpen).toBe(true);
+    expect(result.current.guard.drafts.map((d) => d.id)).toEqual([photoOnlyStarter.id]);
+    expect(mock.getLogoutCalls()).toBe(0);
+
+    await act(async () => {
+      await result.current.guard.handleDiscardAndSignOut();
+    });
+
+    expect(mock.postedTitles).toEqual([]);
+    expect(mock.getLogoutCalls()).toBe(1);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(EMPTY_STORAGE_SENTINEL);
+    expect(await getGuestPhoto(photoOnlyStarter.id)).toBeNull();
+    expect(useCvBuilderStore.getState().drafts).toEqual([]);
+    expect(result.current.guard.isOpen).toBe(false);
+    expect(result.current.location.pathname).toBe('/');
   });
 });

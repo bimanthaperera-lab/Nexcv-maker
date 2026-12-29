@@ -118,7 +118,7 @@ const EXECUTIVE_SERIF_CSS = `* { box-sizing: border-box; margin: 0; padding: 0; 
 body { font-family: var(--cv-font); font-size: calc(10.5pt * var(--cv-scale)); line-height: var(--cv-line-height); color: #1c1917; background: #ffffff; }
 .exec-page { max-width: 210mm; margin: 0 auto; padding: 32px 38px; }
 .exec-header { text-align: center; border-bottom: 3px double var(--cv-accent); padding-bottom: 14px; }
-.exec-photo { width: 66px; height: 66px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--cv-accent); margin: 0 auto 8px; display: block; }
+.exec-photo { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--cv-accent); margin: 0 auto 8px; display: block; }
 .exec-name { font-size: calc(22pt * var(--cv-scale)); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #0f172a; line-height: 1.15; }
 .exec-headline { font-size: calc(11pt * var(--cv-scale)); color: var(--cv-accent); font-style: italic; margin-top: 4px; }
 .exec-contact { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 9px; font-size: calc(8.8pt * var(--cv-scale)); color: #57534e; }

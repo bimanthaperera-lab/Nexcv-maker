@@ -16,6 +16,77 @@ const A4_WIDTH_PX = 794;
 const DEFAULT_PREVIEW_SCALE = 0.19;
 const DEFAULT_ACCENT_COLOR = '#2563EB';
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+const PREVIEW_PORTRAIT_FRAMING_CSS =
+  'html,body{overflow:hidden;}img.cv-photo,img.ats-photo,img.exec-photo,img.sb-photo,img.tech-photo{object-fit:cover;object-position:top center;}';
+
+const AVATAR_POOL = ['/avatars/avatar-1.jpg', '/avatars/avatar-2.jpg', '/avatars/avatar-3.jpg', '/avatars/avatar-4.jpg', '/avatars/avatar-5.jpg'] as const;
+const SLUG_AVATARS: Record<string, string> = {
+  'classic-minimal': '/avatars/avatar-1.jpg', 'technical-clean': '/avatars/avatar-2.jpg',
+  'executive-serif': '/avatars/avatar-3.jpg', 'modern-two-column': '/avatars/avatar-4.jpg',
+  'compact-ats': '/avatars/avatar-5.jpg',
+};
+const avatarDataUrlCache = new Map<string, string>();
+const avatarInflightCache = new Map<string, Promise<string | null>>();
+
+function resolveAvatarForSlug(slug: string): string {
+  const known = SLUG_AVATARS[slug];
+  if (known) return known;
+  let hash = 0;
+  for (let i = 0; i < slug.length; i += 1) hash = (hash * 31 + slug.charCodeAt(i)) >>> 0;
+  return AVATAR_POOL[hash % AVATAR_POOL.length]!;
+}
+
+function resolveFallbackAvatarUrl(avatarPath: string): string {
+  const origin = typeof window !== 'undefined' ? window.location?.origin : undefined;
+  return origin && origin !== 'null' ? `${origin}${avatarPath}` : avatarPath;
+}
+
+function loadAvatarDataUrl(avatarPath: string): Promise<string | null> {
+  const cached = avatarDataUrlCache.get(avatarPath);
+  if (cached) return Promise.resolve(cached);
+  const inflight = avatarInflightCache.get(avatarPath);
+  if (inflight) return inflight;
+
+  const task = (async (): Promise<string | null> => {
+    try {
+      if (typeof fetch !== 'function' || typeof FileReader === 'undefined') return null;
+      const res = await fetch(avatarPath);
+      if (!res.ok) return null;
+      const contentType = res.headers.get('content-type') ?? '';
+      if (contentType && !contentType.toLowerCase().startsWith('image/')) return null;
+      const blob = await res.blob();
+      if (!blob || blob.size === 0 || (blob.type && !blob.type.toLowerCase().startsWith('image/'))) return null;
+      const dataUrl = await new Promise<string | null>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(typeof reader.result === 'string' && reader.result.startsWith('data:image/') ? reader.result : null);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+      });
+      if (dataUrl) avatarDataUrlCache.set(avatarPath, dataUrl);
+      return dataUrl;
+    } catch {
+      return null;
+    } finally {
+      avatarInflightCache.delete(avatarPath);
+    }
+  })();
+
+  avatarInflightCache.set(avatarPath, task);
+  return task;
+}
+
+function usePreviewAvatarDataUrl(avatarPath: string, enabled: boolean): string {
+  const [loaded, setLoaded] = useState<{ path: string; url: string } | null>(null);
+  useEffect(() => {
+    if (!enabled || avatarDataUrlCache.has(avatarPath)) return undefined;
+    let cancelled = false;
+    void loadAvatarDataUrl(avatarPath).then((url) => {
+      if (!cancelled && url) setLoaded({ path: avatarPath, url });
+    });
+    return () => { cancelled = true; };
+  }, [avatarPath, enabled]);
+  return avatarDataUrlCache.get(avatarPath) ?? (loaded?.path === avatarPath ? loaded.url : null) ?? resolveFallbackAvatarUrl(avatarPath);
+}
 
 const CATEGORY_LABELS: Record<TemplateCategory, string> = {
   ats: 'ATS', modern: 'Modern', tech: 'Tech', executive: 'Executive',
@@ -41,9 +112,8 @@ function getSafePreviewImageUrl(rawUrl: string | null | undefined): string | nul
   }
 }
 
-function resolveAccentColor(color: string): string {
-  return HEX_COLOR_RE.test(color) ? color : DEFAULT_ACCENT_COLOR;
-}
+const resolveAccentColor = (color: string): string =>
+  HEX_COLOR_RE.test(color) ? color : DEFAULT_ACCENT_COLOR;
 
 function SchematicSection({ accent, heading, bars }: { accent: string; heading: string; bars: readonly string[] }) {
   return (
@@ -130,42 +200,24 @@ function SpecimenPlaceholder({ category, accentColor }: { category: TemplateCate
   );
 }
 
-export function TemplatePreviewCard({
-  template,
-  isSelected,
-  isLoadingSelection,
-  onSelect,
-}: TemplatePreviewCardProps) {
+export function TemplatePreviewCard({ template, isSelected, isLoadingSelection, onSelect }: TemplatePreviewCardProps) {
   const cardRef = useRef<HTMLButtonElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
-  const [isVisible, setIsVisible] = useState<boolean>(
-    () => typeof IntersectionObserver === 'undefined',
-  );
+  const [isVisible, setIsVisible] = useState<boolean>(() => typeof IntersectionObserver === 'undefined');
   const [scale, setScale] = useState<number>(DEFAULT_PREVIEW_SCALE);
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
 
-  const safePreviewImageUrl = useMemo(
-    () => getSafePreviewImageUrl(template.previewImageUrl),
-    [template.previewImageUrl],
-  );
+  const safePreviewImageUrl = useMemo(() => getSafePreviewImageUrl(template.previewImageUrl), [template.previewImageUrl]);
   const imgError = safePreviewImageUrl !== null && failedImageUrl === safePreviewImageUrl;
   const usePreviewImage = safePreviewImageUrl !== null && !imgError;
 
   useEffect(() => {
     if (isVisible) return undefined;
-    if (typeof IntersectionObserver === 'undefined') {
-      setIsVisible(true);
-      return undefined;
-    }
+    if (typeof IntersectionObserver === 'undefined') { setIsVisible(true); return undefined; }
     const element = cardRef.current;
     if (!element) return undefined;
-
     const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        setIsVisible(true);
-        observer.disconnect();
-      },
+      (entries) => { if (entries.some((entry) => entry.isIntersecting)) { setIsVisible(true); observer.disconnect(); } },
       { rootMargin: '120px' },
     );
     observer.observe(element);
@@ -175,22 +227,17 @@ export function TemplatePreviewCard({
   useEffect(() => {
     const element = sheetRef.current;
     if (!element) return undefined;
-
-    const updateScale = (width: number) => {
-      if (width > 0) setScale(width / A4_WIDTH_PX);
-    };
+    const updateScale = (width: number) => { if (width > 0) setScale(width / A4_WIDTH_PX); };
     updateScale(element.clientWidth);
     if (typeof ResizeObserver === 'undefined') return undefined;
-
-    const observer = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width ?? 0;
-      updateScale(width);
-    });
+    const observer = new ResizeObserver((entries) => { updateScale(entries[0]?.contentRect.width ?? 0); });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
 
   const bundleQuery = useTemplateBundlePreview(template.slug, isVisible && !usePreviewImage);
+  const avatarPath = useMemo(() => resolveAvatarForSlug(template.slug), [template.slug]);
+  const avatarPhotoUrl = usePreviewAvatarDataUrl(avatarPath, isVisible && !usePreviewImage);
 
   const renderedDoc = useMemo<string | null>(() => {
     const bundle = bundleQuery.data;
@@ -198,14 +245,19 @@ export function TemplatePreviewCard({
 
     const previewCv: CvRenderInput = {
       ...SAMPLE_PREVIEW_CV,
+      content: {
+        ...SAMPLE_PREVIEW_CV.content,
+        personal: { ...SAMPLE_PREVIEW_CV.content.personal, photoUrl: avatarPhotoUrl },
+      },
       design: { ...createDefaultCvDesign(), ...template.defaultDesign },
     };
+    const css = `${bundle.css}\n${PREVIEW_PORTRAIT_FRAMING_CSS}`;
     try {
-      return renderCvHtml(previewCv, { html: bundle.html, css: bundle.css }, { forPdf: false });
+      return renderCvHtml(previewCv, { html: bundle.html, css }, { forPdf: false });
     } catch {
       return null;
     }
-  }, [bundleQuery.data, template.defaultDesign, usePreviewImage]);
+  }, [avatarPhotoUrl, bundleQuery.data, template.defaultDesign, usePreviewImage]);
 
   const safeAccent = resolveAccentColor(template.defaultDesign.accentColor);
 
@@ -279,17 +331,6 @@ export function TemplatePreviewCard({
               Pro
             </Badge>
           )}
-        </div>
-
-        <div className="mt-auto flex items-center gap-1.5 pt-0.5">
-          <span
-            aria-hidden="true"
-            className="h-2 w-2 shrink-0 rounded-full ring-1 ring-ink/10"
-            style={{ backgroundColor: safeAccent }}
-          />
-          <span className="truncate text-[11px] text-ink-secondary">
-            {template.defaultDesign.fontFamily}
-          </span>
         </div>
       </div>
     </button>

@@ -13,7 +13,15 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTH_QUERY_KEY, purgeClientAuthState } from '../auth/useAuth';
+import { ApiClientError } from '../../lib/apiClient';
+import { uploadCvPhotoApi } from '../builder/api/uploadApi';
 import { useCvBuilderStore } from '../builder/store/cvBuilderStore';
+import {
+  getGuestPhoto,
+  resetGuestPhotoStoreForTests,
+  saveGuestPhoto,
+  type GuestPhotoRecord,
+} from '../builder/store/guestPhotoStore';
 import { loadInitialState, STORAGE_KEY } from '../builder/store/persistence';
 import { createNewDraft, type StudioCvDraft } from '../builder/store/types';
 import {
@@ -25,7 +33,32 @@ import {
   removeLocalDraftsByIds,
   toCreateCvInput,
 } from './guestDraftStorage';
+import { importLocalGuestDrafts } from './importLocalGuestDrafts';
 import { useGuestDraftImport } from './useGuestDraftImport';
+
+vi.mock('../builder/api/uploadApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../builder/api/uploadApi')>();
+  return {
+    ...actual,
+    uploadCvPhotoApi: vi.fn(),
+  };
+});
+
+vi.mock('../builder/store/guestPhotoStore', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../builder/store/guestPhotoStore')>();
+  return {
+    ...actual,
+    getGuestPhoto: vi.fn((...args: Parameters<typeof actual.getGuestPhoto>) =>
+      actual.getGuestPhoto(...args),
+    ),
+  };
+});
+
+const SAMPLE_PNG_FILE = () =>
+  new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13])], 'avatar.png', {
+    type: 'image/png',
+  });
+const CANONICAL_PHOTO_URL = '/uploads/user-1_123e4567-e89b-12d3-a456-426614174000.png';
 
 const jsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), {
@@ -109,6 +142,9 @@ function createQueryWrapper() {
 
 beforeEach(() => {
   localStorage.clear();
+  resetGuestPhotoStoreForTests();
+  vi.mocked(uploadCvPhotoApi).mockReset();
+  vi.mocked(getGuestPhoto).mockClear();
   useCvBuilderStore.setState({
     drafts: [],
     activeDraftId: '',
@@ -121,6 +157,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  resetGuestPhotoStoreForTests();
   localStorage.clear();
 });
 
@@ -593,5 +630,265 @@ describe('guestDraftStorage & useGuestDraftImport', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ drafts: [draftA, draftB] }));
     const snapMissing = readMeaningfulGuestDraftSnapshot();
     expect(snapMissing.activeDraftId).toBe(draftA.id);
+  });
+
+  it('recognizes photo-only untouched starter draft as meaningful and preserves hasLocalPhoto: true only when set', () => {
+    const photoOnlyStarter: StudioCvDraft = {
+      ...makeStarterDraft('Software Engineer Resume'),
+      id: 'photo-only-1',
+      hasLocalPhoto: true,
+    };
+    const explicitFalseStarter: StudioCvDraft = {
+      ...makeStarterDraft('Untitled Resume'),
+      id: 'photo-false-1',
+      hasLocalPhoto: false,
+    };
+
+    expect(isMeaningfulGuestDraft(photoOnlyStarter)).toBe(true);
+    expect(isMeaningfulGuestDraft(explicitFalseStarter)).toBe(false);
+
+    writeDraftsToStorage([photoOnlyStarter, explicitFalseStarter], photoOnlyStarter.id);
+    const localDrafts = readLocalGuestDrafts();
+    expect(localDrafts).toHaveLength(2);
+    expect(localDrafts[0]!.hasLocalPhoto).toBe(true);
+    expect('hasLocalPhoto' in localDrafts[1]!).toBe(false);
+
+    const meaningful = readMeaningfulGuestDrafts();
+    expect(meaningful.map((d) => d.id)).toEqual(['photo-only-1']);
+    expect(meaningful[0]!.hasLocalPhoto).toBe(true);
+  });
+
+  it('toCreateCvInput omits hasLocalPhoto and strips raw data: URLs in personal.photoUrl', () => {
+    const draft = makeMeaningfulDraft('data-url-draft', 'Photo Draft', 'Taylor Swift');
+    draft.hasLocalPhoto = true;
+    draft.content.personal.photoUrl = 'data:image/png;base64,iVBORw0KGgo=';
+
+    const input = toCreateCvInput(draft);
+    expect('hasLocalPhoto' in input).toBe(false);
+    expect(input.content?.personal.photoUrl).toBe('');
+    expect(draft.content.personal.photoUrl).toBe('data:image/png;base64,iVBORw0KGgo=');
+  });
+
+  it('removeLocalDraftsByIds and clearLocalGuestDrafts remove associated guest photos from guestPhotoStore', async () => {
+    const draftA = makeMeaningfulDraft('photo-draft-a', 'Draft A', 'Alice');
+    const draftB = makeMeaningfulDraft('photo-draft-b', 'Draft B', 'Bob');
+    draftA.hasLocalPhoto = true;
+    draftB.hasLocalPhoto = true;
+    writeDraftsToStorage([draftA, draftB], draftA.id);
+
+    await saveGuestPhoto(draftA.id, SAMPLE_PNG_FILE());
+    await saveGuestPhoto(draftB.id, SAMPLE_PNG_FILE());
+    expect(await getGuestPhoto(draftA.id)).not.toBeNull();
+    expect(await getGuestPhoto(draftB.id)).not.toBeNull();
+
+    removeLocalDraftsByIds(new Set([draftA.id]));
+    expect(await getGuestPhoto(draftA.id)).toBeNull();
+    expect(await getGuestPhoto(draftB.id)).not.toBeNull();
+
+    clearLocalGuestDrafts();
+    expect(await getGuestPhoto(draftB.id)).toBeNull();
+  });
+
+  it('importLocalGuestDrafts uploads guest photo before createCvApi, attaches canonical photoUrl, and clears local photo', async () => {
+    const draft: StudioCvDraft = {
+      ...makeStarterDraft('Software Engineer Resume'),
+      id: 'local-with-photo',
+      hasLocalPhoto: true,
+    };
+    writeDraftsToStorage([draft], draft.id);
+    await saveGuestPhoto(draft.id, SAMPLE_PNG_FILE());
+
+    const callOrder: string[] = [];
+    const postedInputs: CreateCvInput[] = [];
+
+    vi.mocked(uploadCvPhotoApi).mockImplementation(async (file) => {
+      callOrder.push(`upload:${file.type}`);
+      return { photoUrl: CANONICAL_PHOTO_URL, filename: 'user-1_123e4567-e89b-12d3-a456-426614174000.png' };
+    });
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.endsWith('/cvs') && (init?.method ?? 'GET').toUpperCase() === 'POST') {
+        callOrder.push('createCv');
+        const body = JSON.parse(String(init?.body ?? '{}')) as CreateCvInput;
+        postedInputs.push(body);
+        return jsonResponse({ success: true, data: makeServerDoc('srv-photo-1', 'user-1', body) }, 201);
+      }
+      return jsonResponse({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } }, 404);
+    });
+
+    const { queryClient } = createQueryWrapper();
+    const result = await importLocalGuestDrafts({
+      queryClient,
+      userId: 'user-1',
+    });
+
+    expect(result.importedCount).toBe(1);
+    expect(result.failedCount).toBe(0);
+    expect(result.aborted).toBe(false);
+    expect(callOrder).toEqual(['upload:image/png', 'createCv']);
+    expect(postedInputs).toHaveLength(1);
+    expect(postedInputs[0]!.content?.personal.photoUrl).toBe(CANONICAL_PHOTO_URL);
+    expect(await getGuestPhoto(draft.id)).toBeNull();
+    expect(readMeaningfulGuestDrafts()).toEqual([]);
+  });
+
+  it('importLocalGuestDrafts cleans up corrupt stored photo record and still creates CV', async () => {
+    const draft = makeMeaningfulDraft('local-corrupt-photo', 'Corrupt Photo Draft', 'Grace');
+    draft.hasLocalPhoto = true;
+    writeDraftsToStorage([draft], draft.id);
+    await saveGuestPhoto(draft.id, SAMPLE_PNG_FILE());
+
+    const corruptRecord: GuestPhotoRecord = {
+      draftId: draft.id,
+      dataUrl: 'data:image/png;base64,!!!not-valid-base64!!!',
+      fileName: 'broken.png',
+      mimeType: 'image/png',
+      size: 12,
+      updatedAt: '2026-04-05T10:00:00.000Z',
+    };
+    vi.mocked(getGuestPhoto).mockResolvedValueOnce(corruptRecord);
+
+    const postedInputs: CreateCvInput[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.endsWith('/cvs') && (init?.method ?? 'GET').toUpperCase() === 'POST') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as CreateCvInput;
+        postedInputs.push(body);
+        return jsonResponse({ success: true, data: makeServerDoc('srv-corrupt-1', 'user-1', body) }, 201);
+      }
+      return jsonResponse({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } }, 404);
+    });
+
+    const { queryClient } = createQueryWrapper();
+    const result = await importLocalGuestDrafts({
+      queryClient,
+      userId: 'user-1',
+    });
+
+    expect(vi.mocked(uploadCvPhotoApi)).not.toHaveBeenCalled();
+    expect(result.importedCount).toBe(1);
+    expect(result.failedCount).toBe(0);
+    expect(postedInputs).toHaveLength(1);
+    expect(postedInputs[0]!.content?.personal.photoUrl).toBe('');
+    expect(await getGuestPhoto(draft.id)).toBeNull();
+  });
+
+  it('importLocalGuestDrafts keeps draft and photo intact on photo upload failure without calling createCvApi, using consumer-safe error', async () => {
+    const draft = makeMeaningfulDraft('local-upload-fail', 'Upload Fail Draft', 'Linus');
+    draft.hasLocalPhoto = true;
+    writeDraftsToStorage([draft], draft.id);
+    await saveGuestPhoto(draft.id, SAMPLE_PNG_FILE());
+
+    vi.mocked(uploadCvPhotoApi).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    const { queryClient } = createQueryWrapper();
+    const firstAttempt = await importLocalGuestDrafts({
+      queryClient,
+      userId: 'user-1',
+    });
+
+    expect(firstAttempt.importedCount).toBe(0);
+    expect(firstAttempt.failedCount).toBe(1);
+    expect(firstAttempt.firstErrorMessage).toBe('Unable to save browser draft.');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(readMeaningfulGuestDrafts().map((d) => d.id)).toEqual([draft.id]);
+    expect(await getGuestPhoto(draft.id)).not.toBeNull();
+
+    vi.mocked(uploadCvPhotoApi).mockRejectedValueOnce(
+      new ApiClientError({
+        status: 413,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Photo must be 2 MB or smaller.',
+      }),
+    );
+
+    const secondAttempt = await importLocalGuestDrafts({
+      queryClient,
+      userId: 'user-1',
+    });
+
+    expect(secondAttempt.failedCount).toBe(1);
+    expect(secondAttempt.firstErrorMessage).toBe('Photo must be 2 MB or smaller.');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(await getGuestPhoto(draft.id)).not.toBeNull();
+  });
+
+  it('importLocalGuestDrafts keeps draft and photo intact on createCvApi failure after upload without issuing photo DELETE', async () => {
+    const draft = makeMeaningfulDraft('local-create-fail', 'Create Fail Draft', 'Ada');
+    draft.hasLocalPhoto = true;
+    writeDraftsToStorage([draft], draft.id);
+    await saveGuestPhoto(draft.id, SAMPLE_PNG_FILE());
+
+    vi.mocked(uploadCvPhotoApi).mockResolvedValueOnce({
+      photoUrl: CANONICAL_PHOTO_URL,
+      filename: 'user-1_123e4567-e89b-12d3-a456-426614174000.png',
+    });
+
+    const requestedUrls: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const method = (init?.method ?? 'GET').toUpperCase();
+      requestedUrls.push(`${method} ${url}`);
+      if (url.endsWith('/cvs') && method === 'POST') {
+        return jsonResponse(
+          { success: false, error: { code: 'SERVICE_UNAVAILABLE', message: 'Please try again shortly.' } },
+          503,
+        );
+      }
+      return jsonResponse({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } }, 404);
+    });
+
+    const { queryClient } = createQueryWrapper();
+    const result = await importLocalGuestDrafts({
+      queryClient,
+      userId: 'user-1',
+    });
+
+    expect(vi.mocked(uploadCvPhotoApi)).toHaveBeenCalledTimes(1);
+    expect(result.importedCount).toBe(0);
+    expect(result.failedCount).toBe(1);
+    expect(result.firstErrorMessage).toBe('Please try again shortly.');
+    expect(requestedUrls.some((req) => req.startsWith('DELETE '))).toBe(false);
+    expect(readMeaningfulGuestDrafts().map((d) => d.id)).toEqual([draft.id]);
+    expect(await getGuestPhoto(draft.id)).not.toBeNull();
+  });
+
+  it('importLocalGuestDrafts aborts before createCvApi if shouldContinue becomes false after uploadCvPhotoApi resolves', async () => {
+    const draft = makeMeaningfulDraft('local-abort-photo', 'Abort Draft', 'Katherine');
+    draft.hasLocalPhoto = true;
+    writeDraftsToStorage([draft], draft.id);
+    await saveGuestPhoto(draft.id, SAMPLE_PNG_FILE());
+
+    const uploadDeferred = createDeferred<{ photoUrl: string; filename: string }>();
+    let allowContinue = true;
+
+    vi.mocked(uploadCvPhotoApi).mockImplementationOnce(() => uploadDeferred.promise);
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    const { queryClient } = createQueryWrapper();
+    const importPromise = importLocalGuestDrafts({
+      queryClient,
+      userId: 'user-1',
+      shouldContinue: () => allowContinue,
+    });
+
+    await waitFor(() => {
+      expect(vi.mocked(uploadCvPhotoApi)).toHaveBeenCalledTimes(1);
+    });
+
+    allowContinue = false;
+    uploadDeferred.resolve({
+      photoUrl: CANONICAL_PHOTO_URL,
+      filename: 'user-1_123e4567-e89b-12d3-a456-426614174000.png',
+    });
+
+    const result = await importPromise;
+    expect(result.aborted).toBe(true);
+    expect(result.importedCount).toBe(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(readMeaningfulGuestDrafts().map((d) => d.id)).toEqual([draft.id]);
+    expect(await getGuestPhoto(draft.id)).not.toBeNull();
   });
 });

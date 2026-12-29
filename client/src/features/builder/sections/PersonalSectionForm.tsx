@@ -13,7 +13,13 @@ import {
 import { waitForPendingBuilderSaves } from '../hooks/useBuilderSync';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
 import {
+  removeGuestPhoto,
+  saveGuestPhoto,
+  useGuestPhoto,
+} from '../store/guestPhotoStore';
+import {
   CvPhotoUploadControl,
+  type CvPhotoStorageMode,
   type CvPhotoUploadControlProps,
 } from './CvPhotoUploadControl';
 
@@ -34,6 +40,7 @@ export function PersonalSectionForm() {
   const inRouter = useInRouterContext();
   const draft = useCvBuilderStore((state) => state.getActiveDraft());
   const updatePersonal = useCvBuilderStore((state) => state.updatePersonal);
+  const setDraftHasLocalPhoto = useCvBuilderStore((state) => state.setDraftHasLocalPhoto);
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const [isRemoving, setIsRemoving] = useState(false);
   const mountedRef = useRef(true);
@@ -41,6 +48,13 @@ export function PersonalSectionForm() {
   activeUserIdRef.current = isAuthenticated && user ? user.id : null;
 
   const personal = draft.content.personal;
+  const isServerDraft = isAuthenticated && Boolean(draft.isServerBacked);
+  const storageMode: CvPhotoStorageMode = isServerDraft ? 'server' : 'local';
+  const guestPhoto = useGuestPhoto(draft.id, !isServerDraft);
+  const effectivePhotoUrl = isServerDraft
+    ? personal.photoUrl
+    : (guestPhoto?.dataUrl || personal.photoUrl);
+  const uploadScopeKey = `${user?.id ?? 'guest'}:${storageMode}:${draft.id}`;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -54,47 +68,84 @@ export function PersonalSectionForm() {
       file: File,
       options: { onProgress: (percent: number) => void; signal: AbortSignal },
     ): Promise<string> => {
-      const targetUserId = activeUserIdRef.current;
       const targetDraftId = draft.id;
-      const uploaded = await uploadCvPhotoApi(file, options);
+      if (isServerDraft) {
+        const targetUserId = activeUserIdRef.current;
+        const uploaded = await uploadCvPhotoApi(file, options);
+        const state = useCvBuilderStore.getState();
+        const currentDraft = state.drafts.find((d) => d.id === targetDraftId);
+        if (
+          !options.signal.aborted &&
+          targetUserId !== null &&
+          activeUserIdRef.current === targetUserId &&
+          state.activeDraftId === targetDraftId &&
+          Boolean(currentDraft?.isServerBacked)
+        ) {
+          updatePersonal({ photoUrl: uploaded.photoUrl });
+        }
+        return uploaded.photoUrl;
+      }
+
+      const saved = await saveGuestPhoto(targetDraftId, file, options);
+      const state = useCvBuilderStore.getState();
+      const currentDraft = state.drafts.find((d) => d.id === targetDraftId);
       if (
         !options.signal.aborted &&
-        targetUserId !== null &&
-        activeUserIdRef.current === targetUserId &&
-        useCvBuilderStore.getState().activeDraftId === targetDraftId
+        state.activeDraftId === targetDraftId &&
+        currentDraft !== undefined &&
+        !currentDraft.isServerBacked
       ) {
-        updatePersonal({ photoUrl: uploaded.photoUrl });
+        setDraftHasLocalPhoto(targetDraftId, true);
       }
-      return uploaded.photoUrl;
+      return saved.dataUrl;
     },
-    [draft.id, updatePersonal],
+    [draft.id, isServerDraft, setDraftHasLocalPhoto, updatePersonal],
   );
 
   const handleRemove = useCallback(async (): Promise<void> => {
-    const targetUserId = activeUserIdRef.current;
     const targetDraftId = draft.id;
     const currentPhotoUrl = draft.content.personal.photoUrl;
-    const isServerBacked = Boolean(draft.isServerBacked);
-    const filename = extractFilenameFromPhotoUrl(currentPhotoUrl);
 
     if (mountedRef.current) setIsRemoving(true);
     try {
-      if (isServerBacked && targetUserId && filename) {
-        await waitForPendingBuilderSaves(targetUserId);
-        try {
-          await deleteCvPhotoApi(filename, { cvId: targetDraftId });
-        } catch (error: unknown) {
-          if (!(error instanceof ApiClientError && error.status === 404)) {
-            throw error;
+      if (isServerDraft) {
+        const targetUserId = activeUserIdRef.current;
+        const filename = extractFilenameFromPhotoUrl(currentPhotoUrl);
+        if (targetUserId && filename) {
+          await waitForPendingBuilderSaves(targetUserId);
+          try {
+            await deleteCvPhotoApi(filename, { cvId: targetDraftId });
+          } catch (error: unknown) {
+            if (!(error instanceof ApiClientError && error.status === 404)) {
+              throw error;
+            }
           }
         }
+        const state = useCvBuilderStore.getState();
+        const currentDraft = state.drafts.find((d) => d.id === targetDraftId);
+        if (
+          targetUserId !== null &&
+          activeUserIdRef.current === targetUserId &&
+          state.activeDraftId === targetDraftId &&
+          Boolean(currentDraft?.isServerBacked)
+        ) {
+          updatePersonal({ photoUrl: '' });
+        }
+        return;
       }
+
+      await removeGuestPhoto(targetDraftId);
+      const state = useCvBuilderStore.getState();
+      const currentDraft = state.drafts.find((d) => d.id === targetDraftId);
       if (
-        targetUserId !== null &&
-        activeUserIdRef.current === targetUserId &&
-        useCvBuilderStore.getState().activeDraftId === targetDraftId
+        state.activeDraftId === targetDraftId &&
+        currentDraft !== undefined &&
+        !currentDraft.isServerBacked
       ) {
-        updatePersonal({ photoUrl: '' });
+        setDraftHasLocalPhoto(targetDraftId, false);
+        if (currentPhotoUrl) {
+          updatePersonal({ photoUrl: '' });
+        }
       }
     } finally {
       if (mountedRef.current) setIsRemoving(false);
@@ -102,14 +153,17 @@ export function PersonalSectionForm() {
   }, [
     draft.id,
     draft.content.personal.photoUrl,
-    draft.isServerBacked,
+    isServerDraft,
+    setDraftHasLocalPhoto,
     updatePersonal,
   ]);
 
   const photoControlProps: Omit<CvPhotoUploadControlProps, 'signInPath'> = {
-    photoUrl: personal.photoUrl,
+    photoUrl: effectivePhotoUrl,
     fullName: personal.fullName,
     isAuthenticated,
+    storageMode,
+    uploadScopeKey,
     isAuthLoading,
     isRemoving,
     onUploadFile: handleUploadFile,
