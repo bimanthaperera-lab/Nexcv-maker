@@ -25,6 +25,11 @@ const PREVIEW_PHOTO_CSS =
   '.nexcv-preview-header-row{display:flex;align-items:center;gap:16px;}' +
   '.nexcv-preview-header-body{min-width:0;flex:1;}' +
   '.nexcv-preview-photo{width:64px;height:64px;border-radius:9999px;object-fit:cover;object-position:top center;flex-shrink:0;border:2px solid rgba(15,20,41,0.12);box-shadow:0 2px 6px rgba(15,20,41,0.08);}';
+const COMPACT_ATS_PREVIEW_CSS =
+  '.ats-page{padding:30px 36px;}.ats-header{padding-bottom:12px;}.ats-contact{gap:4px 12px;margin-top:7px;}' +
+  '.ats-photo{width:54px;height:54px;border-radius:8px;}.ats-title{padding-bottom:4px;margin-bottom:8px;}' +
+  '.ats-entry{margin-bottom:10px;}.ats-rich,.ats-text,.ats-list{margin-top:4px;}' +
+  '.ats-list li{margin-bottom:3px;}.ats-skill,.ats-compact{margin-bottom:4px;}';
 
 interface PreviewPersona {
   photo: string;
@@ -207,7 +212,7 @@ export const TemplateCarouselCard = memo(function TemplateCarouselCard({ templat
     if (!element) return undefined;
     const observer = new IntersectionObserver(
       (entries) => { if (entries.some((entry) => entry.isIntersecting)) { setIsVisible(true); observer.disconnect(); } },
-      { rootMargin: '240px' },
+      { rootMargin: '0px', threshold: 0.05 },
     );
     observer.observe(element);
     return () => observer.disconnect();
@@ -231,6 +236,16 @@ export const TemplateCarouselCard = memo(function TemplateCarouselCard({ templat
   const renderedHtml = useMemo<string | null>(() => {
     const bundle = bundleQuery.data;
     if (!bundle || bundle.slug !== template.slug || bundle.html.trim().length === 0) return null;
+    const mergedDesign = { ...createDefaultCvDesign(), ...bundle.defaultDesign };
+    const isCompactAts = bundle.slug === 'compact-ats';
+    const previewDesign = isCompactAts
+      ? {
+          ...mergedDesign,
+          fontScale: Math.max(mergedDesign.fontScale, 1.0),
+          lineHeight: Math.max(mergedDesign.lineHeight, 1.48),
+          sectionGap: Math.max(mergedDesign.sectionGap, 16),
+        }
+      : mergedDesign;
     const previewCv: CvRenderInput = {
       ...SAMPLE_PREVIEW_CV,
       content: {
@@ -242,11 +257,11 @@ export const TemplateCarouselCard = memo(function TemplateCarouselCard({ templat
           photoUrl: avatarPhotoUrl,
         },
       },
-      design: { ...createDefaultCvDesign(), ...bundle.defaultDesign },
+      design: previewDesign,
     };
 
     let html = bundle.html;
-    let css = `${bundle.css}\n${PREVIEW_PORTRAIT_FRAMING_CSS}`;
+    let css = `${bundle.css}\n${PREVIEW_PORTRAIT_FRAMING_CSS}${isCompactAts ? `\n${COMPACT_ATS_PREVIEW_CSS}` : ''}`;
     if (!/photoUrl/i.test(html) && HEADER_BLOCK_RE.test(html)) {
       html = html.replace(
         HEADER_BLOCK_RE,

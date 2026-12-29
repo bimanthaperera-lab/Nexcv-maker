@@ -76,7 +76,7 @@ function BackExecutiveSheet({ x, y, rotateX, rotateY }: SheetParallaxProps) {
         initial={{ opacity: 0, x: 26, y: 18, rotate: 7.5 }}
         animate={{ opacity: 1, x: 0, y: 0, rotate: 4.5 }}
         transition={{ duration: 0.72, delay: 0.16, ease: HERO_EASE }}
-        className="flex aspect-[210/297] w-full select-none flex-col justify-between overflow-hidden rounded-[8px] border border-border/90 bg-surface shadow-[0_24px_48px_-14px_rgba(15,20,41,0.14),0_8px_18px_-6px_rgba(15,20,41,0.06)]"
+        className="flex aspect-[210/297] w-full select-none flex-col justify-between overflow-hidden rounded-[8px] border border-border/90 bg-surface will-change-transform shadow-[0_24px_48px_-14px_rgba(15,20,41,0.14),0_8px_18px_-6px_rgba(15,20,41,0.06)]"
       >
       <div className="bg-primary px-5 py-4 text-white">
         <p className="font-display text-[12px] font-bold tracking-[0.06em] lg:text-[13px]">MAYA LIN</p>
@@ -140,11 +140,11 @@ function FrontEditorialSheet({ x, y, rotateX, rotateY }: SheetParallaxProps) {
         initial={{ opacity: 0, y: 24, rotate: -3.5 }}
         animate={{ opacity: 1, y: 0, rotate: -1.5 }}
         transition={{ duration: 0.72, delay: 0.22, ease: HERO_EASE }}
-        className="flex aspect-[210/297] w-full select-none flex-col justify-between overflow-hidden rounded-[8px] border border-border-strong/70 bg-surface p-5 text-ink shadow-[0_32px_64px_-16px_rgba(15,20,41,0.18),0_12px_24px_-8px_rgba(15,20,41,0.08)] sm:p-6 lg:p-7"
+        className="flex aspect-[210/297] w-full select-none flex-col justify-between overflow-hidden rounded-[8px] border border-border-strong/70 bg-surface p-5 text-ink will-change-transform shadow-[0_32px_64px_-16px_rgba(15,20,41,0.18),0_12px_24px_-8px_rgba(15,20,41,0.08)] sm:p-6 lg:p-7"
       >
       <div className="space-y-3.5 lg:space-y-4">
         <div className="flex items-center gap-3 border-b border-border pb-3.5">
-          <img src="/hero-avatar.jpg" alt="Elena Rostova portrait" width={44} height={44} decoding="async" className="h-11 w-11 shrink-0 rounded-full object-cover object-top ring-2 ring-accent/20 shadow-studio-xs sm:h-12 sm:w-12" />
+          <img src="/hero-avatar.jpg" alt="Elena Rostova portrait" width={44} height={44} loading="eager" decoding="async" {...({ fetchpriority: 'high' } as Record<string, string>)} className="h-11 w-11 shrink-0 rounded-full object-cover object-top ring-2 ring-accent/20 shadow-studio-xs sm:h-12 sm:w-12" />
           <div aria-hidden="true" className="h-9 w-[3px] shrink-0 rounded-full bg-accent sm:h-10" />
           <div className="min-w-0">
             <p className="truncate font-display text-[13.5px] font-bold tracking-[0.02em] text-ink sm:text-[15px] lg:text-[16px]">ELENA ROSTOVA</p>
@@ -304,20 +304,26 @@ export function HeroSection({ isAuthenticated }: HeroSectionProps) {
             </motion.ul>
           </div>
 
-          <motion.div
-            {...reveal(0.08, 20)}
+          <div
             onMouseMove={handleStageMouseMove}
             onMouseLeave={handleStageMouseLeave}
             className="relative lg:col-span-7"
           >
             <motion.div
               aria-hidden="true"
-              style={{ x: glowX, y: glowY }}
-              className="pointer-events-none absolute inset-0 m-auto h-[380px] w-[380px] rounded-full bg-accent/18 blur-3xl sm:h-[460px] sm:w-[460px]"
+              style={{
+                x: glowX,
+                y: glowY,
+                background: 'radial-gradient(circle, rgba(124,42,232,0.18) 0%, rgba(124,42,232,0.06) 45%, transparent 72%)',
+              }}
+              className="pointer-events-none absolute inset-0 m-auto h-[380px] w-[380px] rounded-full will-change-transform sm:h-[460px] sm:w-[460px]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute right-0 top-10 h-64 w-64 rounded-full bg-indigo-400/15 blur-3xl sm:h-80 sm:w-80"
+              style={{
+                background: 'radial-gradient(circle, rgba(99,102,241,0.14) 0%, transparent 70%)',
+              }}
+              className="pointer-events-none absolute right-0 top-10 h-64 w-64 rounded-full sm:h-80 sm:w-80"
             />
 
             <figure
@@ -330,7 +336,7 @@ export function HeroSection({ isAuthenticated }: HeroSectionProps) {
 
               <div className="mt-6 flex flex-col gap-2.5 sm:mt-0 sm:block">
                 <motion.div style={{ x: badgeX, y: badgeY }} className="sm:absolute sm:-right-1 sm:top-0 sm:z-20 lg:-right-3 lg:-top-1">
-                  <motion.div {...badgePop(0.36)} className="flex items-center gap-2.5 rounded-2xl border border-border/90 bg-surface/92 px-3.5 py-2.5 shadow-studio-md backdrop-blur-md">
+                  <motion.div {...badgePop(0.36)} className="flex items-center gap-2.5 rounded-2xl border border-border/90 bg-surface/95 px-3.5 py-2.5 shadow-studio-md">
                     <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
                       <Check className="h-4 w-4" />
                     </span>
@@ -352,7 +358,7 @@ export function HeroSection({ isAuthenticated }: HeroSectionProps) {
                 </motion.div>
               </div>
             </figure>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
