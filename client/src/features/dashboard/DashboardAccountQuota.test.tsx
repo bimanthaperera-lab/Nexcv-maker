@@ -97,7 +97,7 @@ describe('DashboardPage — Account Quota Strip & Shared Settings Modal', () => 
 
     await screen.findByText(/Working in local draft mode/i);
     expect(screen.queryByLabelText('Account plan and monthly usage')).toBeNull();
-    expect(screen.queryByRole('button', { name: /open account settings/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /account menu/i })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Account settings' })).toBeNull();
     expect(requestedPaths).not.toContain('/api/v1/users/me');
   });
@@ -207,11 +207,11 @@ describe('DashboardPage — Account Quota Strip & Shared Settings Modal', () => 
     const { queryClient } = renderDashboard();
 
     const stripTrigger = await screen.findByRole('button', { name: 'Account settings' });
-    const headerTriggerBefore = screen.getByRole('button', { name: /open account settings/i });
+    const headerTriggerBefore = screen.getByRole('button', { name: /account menu/i });
     expect(headerTriggerBefore.getAttribute('aria-label')).toContain('Alex Morgan');
     expect(headerTriggerBefore.textContent).toContain('Alex Morgan');
     expect(
-      screen.getByRole('button', { name: /open account settings.*Alex Morgan/i }),
+      screen.getByRole('button', { name: /account menu.*Alex Morgan/i }),
     ).toBe(headerTriggerBefore);
 
     await user.click(stripTrigger);
@@ -226,11 +226,11 @@ describe('DashboardPage — Account Quota Strip & Shared Settings Modal', () => 
     await user.click(within(dialog).getByRole('button', { name: 'Save name' }));
 
     await waitFor(() => {
-      const updatedHeaderTrigger = screen.getByRole('button', { name: /open account settings/i });
+      const updatedHeaderTrigger = screen.getByRole('button', { name: /account menu/i });
       expect(updatedHeaderTrigger.getAttribute('aria-label')).toContain('Jordan Blake');
       expect(updatedHeaderTrigger.textContent).toContain('Jordan Blake');
       expect(
-        screen.getByRole('button', { name: /open account settings.*Jordan Blake/i }),
+        screen.getByRole('button', { name: /account menu.*Jordan Blake/i }),
       ).toBe(updatedHeaderTrigger);
       expect(screen.getByText(/Signed in as Jordan Blake/i)).toBeTruthy();
     });
@@ -243,7 +243,8 @@ describe('DashboardPage — Account Quota Strip & Shared Settings Modal', () => 
     await user.click(within(dialog).getByRole('button', { name: 'Close dialog' }));
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: /open account settings/i }));
+    await user.click(screen.getByRole('button', { name: /account menu/i }));
+    await user.click(screen.getByRole('menuitem', { name: 'Account settings' }));
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
   });
 });

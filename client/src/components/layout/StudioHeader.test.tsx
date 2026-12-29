@@ -7,8 +7,9 @@ import {
   type UserProfile,
 } from '@nexcv/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MotionConfig } from 'framer-motion';
 import type { ReactElement } from 'react';
 import toast from 'react-hot-toast';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -40,145 +41,236 @@ const ADMIN_USER: UserProfile = {
   role: 'admin',
 };
 
-function createJsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
+const EMPTY_STORAGE_SENTINEL = JSON.stringify({ drafts: [], activeDraftId: '' });
 
-function parseUrl(input: RequestInfo | URL): URL {
-  return new URL(
-    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
-    'http://localhost',
-  );
-}
+const createJsonResponse = (body: unknown, status = 200): Response =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const parseUrl = (input: RequestInfo | URL): URL =>
+  new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost');
 
 function mockAuthFetch(user: UserProfile | null) {
+  const requestedPaths: string[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = parseUrl(input);
-    if (url.pathname === '/api/v1/health') {
-      return createJsonResponse({ success: true, data: { status: 'ok' } });
-    }
+    requestedPaths.push(url.pathname);
     if (url.pathname === '/api/v1/auth/me') {
-      if (user) {
-        return createJsonResponse({ success: true, data: { user } });
-      }
-      return createJsonResponse(
-        { success: false, error: { code: 'UNAUTHORIZED', message: 'Not authenticated' } },
-        401,
-      );
+      return user
+        ? createJsonResponse({ success: true, data: { user } })
+        : createJsonResponse({ success: false, error: { code: 'UNAUTHORIZED', message: 'Not authenticated' } }, 401);
     }
-    return createJsonResponse(
-      { success: false, error: { code: 'NOT_FOUND', message: 'Not found' } },
-      404,
-    );
+    if (url.pathname === '/api/v1/users/me' && user) {
+      return createJsonResponse({
+        success: true,
+        data: {
+          user,
+          quota: {
+            monthKey: '2026-04',
+            pdfExportCount: 0,
+            aiSummaryCount: 0,
+            aiBulletsCount: 0,
+            limits: { pdfExports: 5, aiSummary: 10, aiBullets: 15 },
+          },
+        },
+      });
+    }
+    if (url.pathname === '/api/v1/templates') {
+      return createJsonResponse({ success: true, data: [] });
+    }
+    return createJsonResponse({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } }, 404);
   });
+  return { requestedPaths };
 }
 
 function renderWithProviders(ui: ReactElement) {
   const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-        gcTime: 0,
-      },
-    },
+    defaultOptions: { queries: { retry: false, retryDelay: 0, gcTime: 0 } },
   });
-
   return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/']}>{ui}</MemoryRouter>
-    </QueryClientProvider>,
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/']}>{ui}</MemoryRouter>
+      </QueryClientProvider>
+    </MotionConfig>,
   );
 }
 
 beforeEach(() => {
   localStorage.clear();
+  document.body.style.overflow = '';
 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   localStorage.clear();
+  document.body.style.overflow = '';
 });
 
-describe('StudioHeader navigation visibility (TC-AUTH-NAV-004)', () => {
-  it('hides Dashboard and Admin links for unauthenticated guests', async () => {
+describe('StudioHeader role-aware navigation & zero health polling (TC-UI-003, TC-UI-004)', () => {
+  it('renders Guest nav links and zero API latency badge or /api/v1/health request', async () => {
+    const { requestedPaths } = mockAuthFetch(null);
+
+    renderWithProviders(<StudioHeader />);
+
+    const header = screen.getByRole('banner');
+    const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
+    });
+
+    const headerBrand = within(header).getByRole('link', { name: /Nex\s*CV/i });
+    expect(headerBrand.getAttribute('href')).toBe('/');
+    expect(headerBrand.textContent).toBe('NexCV');
+    expect(within(nav).getByRole('link', { name: 'Templates' }).getAttribute('href')).toBe('/#templates');
+    expect(within(nav).getByRole('link', { name: 'How it works' }).getAttribute('href')).toBe('/#how-it-works');
+    expect(within(nav).getByRole('link', { name: 'FAQ' }).getAttribute('href')).toBe('/#faq');
+    expect(within(nav).getByRole('link', { name: 'Builder' }).getAttribute('href')).toBe('/builder');
+    expect(within(nav).queryByRole('link', { name: 'Dashboard' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Admin' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login');
+    expect(screen.getByRole('link', { name: 'Get started' }).getAttribute('href')).toBe('/register');
+
+    expect(screen.queryByText(/API\s+\d+\s*ms/i)).toBeNull();
+    expect(screen.queryByText(/API offline/i)).toBeNull();
+    expect(requestedPaths).not.toContain('/api/v1/health');
+  });
+
+  it('renders User nav links, Account menu (Account settings + Sign out), and zero health polling', async () => {
+    const user = userEvent.setup();
+    const { requestedPaths } = mockAuthFetch(STANDARD_USER);
+
+    renderWithProviders(<StudioHeader />);
+
+    const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
+    await waitFor(() => {
+      expect(within(nav).getByRole('link', { name: 'Dashboard' })).toBeTruthy();
+    });
+
+    expect(within(nav).getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe('/dashboard');
+    expect(within(nav).getByRole('link', { name: 'Builder' }).getAttribute('href')).toBe('/builder');
+    expect(within(nav).queryByRole('link', { name: 'Templates' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Admin' })).toBeNull();
+
+    const accountBtn = screen.getByRole('button', { name: `Account menu (${STANDARD_USER.name})` });
+    expect(accountBtn.getAttribute('aria-haspopup')).toBe('menu');
+    expect(accountBtn.getAttribute('aria-expanded')).toBe('false');
+
+    await user.click(accountBtn);
+    const menu = screen.getByRole('menu', { name: 'Account options' });
+    expect(within(menu).getByRole('menuitem', { name: 'Account settings' })).toBeTruthy();
+    expect(within(menu).getByRole('menuitem', { name: 'Sign out' })).toBeTruthy();
+
+    await user.click(within(menu).getByRole('menuitem', { name: 'Account settings' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+
+    expect(screen.queryByText(/API\s+\d+\s*ms/i)).toBeNull();
+    expect(requestedPaths).not.toContain('/api/v1/health');
+  });
+
+  it('renders Admin link in addition to User links and zero health polling for admin users', async () => {
+    const { requestedPaths } = mockAuthFetch(ADMIN_USER);
+
+    renderWithProviders(<StudioHeader />);
+
+    const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
+    await waitFor(() => {
+      expect(within(nav).getByRole('link', { name: 'Admin' })).toBeTruthy();
+    });
+
+    expect(within(nav).getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe('/dashboard');
+    expect(within(nav).getByRole('link', { name: 'Builder' }).getAttribute('href')).toBe('/builder');
+    expect(within(nav).getByRole('link', { name: 'Admin' }).getAttribute('href')).toBe('/admin');
+    expect(screen.getByRole('button', { name: `Account menu (${ADMIN_USER.name})` })).toBeTruthy();
+    expect(screen.queryByText(/API\s+\d+\s*ms/i)).toBeNull();
+    expect(requestedPaths).not.toContain('/api/v1/health');
+  });
+});
+
+describe('StudioMobileDrawer accessibility & focus management (TC-UI-005)', () => {
+  it('opens portal dialog, locks body scroll, traps Tab/Shift+Tab, and closes on Escape & backdrop restoring focus', async () => {
+    const user = userEvent.setup();
     mockAuthFetch(null);
 
     renderWithProviders(<StudioHeader />);
 
-    const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
+    const trigger = screen.getByRole('button', { name: 'Open navigation menu' });
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: 'Sign in' })).not.toBeNull();
+      expect(screen.getByRole('link', { name: 'Sign in' })).toBeTruthy();
     });
 
-    expect(within(nav).getByRole('link', { name: 'Studio' }).getAttribute('href')).toBe('/');
-    expect(within(nav).getByRole('link', { name: 'Builder' }).getAttribute('href')).toBe(
-      '/builder',
+    await user.click(trigger);
+
+    const dialog = screen.getByRole('dialog', { name: 'Navigation menu' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.closest('header')).toBeNull();
+    expect(document.body.contains(dialog)).toBe(true);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    // Official NexCV branding & Guest links in mobile drawer
+    const drawerBrand = within(dialog).getByRole('link', { name: /Nex\s*CV/i });
+    expect(drawerBrand.getAttribute('href')).toBe('/');
+    expect(drawerBrand.textContent).toBe('NexCV');
+    const mobileNav = within(dialog).getByRole('navigation', { name: 'Mobile navigation' });
+    expect(within(mobileNav).getByRole('link', { name: 'Templates' }).getAttribute('href')).toBe('/#templates');
+    expect(within(mobileNav).getByRole('link', { name: 'How it works' }).getAttribute('href')).toBe('/#how-it-works');
+    expect(within(mobileNav).getByRole('link', { name: 'FAQ' }).getAttribute('href')).toBe('/#faq');
+    expect(within(mobileNav).getByRole('link', { name: 'Builder' }).getAttribute('href')).toBe('/builder');
+    expect(within(dialog).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login');
+    expect(within(dialog).getByRole('link', { name: 'Get started' }).getAttribute('href')).toBe('/register');
+
+    const focusable = Array.from(
+      dialog.querySelectorAll<HTMLElement>('button:not([disabled]), [href]'),
     );
-    expect(within(nav).queryByRole('link', { name: 'Dashboard' })).toBeNull();
-    expect(within(nav).queryByRole('link', { name: 'Admin' })).toBeNull();
-  });
+    expect(focusable.length).toBeGreaterThanOrEqual(4);
+    const first = focusable[0]!;
+    const last = focusable[focusable.length - 1]!;
+    expect(document.activeElement).toBe(first);
 
-  it('shows Studio, Dashboard, and Builder (without Admin) for authenticated users', async () => {
-    mockAuthFetch(STANDARD_USER);
+    // Shift+Tab from first wraps to last
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(last);
 
-    renderWithProviders(<StudioHeader />);
+    // Tab from last wraps back to first
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(first);
 
-    const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
-    await waitFor(() => {
-      expect(within(nav).getByRole('link', { name: 'Dashboard' })).not.toBeNull();
-    });
+    // Escape closes drawer, unlocks body scroll, restores focus to trigger
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Navigation menu' })).toBeNull();
+    expect(document.body.style.overflow).toBe('');
+    expect(document.activeElement).toBe(trigger);
 
-    expect(within(nav).getByRole('link', { name: 'Studio' }).getAttribute('href')).toBe('/');
-    expect(within(nav).getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe(
-      '/dashboard',
-    );
-    expect(within(nav).getByRole('link', { name: 'Builder' }).getAttribute('href')).toBe(
-      '/builder',
-    );
-    expect(within(nav).queryByRole('link', { name: 'Admin' })).toBeNull();
-  });
+    // Reopen and dismiss via backdrop click
+    await user.click(trigger);
+    const reopened = screen.getByRole('dialog', { name: 'Navigation menu' });
+    expect(document.body.style.overflow).toBe('hidden');
 
-  it('shows Studio, Dashboard, Builder, and Admin for admin users', async () => {
-    mockAuthFetch(ADMIN_USER);
+    const backdrop = reopened.previousElementSibling as HTMLElement | null;
+    expect(backdrop).not.toBeNull();
+    await user.click(backdrop!);
 
-    renderWithProviders(<StudioHeader />);
-
-    const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
-    await waitFor(() => {
-      expect(within(nav).getByRole('link', { name: 'Admin' })).not.toBeNull();
-    });
-
-    expect(within(nav).getByRole('link', { name: 'Studio' }).getAttribute('href')).toBe('/');
-    expect(within(nav).getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe(
-      '/dashboard',
-    );
-    expect(within(nav).getByRole('link', { name: 'Builder' }).getAttribute('href')).toBe(
-      '/builder',
-    );
-    expect(within(nav).getByRole('link', { name: 'Admin' }).getAttribute('href')).toBe('/admin');
+    expect(screen.queryByRole('dialog', { name: 'Navigation menu' })).toBeNull();
+    expect(document.body.style.overflow).toBe('');
+    expect(document.activeElement).toBe(trigger);
   });
 });
 
 describe('StudioHomePage hero CTAs (TC-AUTH-NAV-005)', () => {
-  it('renders Open builder and Sign in for unauthenticated guests', async () => {
+  it('renders Start building free and Browse templates for unauthenticated guests', async () => {
     mockAuthFetch(null);
 
     renderWithProviders(<StudioHomePage />);
 
-    const main = screen.getByRole('main');
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
     await waitFor(() => {
-      expect(within(main).getByRole('link', { name: 'Sign in' })).not.toBeNull();
+      expect(within(hero).getByRole('link', { name: 'Browse templates' })).toBeTruthy();
     });
 
-    expect(within(main).getByRole('link', { name: 'Open builder' }).getAttribute('href')).toBe(
-      '/builder',
-    );
-    expect(within(main).getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/login');
-    expect(within(main).queryByRole('link', { name: 'My resumes' })).toBeNull();
+    expect(within(hero).getByRole('link', { name: 'Start building free' }).getAttribute('href')).toBe('/builder');
+    expect(within(hero).getByRole('link', { name: 'Browse templates' }).getAttribute('href')).toBe('/#templates');
+    expect(within(hero).queryByRole('link', { name: 'My resumes' })).toBeNull();
+    expect(within(hero).queryByRole('link', { name: 'Sign in' })).toBeNull();
   });
 
   it('renders Open builder and My resumes for authenticated users', async () => {
@@ -186,22 +278,16 @@ describe('StudioHomePage hero CTAs (TC-AUTH-NAV-005)', () => {
 
     renderWithProviders(<StudioHomePage />);
 
-    const main = screen.getByRole('main');
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
     await waitFor(() => {
-      expect(within(main).getByRole('link', { name: 'My resumes' })).not.toBeNull();
+      expect(within(hero).getByRole('link', { name: 'My resumes' })).toBeTruthy();
     });
 
-    expect(within(main).getByRole('link', { name: 'Open builder' }).getAttribute('href')).toBe(
-      '/builder',
-    );
-    expect(within(main).getByRole('link', { name: 'My resumes' }).getAttribute('href')).toBe(
-      '/dashboard',
-    );
-    expect(within(main).queryByRole('link', { name: 'Sign in' })).toBeNull();
+    expect(within(hero).getByRole('link', { name: 'Open builder' }).getAttribute('href')).toBe('/builder');
+    expect(within(hero).getByRole('link', { name: 'My resumes' }).getAttribute('href')).toBe('/dashboard');
+    expect(within(hero).queryByRole('link', { name: 'Sign in' })).toBeNull();
   });
 });
-
-const EMPTY_STORAGE_SENTINEL = JSON.stringify({ drafts: [], activeDraftId: '' });
 
 function makeMeaningfulDraft(id: string, title: string, fullName: string): StudioCvDraft {
   const draft = createNewDraft(title);
@@ -261,9 +347,6 @@ function mockSignOutGuardFetch(options?: { createStatus?: number }) {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const url = parseUrl(input);
     const method = (init?.method ?? 'GET').toUpperCase();
-    if (url.pathname === '/api/v1/health') {
-      return createJsonResponse({ success: true, data: { status: 'ok' } });
-    }
     if (url.pathname === '/api/v1/auth/me') {
       return createJsonResponse({ success: true, data: { user: STANDARD_USER } });
     }
@@ -271,10 +354,7 @@ function mockSignOutGuardFetch(options?: { createStatus?: number }) {
       const body = JSON.parse(String(init?.body ?? '{}')) as CreateCvInput;
       postedTitles.push(body.title);
       if (options?.createStatus === 429) {
-        return createJsonResponse(
-          { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests' } },
-          429,
-        );
+        return createJsonResponse({ success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests' } }, 429);
       }
       return createJsonResponse({ success: true, data: makeServerDoc('srv-1', body) }, 201);
     }
@@ -288,6 +368,11 @@ function mockSignOutGuardFetch(options?: { createStatus?: number }) {
   return { postedTitles, getLogoutCalls: () => logoutCalls };
 }
 
+async function clickSignOutFromAccountMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: `Account menu (${STANDARD_USER.name})` }));
+  await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
+}
+
 describe('StudioHeader sign-out unsaved draft guard', () => {
   it('TC-SOG-001: signs out immediately without modal when 0 meaningful drafts exist', async () => {
     const user = userEvent.setup();
@@ -295,7 +380,7 @@ describe('StudioHeader sign-out unsaved draft guard', () => {
     const mock = mockSignOutGuardFetch();
 
     renderHeaderOnDashboard();
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await clickSignOutFromAccountMenu(user);
 
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => {
@@ -313,7 +398,7 @@ describe('StudioHeader sign-out unsaved draft guard', () => {
     const mock = mockSignOutGuardFetch();
 
     renderHeaderOnDashboard();
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await clickSignOutFromAccountMenu(user);
 
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Save to account & sign out' }));
@@ -335,7 +420,7 @@ describe('StudioHeader sign-out unsaved draft guard', () => {
     const mock = mockSignOutGuardFetch();
 
     renderHeaderOnDashboard();
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await clickSignOutFromAccountMenu(user);
 
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Discard & sign out' }));
@@ -357,7 +442,7 @@ describe('StudioHeader sign-out unsaved draft guard', () => {
     const mock = mockSignOutGuardFetch({ createStatus: 429 });
 
     renderHeaderOnDashboard();
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await clickSignOutFromAccountMenu(user);
 
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Save to account & sign out' }));
@@ -365,7 +450,7 @@ describe('StudioHeader sign-out unsaved draft guard', () => {
     await waitFor(() => {
       expect(within(dialog).getByRole('alert').textContent).toContain('Too many requests');
     });
-    expect(within(dialog).getByRole('button', { name: 'Retry save & sign out' })).not.toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Retry save & sign out' })).toBeTruthy();
     expect(mock.getLogoutCalls()).toBe(0);
     expect(screen.queryByTestId('route-probe')).toBeNull();
   });

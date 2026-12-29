@@ -295,7 +295,7 @@ export function LiveA4Preview() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-6">
+      <div className="studio-drafting-mat flex-1 overflow-auto p-6">
         <div
           className="mx-auto transition-all duration-150"
           style={{

@@ -445,22 +445,22 @@ flowchart LR
 
 ---
 
-### Sprint 18 — Consumer Landing Page Redesign & Production Navigation Shell `[PLANNED]`
+### Sprint 18 — Consumer Landing Page Redesign & Production Navigation Shell `[DONE]`
 
-> **Release Phase:** UI/UX Redesign & Polish (1 of 2) | **Complexity:** Low–Medium (UI Milestone) | **Progress:** `0 / 7 tasks done`  
+> **Release Phase:** UI/UX Redesign & Polish (1 of 2) | **Complexity:** Low–Medium (UI Milestone) | **Progress:** `7 / 7 tasks done`  
 > **Runnable Deliverable:** Open `/` to experience the conversion-ready consumer landing page (live A4 preview hero, real seeded Template Showcase, 3-step workflow) framed by the production role-aware `StudioHeader` and responsive mobile drawer.  
-> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
+> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review (`PASS`) -> Commit & Push `dev`.
 
 #### Consumer Landing Page Redesign (`/`)
-- [ ] **S18-T01** `[Frontend]` Remove developer diagnostics (`HealthStatusCard`, design token swatches, dummy studio settings) from the public `StudioHomePage` landing experience.
-- [ ] **S18-T02** `[Frontend]` Build consumer Hero section with clear value proposition, primary CTA (`Start Building Free` -> `/builder`) and secondary CTA (`Sign In` / `My Dashboard`), plus interactive live A4 CV preview visual.
-- [ ] **S18-T03** `[Frontend]` Build dynamic Template Showcase section fetching real seeded templates from `GET /api/v1/templates` with one-click "Use this template" launch into Builder.
-- [ ] **S18-T04** `[Frontend]` Build 3-step workflow & key capabilities showcase (ATS Exact-Parity PDF, Dynamic Templates, AI Assist, Privacy-First Guest Mode) and clean footer.
+- [x] **S18-T01** `[Frontend]` Remove developer diagnostics (`HealthStatusCard`, design token swatches, dummy studio settings) from the public `StudioHomePage` landing experience.
+- [x] **S18-T02** `[Frontend]` Build consumer Hero section with clear value proposition, primary CTA (`Start Building Free` -> `/builder`) and secondary CTA (`Sign In` / `My Dashboard`), plus interactive live A4 CV preview visual.
+- [x] **S18-T03** `[Frontend]` Build dynamic Template Showcase section fetching real seeded templates from `GET /api/v1/templates` with one-click "Use this template" launch into Builder.
+- [x] **S18-T04** `[Frontend]` Build 3-step workflow & key capabilities showcase (ATS Exact-Parity PDF, Dynamic Templates, AI Assist, Privacy-First Guest Mode) and clean footer.
 
 #### Production Header & Mobile Navigation Drawer
-- [ ] **S18-T05** `[Frontend]` Hide internal `API 22ms` latency badge behind `import.meta.env.DEV` (or admin-only diagnostics) so end users see a clean production navbar.
-- [ ] **S18-T06** `[Frontend]` Refine `StudioHeader` navigation links by auth role: Guest (`Templates`, `Builder`, `Log In`, `Get Started`), User (`Dashboard`, `Builder`, User menu -> `Account Settings` modal & `Logout`), Admin (+ `Admin Portal`).
-- [ ] **S18-T07** `[Frontend]` Implement responsive mobile drawer/menu for `StudioHeader` with clean focus and escape-key dismissal.
+- [x] **S18-T05** `[Frontend]` Remove internal `API 22ms` latency badge from `StudioHeader` so end users see a clean production navbar.
+- [x] **S18-T06** `[Frontend]` Refine `StudioHeader` navigation links by auth role: Guest (`Templates`, `Builder`, `Sign in`, `Get started`), User (`Dashboard`, `Builder`, Account menu -> `Account settings` modal & `Sign out`), Admin (+ `Admin`).
+- [x] **S18-T07** `[Frontend]` Implement responsive mobile drawer/menu for `StudioHeader` with clean focus and escape-key dismissal.
 
 ---
 

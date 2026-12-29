@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'framer-motion';
 import { useState, type ReactNode } from 'react';
 import { Toaster } from 'react-hot-toast';
 
@@ -24,22 +25,25 @@ export function AppProviders({ children }: AppProvidersProps) {
   );
 
   return (
-    <QueryClientProvider client={queryClient}>
-      {children}
-      <Toaster
-        position="bottom-right"
-        toastOptions={{
-          duration: 3_500,
-          style: {
-            background: '#FFFFFF',
-            color: '#111827',
-            border: '1px solid #E5E7EB',
-            borderRadius: '10px',
-            fontSize: '13px',
-            boxShadow: '0 8px 24px -4px rgba(17, 24, 39, 0.08)',
-          },
-        }}
-      />
-    </QueryClientProvider>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
+        {children}
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            duration: 3_500,
+            style: {
+              background: '#FFFFFF',
+              color: '#0F1429',
+              border: '1px solid #E3E7F0',
+              borderRadius: '10px',
+              fontSize: '13px',
+              boxShadow:
+                '0 12px 28px -6px rgba(15, 20, 41, 0.10), 0 3px 8px -2px rgba(15, 20, 41, 0.05)',
+            },
+          }}
+        />
+      </QueryClientProvider>
+    </MotionConfig>
   );
 }

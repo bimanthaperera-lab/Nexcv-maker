@@ -1,6 +1,7 @@
 import { AlertCircle, ArrowLeft, Check, Cloud, Download, Eye, Loader2, PenLine } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { NexCvLogo } from '../../../components/brand/NexCvLogo';
 import { Badge, Button, buttonClasses, Modal } from '../../../components/ui';
 import { buildAuthPath, BUILDER_RETURN_TO } from '../../auth/authRedirect';
 import { useAuth } from '../../auth/useAuth';
@@ -68,6 +69,8 @@ export function BuilderToolbar({
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Link>
 
+          <NexCvLogo size="sm" markOnly className="hidden sm:inline-flex shrink-0" />
+
           <input
             aria-label="Resume title"
             value={draft.title}
@@ -108,7 +111,7 @@ export function BuilderToolbar({
               onClick={() => onMobilePaneChange('editor')}
               className={`inline-flex cursor-pointer items-center gap-0 sm:gap-1.5 rounded px-2 sm:px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 mobilePane === 'editor'
-                  ? 'bg-surface text-ink shadow-studio-xs'
+                  ? 'bg-surface text-accent shadow-studio-xs'
                   : 'text-slate-600 hover:text-ink'
               }`}
             >
@@ -121,7 +124,7 @@ export function BuilderToolbar({
               onClick={() => onMobilePaneChange('preview')}
               className={`inline-flex cursor-pointer items-center gap-0 sm:gap-1.5 rounded px-2 sm:px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 mobilePane === 'preview'
-                  ? 'bg-surface text-ink shadow-studio-xs'
+                  ? 'bg-surface text-accent shadow-studio-xs'
                   : 'text-slate-600 hover:text-ink'
               }`}
             >

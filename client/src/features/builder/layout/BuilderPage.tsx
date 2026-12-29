@@ -151,7 +151,7 @@ export function BuilderPage() {
                       '-mb-px inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-xs font-medium transition-colors sm:px-3',
                       'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent',
                       isSelected
-                        ? 'border-primary text-ink'
+                        ? 'border-accent text-accent'
                         : 'border-transparent text-ink-secondary hover:border-border-strong hover:text-ink',
                     )}
                   >
@@ -191,7 +191,7 @@ export function BuilderPage() {
                           'flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-md px-2 py-2 text-left text-xs font-medium transition-colors sm:justify-between',
                           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
                           isActive
-                            ? 'bg-surface text-ink shadow-studio-xs ring-1 ring-border'
+                            ? 'bg-accent-soft text-accent shadow-studio-xs ring-1 ring-accent/25'
                             : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
                           isHidden && 'opacity-50',
                         )}
@@ -205,7 +205,14 @@ export function BuilderPage() {
                             <EyeOff className="h-3 w-3 text-ink-muted" aria-hidden="true" />
                           )}
                           {count > 0 && (
-                            <span className="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] text-ink-secondary">
+                            <span
+                              className={cn(
+                                'rounded px-1.5 py-0.5 font-mono text-[10px]',
+                                isActive
+                                  ? 'bg-surface/80 text-accent'
+                                  : 'bg-surface-subtle text-ink-secondary',
+                              )}
+                            >
                               {count}
                             </span>
                           )}
