@@ -7,7 +7,8 @@ import {
   type UserProfile,
 } from '@nexcv/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useLayoutEffect } from 'react';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -132,7 +133,8 @@ describe('LiveA4Preview — stale template & CV switch regression', () => {
     const { rerender } = render(<LiveA4Preview />);
 
     expect(screen.queryByTitle('Live CV template preview')).toBeNull();
-    expect(screen.getByText('Studio wireframe')).not.toBeNull();
+    expect(screen.getByText('Standard layout')).not.toBeNull();
+    expect(screen.queryByText('Studio wireframe')).toBeNull();
     expect(screen.queryByText(BUNDLE_A.name)).toBeNull();
     expect(screen.getByRole('heading', { name: 'Grace Hopper' })).not.toBeNull();
 
@@ -277,7 +279,7 @@ describe('LiveA4Preview — stale template & CV switch regression', () => {
     expect(cv2Snapshots.some((s) => s.iframeSrcDoc?.includes('Ada Lovelace'))).toBe(false);
     expect(cv2Snapshots.some((s) => s.iframeSrcDoc?.includes('data-tpl="modern-minimal"'))).toBe(false);
     expect(screen.queryByTitle('Live CV template preview')).toBeNull();
-    expect(screen.getByText('Studio wireframe')).not.toBeNull();
+    expect(screen.getByText('Standard layout')).not.toBeNull();
 
     await act(async () => {
       bundleBDeferred.resolve(jsonResponse({ success: true, data: BUNDLE_B }));
@@ -305,7 +307,7 @@ describe('LiveA4Preview — stale template & CV switch regression', () => {
     const cv3Snapshots = committedSnapshots.filter((s) => s.path === `/builder/${cv3.id}`);
     expect(cv3Snapshots.some((s) => s.title === 'Grace Resume')).toBe(false);
     expect(cv3Snapshots.some((s) => s.iframeSrcDoc !== null)).toBe(false);
-    expect(screen.getByText('Studio wireframe')).not.toBeNull();
+    expect(screen.getByText('Standard layout')).not.toBeNull();
     expect(screen.getByRole('heading', { name: 'Linus Torvalds' })).not.toBeNull();
 
     // 4. Direct /builder/cv1 -> /builder/cv2 switch
@@ -327,5 +329,51 @@ describe('LiveA4Preview — stale template & CV switch regression', () => {
     const directCv2Snapshots = committedSnapshots.filter((s) => s.path === `/builder/${cv2.id}`);
     expect(directCv2Snapshots.some((s) => s.title === 'Ada Resume')).toBe(false);
     expect(directCv2Snapshots.some((s) => s.iframeSrcDoc?.includes('Ada Lovelace'))).toBe(false);
+  });
+
+  it('TC-UI-024: renders full-bleed drafting mat, specimen pill, interactive floating zoom dock, and strictly sandboxed template iframe', async () => {
+    const user = userEvent.setup();
+    const draft = makeServerCv('cv-mat', 'Draft Mat CV', 'Maya Lin', null);
+    const store = useCvBuilderStore.getState();
+    store.hydrateServerDrafts([draft]);
+    store.selectDraft(draft.id);
+
+    const { container, rerender } = render(<LiveA4Preview />);
+
+    expect(container.querySelector('.studio-drafting-mat')).not.toBeNull();
+    expect(screen.getByText('Standard layout')).not.toBeNull();
+    expect(screen.queryByText('Studio wireframe')).toBeNull();
+    expect(screen.getByText('A4 · 210×297mm')).not.toBeNull();
+
+    const zoomDock = screen.getByRole('group', { name: 'Preview zoom controls' });
+    expect(within(zoomDock).getByText('75%')).not.toBeNull();
+
+    await user.click(within(zoomDock).getByRole('button', { name: 'Zoom in' }));
+    expect(within(zoomDock).getByText('85%')).not.toBeNull();
+
+    await user.click(within(zoomDock).getByRole('button', { name: 'Zoom out' }));
+    await user.click(within(zoomDock).getByRole('button', { name: 'Zoom out' }));
+    expect(within(zoomDock).getByText('65%')).not.toBeNull();
+
+    await user.click(within(zoomDock).getByRole('button', { name: 'Reset zoom' }));
+    expect(within(zoomDock).getByText('75%')).not.toBeNull();
+
+    act(() => {
+      const s = useCvBuilderStore.getState();
+      s.setTemplateSlug(BUNDLE_B.slug);
+      s.setActiveTemplateBundle(toActiveBundle(BUNDLE_B));
+    });
+    rerender(<LiveA4Preview />);
+
+    expect(screen.getByText(BUNDLE_B.name)).not.toBeNull();
+    expect(screen.queryByText('Standard layout')).toBeNull();
+    expect(screen.queryByText('Studio wireframe')).toBeNull();
+    expect(screen.getByText('A4 · 210×297mm')).not.toBeNull();
+
+    const iframe = screen.getByTitle('Live CV template preview') as HTMLIFrameElement;
+    expect(iframe.tagName).toBe('IFRAME');
+    expect(iframe.getAttribute('sandbox')).toBe('');
+    expect(getIframeSrcDoc(iframe)).toContain('data-tpl="executive-serif"');
+    expect(getIframeSrcDoc(iframe)).toContain('Maya Lin');
   });
 });

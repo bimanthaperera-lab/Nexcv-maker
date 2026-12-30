@@ -67,7 +67,7 @@ flowchart LR
 
 ---
 
-## 3. Master Release Roadmap (Sprints 0–25 — 170 Total Tasks)
+## 3. Master Release Roadmap (Sprints 0–25 — 175 Total Tasks)
 
 | Sprint | Release Phase | Theme | Complexity | Tasks | Status | Runnable Deliverable |
 | :--- | :--- | :--- | :---: | :---: | :--- | :--- |
@@ -83,6 +83,7 @@ flowchart LR
 | **[Sprint 9](#sprint-9--hardened-cv-photo-upload-api-security-core-done)** | Account Settings & CV Media | Hardened CV Photo Upload API (Security Core) | High | 5 / 5 | **Done** | Magic-byte-verified `POST /api/v1/uploads/photo` with 2 MB limit, UUID filenames, safe headers & rate limit |
 | **[Sprint 10](#sprint-10--cv-photo-ownership-cleanup--builder-upload-ui-done)** | Account Settings & CV Media | CV Photo Ownership, Cleanup & Builder Upload UI | Medium | 5 / 5 | **Done** | Runnable CV headshot upload/preview/replace/delete inside CV Builder (`PersonalSectionForm` -> A4 preview) with path-safety & orphan cleanup |
 | **[Sprint 10B](#sprint-10b--dashboard-redesign-live-a4-thumbnails-p2-polish--6page-pagination-done)** | UI/UX Redesign & Polish | Dashboard Redesign, Live A4 Thumbnails, P2 Polish & `6`/Page Pagination | Medium (UI) | 5 / 5 | **Done** | Redesigned `/dashboard` with real scaled live A4 card thumbnails (sandboxed iframe + real-text/empty fallbacks), P2 a11y/copy polish, and `6`/page (`3×2` grid) pagination |
+| **[Sprint 10C](#sprint-10c--builder-studio-ui-redesign--consumer-safe-copy-done)** | UI/UX Redesign & Polish | Builder Studio UI Redesign & Consumer-Safe Copy | Medium (UI) | 5 / 5 | **Done** | Redesigned `/builder` matching Dashboard Studio aesthetic: unified top bar with centered workspace switcher, section rail with Resume strength meter & Prev/Next flow, `rounded-2xl` card editors, redesigned Templates/Design panels, full-bleed A4 drafting mat with floating zoom dock, and zero dev-jargon copy |
 | **[Sprint 11](#sprint-11--account-settings--cv-media-security-test-suite--phase-qa-planned)** | Account Settings & CV Media | Account Settings & CV Media Security Test Suite & Phase QA | Medium | 0 / 3 | **Planned (Next)** | Full backend security tests (spoofed bytes, traversal, IDOR, auth rotation), frontend tests & Phase QA |
 | **[Sprint 12](#sprint-12--puppeteer-a4-pdf-engine--real-builder-download-end-to-end-planned)** | Core Export Engine | Puppeteer A4 PDF Engine & Real Builder Download End-to-End | High | 0 / 5 | **Planned** | Click **Export PDF** in Builder to stream a real pixel-exact A4 PDF with inlined local CV photos |
 | **[Sprint 13](#sprint-13--puppeteer-ssrf-isolation--browser-lifecycle-hardening-planned)** | Core Export Engine | Puppeteer SSRF Isolation & Browser Lifecycle Hardening | High | 0 / 3 | **Planned** | Outbound SSRF blocking, render timeouts, bounded concurrency semaphore & clean `SIGINT`/`SIGTERM` shutdown |
@@ -357,6 +358,26 @@ flowchart LR
 - [x] **S10B-T03** `[Frontend]` Apply all 6 Pass 1 `P2` polish fixes across `CvDraftCard.tsx`, `DashboardPage.tsx`, and `AccountQuotaStrip.tsx`: single `formatUpdatedLabel` avoiding `"Updated Recently updated"`, accessible `aria-label="Open <title>"` on card Open links, bumped toolbar count contrast (`text-ink-secondary`), `flex-wrap` + full-height `<select>` on toolbar controls, and clamped `aria-valuenow` + `aria-valuetext` on over-quota progressbars.
 - [x] **S10B-T04** `[Frontend]` Add `6`/page (`3×2` grid) client-side pagination on `/dashboard` via extracted `DashboardPagination.tsx`: paginate `filteredDrafts` (`DASHBOARD_PAGE_SIZE = 6`), show `Showing X–Y of Z` range counter, reset to page `1` on search/sort change, and clamp `currentPage` cleanly after deleting the last item on the final page (supporting both signed-in and guest drafts while keeping `DashboardPage.tsx <= 400` lines).
 - [x] **S10B-T05** `[Test/QA]` Add automated frontend tests covering `TC-UI-019`–`TC-UI-021` (sandboxed live A4 thumbnail + fallback/empty states, `6`/page pagination + search reset + delete clamp, and `P2` a11y/copy/accent-hex regressions), run full workspace gate (`typecheck`, `lint`, `test`, `build`), and pass Independent `P0`/`P1` Review before commit.
+
+---
+
+### Sprint 10C — Builder Studio UI Redesign & Consumer-Safe Copy `[DONE]`
+
+> **Release Phase:** UI/UX Redesign & Polish (Pre-Sprint 11 Builder Upgrade) | **Complexity:** Medium (Frontend UI + A11y + Consumer Copy) | **Progress:** `5 / 5 tasks done`  
+> **Runnable Deliverable:** Redesigned `/builder` workspace aligned with the approved HTML preview (`builder-redesign-preview.html`) and NexCV Studio aesthetic: unified top bar with centered `Content | Templates | Design` switcher, architectural section rail with Resume strength completeness meter & `Previous / Next` section flow footer, elevated `rounded-2xl` white card editors across all 9 CV sections, redesigned Templates & Design cards, full-bleed A4 drafting mat with top-left specimen pill & bottom-center frosted zoom dock, and consumer-safe copy (`All changes saved`, `PDF export`, `Standard layout`).  
+> **Locked Shared Contracts & Boundaries:**
+> - **Single Accessible Workspace Tablist (`BuilderToolbar` / `BuilderPage`):** Render strictly ONE `role="tablist" aria-label="Builder workspace mode"` (`Content`, `Templates`, `Design`) with `aria-selected`, `aria-controls`, `aria-labelledby`, and roving `ArrowRight`/`ArrowLeft`/`Home`/`End` keyboard navigation.
+> - **Auth & Toolbar Accessibility Contracts (`BuilderToolbar`, `BuilderAccountMenu`):** Preserve `Back to dashboard` (`/dashboard`) vs `Back to home` (`/`), `Sign in to download` (`/login?returnTo=%2Fbuilder`), **zero `span.w-px` divider in `<header>` when unauthenticated**, `Download PDF` (`whitespace-nowrap`, `focus-visible:outline-2`, `sr-only sm:not-sr-only`), mobile `Edit`/`Preview` toggle (`aria-pressed`, `text-slate-600`, `focus-visible:outline-2`), and circular monogram `BuilderAccountMenu` (`textContent === initial`, `hover:text-red-700`, `focus-visible:text-red-700`).
+> - **Consumer-Safe Builder Copy:** Replace `'Synced to MongoDB'` -> `'All changes saved'`, `'Puppeteer PDF export'` modal (and Phase/shared jargon) -> `'PDF export'` with plain consumer copy, and `'Studio wireframe'` -> `'Standard layout'` (keeping `'Saved locally'` for local drafts).
+> - **Live Preview Sandbox & File-Size Invariants:** Preserve `<iframe key={`${draft.id}:${matchedTemplateBundle.slug}`} title="Live CV template preview" sandbox="" srcDoc={...} />`, stale-bundle guard, accessible zoom buttons (`Zoom out`, `Zoom in`, `Reset zoom`), and keep all modified/new source files strictly `<= 400` lines.
+> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review (`PASS`) -> Commit & Push `dev`.
+
+#### Builder Studio Redesign & Consumer-Safe Copy
+- [x] **S10C-T01** `[Frontend]` Redesign `BuilderToolbar.tsx`, `BuilderAccountMenu.tsx`, and `BuilderPage.tsx` shell + extract `BuilderSectionRail.tsx` (unified Studio Top Bar with single responsive `Builder workspace mode` tablist, consumer-safe sync & PDF modal copy, Resume strength meter via `getDraftCompletionPercent`, and `Previous / Next` section flow footer).
+- [x] **S10C-T02** `[Frontend]` Redesign all 9 section editor forms (`PersonalSectionForm`, `SummarySectionForm`, `ExperienceSectionForm`, `EducationSectionForm`, `SkillsSectionForm`, `ProjectsSectionForm`, `CertificationsSectionForm`, `LanguagesSectionForm`, `ReferencesSectionForm`, plus `CvPhotoUploadControl` card polish) into elevated `rounded-2xl` white studio cards over `#F8F9FC` canvas with icon-tile section headers while preserving all store bindings, validation limits, and photo upload/adjust flows.
+- [x] **S10C-T03** `[Frontend]` Redesign `TemplatePicker.tsx`, `TemplatePreviewCard.tsx`, `DesignPanel.tsx`, and `SectionOrderList.tsx` into cohesive `rounded-2xl` architectural studio cards with drafting-mat specimen previews, Studio Violet accent swatch, and `'Standard layout'` labeling while preserving all ARIA/filter/reorder/isolation contracts.
+- [x] **S10C-T04** `[Frontend]` Redesign `LiveA4Preview.tsx` into a full-bleed architectural A4 drafting mat with quiet top-left specimen pill (`<template>` or `Standard layout` · `A4 · 210×297mm`) and bottom-center floating frosted zoom dock (`Zoom out`, `%`, `Zoom in`, `Reset zoom`), preserving strict `<iframe sandbox="">` isolation and stale-switch protection.
+- [x] **S10C-T05** `[Test/QA]` Update legacy string assertions (`All changes saved`, `PDF export`, `Standard layout`) in `BuilderPage.test.tsx`, `BuilderAccountMenu.test.tsx`, and `LiveA4Preview.switch.test.tsx`, add automated tests for `TC-UI-022`–`TC-UI-024`, run full workspace gate (`typecheck`, `lint`, `test`, `build`), and pass Independent `P0`/`P1` Review before commit.
 
 ---
 

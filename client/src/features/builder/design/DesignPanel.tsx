@@ -7,10 +7,10 @@ import { useCvBuilderStore } from '../store/cvBuilderStore';
 import { SectionOrderList } from './SectionOrderList';
 
 const ACCENT_SWATCHES = [
-  { label: 'Graphite', hex: '#18181B' },
+  { label: 'Studio Violet', hex: '#7C2AE8' },
+  { label: 'Deep Ink', hex: '#0F1429' },
   { label: 'Cobalt', hex: '#2563EB' },
   { label: 'Teal', hex: '#0F766E' },
-  { label: 'Indigo', hex: '#4338CA' },
   { label: 'Amber', hex: '#B45309' },
   { label: 'Crimson', hex: '#9F1239' },
 ] as const;
@@ -28,7 +28,7 @@ export function DesignPanel() {
   const activeTemplateBundle = useCvBuilderStore((state) => state.activeTemplateBundle);
   const setActiveTab = useCvBuilderStore((state) => state.setActiveTab);
   const [hexInput, setHexInput] = useState(draft.design.accentColor);
-  const activeTemplateName = activeTemplateBundle?.name ?? draft.templateSlug ?? 'Studio wireframe';
+  const activeTemplateName = activeTemplateBundle?.name ?? draft.templateSlug ?? 'Standard layout';
 
   useEffect(() => {
     setHexInput(draft.design.accentColor);
@@ -47,9 +47,9 @@ export function DesignPanel() {
   };
 
   const handleResetTypography = () => {
-    setHexInput('#2563EB');
+    setHexInput('#7C2AE8');
     updateDesign({
-      accentColor: '#2563EB',
+      accentColor: '#7C2AE8',
       fontFamily: 'Inter',
       fontScale: 1,
       lineHeight: 1.45,
@@ -58,22 +58,27 @@ export function DesignPanel() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-ink">
-            <Palette className="h-4 w-4 text-ink-secondary" aria-hidden="true" />
-            <h2 className="text-base font-semibold tracking-[-0.01em]">Design & layout</h2>
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <Palette className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-ink">
+              Design &amp; layout
+            </h2>
           </div>
           <p className="text-xs leading-relaxed text-ink-secondary">
-            Tune accent color, typography, spacing, and section order in real time.
+            Fine-tune accent color, typography, spacing, and section order in real time.
           </p>
         </div>
         <Button
           size="sm"
-          variant="ghost"
+          variant="secondary"
           leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
           onClick={handleResetTypography}
+          className="shrink-0 rounded-xl"
         >
           Reset
         </Button>
@@ -81,20 +86,22 @@ export function DesignPanel() {
 
       <section
         aria-label="Active template"
-        className="flex items-center justify-between gap-3 rounded-lg border border-border bg-canvas/70 px-3 py-2"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 shadow-studio-xs"
       >
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-3">
           <span
             aria-hidden="true"
-            className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-ink/10"
+            className="h-9 w-9 shrink-0 rounded-xl border border-ink/10 shadow-inner"
             style={{ backgroundColor: draft.design.accentColor }}
           />
           <div className="min-w-0">
-            <span className="block text-[11px] leading-tight text-ink-secondary">
+            <span className="block text-[11px] font-medium leading-tight text-ink-muted">
               Active template
             </span>
-            <div className="flex items-center gap-1.5">
-              <span className="truncate text-xs font-semibold text-ink">{activeTemplateName}</span>
+            <div className="mt-0.5 flex items-center gap-2">
+              <span className="font-display truncate text-sm font-bold text-ink">
+                {activeTemplateName}
+              </span>
               {activeTemplateBundle && (
                 <Badge variant="neutral" mono className="shrink-0 tabular-nums">
                   v{activeTemplateBundle.version}
@@ -107,55 +114,67 @@ export function DesignPanel() {
           size="sm"
           variant="secondary"
           onClick={() => setActiveTab('templates')}
-          className="shrink-0"
+          className="shrink-0 rounded-xl"
         >
           Change template
         </Button>
       </section>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-ink">Accent color</span>
-          <span className="font-mono text-[11px] text-ink-secondary">{draft.design.accentColor}</span>
+      <section className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-studio-xs">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-ink">Accent color</span>
+            <span className="font-mono text-xs tabular-nums text-ink-muted">
+              {draft.design.accentColor}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {ACCENT_SWATCHES.map((swatch) => {
+              const active = draft.design.accentColor.toUpperCase() === swatch.hex.toUpperCase();
+              return (
+                <button
+                  key={swatch.hex}
+                  type="button"
+                  title={swatch.label}
+                  aria-label={`Set accent color to ${swatch.label}`}
+                  aria-pressed={active}
+                  onClick={() => handleSwatchClick(swatch.hex)}
+                  className={cn(
+                    'h-8 w-8 cursor-pointer rounded-full border-2 transition-transform',
+                    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                    active
+                      ? 'scale-110 border-surface ring-2 ring-accent'
+                      : 'border-transparent ring-1 ring-ink/10 hover:scale-105',
+                  )}
+                  style={{ backgroundColor: swatch.hex }}
+                />
+              );
+            })}
+            <Input
+              aria-label="Custom accent hex color"
+              value={hexInput}
+              onChange={(e) => handleHexChange(e.target.value)}
+              placeholder="#7C2AE8"
+              maxLength={7}
+              className="!h-8 !rounded-xl !bg-canvas font-mono text-xs focus:!bg-surface"
+              containerClassName="ml-auto w-24"
+            />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {ACCENT_SWATCHES.map((swatch) => {
-            const active = draft.design.accentColor.toUpperCase() === swatch.hex.toUpperCase();
-            return (
-              <button
-                key={swatch.hex}
-                type="button"
-                title={swatch.label}
-                aria-label={`Set accent color to ${swatch.label}`}
-                onClick={() => handleSwatchClick(swatch.hex)}
-                className={cn(
-                  'h-7 w-7 rounded-full border transition-transform',
-                  active ? 'scale-110 ring-2 ring-accent ring-offset-2 border-surface' : 'border-border',
-                )}
-                style={{ backgroundColor: swatch.hex }}
-              />
-            );
-          })}
-          <Input
-            aria-label="Custom accent hex color"
-            value={hexInput}
-            onChange={(e) => handleHexChange(e.target.value)}
-            placeholder="#2563EB"
-            maxLength={7}
-            className="h-7 w-24 font-mono text-xs"
-            containerClassName="ml-auto"
+
+        <div className="border-t border-border pt-4">
+          <Select
+            label="Typeface"
+            options={FONT_OPTIONS}
+            value={draft.design.fontFamily}
+            onChange={(e) => updateDesign({ fontFamily: e.target.value as FontFamily })}
+            className="!rounded-xl !bg-canvas text-xs font-medium focus:!bg-surface"
           />
         </div>
       </section>
 
-      <Select
-        label="Typeface"
-        options={FONT_OPTIONS}
-        value={draft.design.fontFamily}
-        onChange={(e) => updateDesign({ fontFamily: e.target.value as FontFamily })}
-      />
-
-      <div className="space-y-4 border-t border-border pt-4">
+      <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-studio-xs">
+        <h3 className="text-xs font-semibold text-ink">Typography &amp; rhythm</h3>
         <Slider
           label="Font scale"
           min={0.85}
@@ -183,11 +202,11 @@ export function DesignPanel() {
           valueLabel={`${draft.design.sectionGap}px`}
           onChange={(sectionGap) => updateDesign({ sectionGap })}
         />
-      </div>
+      </section>
 
-      <div className="border-t border-border pt-5">
+      <section className="rounded-2xl border border-border bg-surface p-5 shadow-studio-xs">
         <SectionOrderList />
-      </div>
+      </section>
     </div>
   );
 }

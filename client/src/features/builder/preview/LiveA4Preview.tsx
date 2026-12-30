@@ -1,7 +1,6 @@
 import { renderCvHtml, type CvSectionKey } from '@nexcv/shared';
-import { FileText, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ZoomIn, ZoomOut } from 'lucide-react';
 import { useMemo } from 'react';
-import { Badge, Button } from '../../../components/ui';
 import { resolveCvPhotoDisplayUrl } from '../api/uploadApi';
 import { isSafeCvPhotoUrl } from '../sections/photoCropUtils';
 import { useCvBuilderStore } from '../store/cvBuilderStore';
@@ -10,6 +9,13 @@ import type { StudioCvDraft } from '../store/types';
 
 const A4_WIDTH_PX = 794;
 const A4_HEIGHT_PX = 1123;
+const DEFAULT_ACCENT_COLOR = '#7C2AE8';
+const HEX_COLOR_PATTERN = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+function getSafeAccentColor(color: string | undefined): string {
+  const trimmed = typeof color === 'string' ? color.trim() : '';
+  return HEX_COLOR_PATTERN.test(trimmed) ? trimmed : DEFAULT_ACCENT_COLOR;
+}
 
 function WireframeSheet({ draft, photoUrl }: { draft: StudioCvDraft; photoUrl: string }) {
   const { content, design } = draft;
@@ -258,49 +264,30 @@ export function LiveA4Preview() {
     );
   }, [matchedTemplateBundle, draft.content, draft.design, draft.title, effectivePhotoUrl]);
 
-  return (
-    <div className="flex h-full flex-col bg-canvas">
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-border bg-surface/80 px-4">
-        <div className="flex items-center gap-2">
-          <FileText className="h-3.5 w-3.5 text-ink-secondary" aria-hidden="true" />
-          <span className="text-xs font-medium text-ink">A4 Preview</span>
-          <Badge variant={matchedTemplateBundle ? 'accent' : 'neutral'} mono>
-            {matchedTemplateBundle ? matchedTemplateBundle.name : 'Studio wireframe'}
-          </Badge>
-        </div>
+  const specimenAccentColor = getSafeAccentColor(draft.design.accentColor);
 
-        <div className="flex items-center gap-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label="Zoom out"
-            onClick={() => setPreviewZoom(previewZoom - 0.1)}
-          >
-            <ZoomOut className="h-3.5 w-3.5" />
-          </Button>
-          <span className="w-12 text-center font-mono text-xs text-ink-secondary tabular-nums">
-            {Math.round(previewZoom * 100)}%
+  return (
+    <div className="relative flex h-full flex-col overflow-hidden bg-canvas">
+      {/* Top-Left Floating Specimen Pill */}
+      <div className="pointer-events-none absolute left-4 top-3.5 z-20 flex items-center gap-2">
+        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-surface/90 px-3 py-1 text-xs shadow-[0_2px_8px_rgba(15,20,41,0.06)] backdrop-blur-md">
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{ backgroundColor: specimenAccentColor }}
+          />
+          <span className="font-semibold text-ink">
+            {matchedTemplateBundle ? matchedTemplateBundle.name : 'Standard layout'}
           </span>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label="Zoom in"
-            onClick={() => setPreviewZoom(previewZoom + 0.1)}
-          >
-            <ZoomIn className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label="Reset zoom"
-            onClick={() => setPreviewZoom(0.75)}
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-          </Button>
+          <span aria-hidden="true" className="h-3 w-px bg-border-strong" />
+          <span className="font-mono text-[11px] text-ink-secondary tabular-nums">
+            A4 · 210×297mm
+          </span>
         </div>
       </div>
 
-      <div className="studio-drafting-mat flex-1 overflow-auto p-6">
+      {/* Scrollable Architectural Drafting Mat */}
+      <div className="studio-drafting-mat flex-1 overflow-auto px-6 pb-20 pt-14">
         <div
           className="mx-auto transition-all duration-150"
           style={{
@@ -309,7 +296,7 @@ export function LiveA4Preview() {
           }}
         >
           <div
-            className="origin-top-left overflow-hidden rounded-[2px] border border-border bg-surface shadow-studio-md"
+            className="origin-top-left overflow-hidden rounded-[3px] bg-surface shadow-[0_24px_54px_-18px_rgba(15,20,41,0.18),0_4px_12px_-2px_rgba(15,20,41,0.06),0_0_0_1px_rgba(15,20,41,0.06)]"
             style={{
               width: `${A4_WIDTH_PX}px`,
               minHeight: `${A4_HEIGHT_PX}px`,
@@ -328,6 +315,44 @@ export function LiveA4Preview() {
               <WireframeSheet draft={draft} photoUrl={effectivePhotoUrl} />
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Bottom-Center Floating Frosted Zoom Dock */}
+      <div className="pointer-events-none absolute bottom-5 left-1/2 z-20 -translate-x-1/2">
+        <div
+          role="group"
+          aria-label="Preview zoom controls"
+          className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-border bg-surface/95 p-1.5 shadow-[0_12px_30px_-8px_rgba(15,20,41,0.18)] backdrop-blur-md"
+        >
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => setPreviewZoom(previewZoom - 0.1)}
+            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <span className="w-12 text-center font-mono text-xs font-semibold text-ink tabular-nums">
+            {Math.round(previewZoom * 100)}%
+          </span>
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => setPreviewZoom(previewZoom + 0.1)}
+            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
+          <button
+            type="button"
+            aria-label="Reset zoom"
+            onClick={() => setPreviewZoom(0.75)}
+            className="cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Fit
+          </button>
         </div>
       </div>
     </div>

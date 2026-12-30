@@ -68,28 +68,42 @@ export function SkillsSectionForm() {
   return (
     <div className="space-y-5">
       <header className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-ink">
-            <Wrench className="h-4 w-4 text-ink-secondary" aria-hidden="true" />
-            <h2 className="text-base font-semibold tracking-[-0.01em]">Skills</h2>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <Wrench className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-ink">Skills</h2>
           </div>
           <p className="text-xs leading-relaxed text-ink-secondary">
             Group skills by category (e.g. Frontend, Backend, Databases). Separate multiple skills
             with commas or press Enter.
           </p>
         </div>
-        <Button size="sm" variant="secondary" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={addGroup}>
+        <Button
+          size="sm"
+          variant="secondary"
+          leftIcon={<Plus className="h-3.5 w-3.5" />}
+          onClick={addGroup}
+          className="shrink-0 rounded-xl"
+        >
           Add group
         </Button>
       </header>
 
       {groups.length === 0 ? (
         <EmptyState
+          className="!rounded-2xl bg-surface/80 shadow-studio-xs"
           icon={<Wrench className="h-5 w-5" />}
           title="No skill groups yet"
           description="Organize your technical tools and domain expertise into scannable groups."
           action={
-            <Button size="sm" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={addGroup}>
+            <Button
+              size="sm"
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
+              onClick={addGroup}
+              className="rounded-xl"
+            >
               Add skill group
             </Button>
           }
@@ -99,26 +113,36 @@ export function SkillsSectionForm() {
           {groups.map((group, idx) => (
             <section
               key={group.id}
-              className="rounded-lg border border-border bg-surface p-4 shadow-studio-xs space-y-3.5"
+              className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-studio-xs"
             >
-              <div className="flex items-end gap-2">
-                <Input
-                  label={`Category ${idx + 1}`}
-                  placeholder="Languages & Frameworks"
-                  value={group.category}
-                  maxLength={80}
-                  onChange={(e) => updateCategory(group.id, e.target.value)}
-                  containerClassName="flex-1"
-                />
+              <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
+                <div className="min-w-0">
+                  <p className="font-display truncate text-sm font-bold text-ink">
+                    {group.category || `Skill group ${idx + 1}`}
+                  </p>
+                  <p className="truncate text-[11px] text-ink-muted">
+                    {group.items.length} {group.items.length === 1 ? 'skill' : 'skills'}
+                  </p>
+                </div>
                 <Button
                   size="sm"
                   variant="ghost"
                   aria-label="Remove skill group"
                   onClick={() => removeGroup(group.id)}
+                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                  className="shrink-0 rounded-xl text-ink-secondary hover:!bg-danger-soft hover:!text-danger"
                 >
-                  <Trash2 className="h-3.5 w-3.5 text-ink-secondary" />
+                  Remove
                 </Button>
               </div>
+
+              <Input
+                label={`Category ${idx + 1}`}
+                placeholder="Languages & Frameworks"
+                value={group.category}
+                maxLength={80}
+                onChange={(e) => updateCategory(group.id, e.target.value)}
+              />
 
               <div className="flex items-end gap-2">
                 <Input
@@ -131,7 +155,12 @@ export function SkillsSectionForm() {
                   onKeyDown={(e) => handleKeyDown(e, group.id)}
                   containerClassName="flex-1"
                 />
-                <Button size="md" variant="secondary" onClick={() => addSkillTag(group.id)}>
+                <Button
+                  size="md"
+                  variant="secondary"
+                  onClick={() => addSkillTag(group.id)}
+                  className="rounded-xl"
+                >
                   Add
                 </Button>
               </div>

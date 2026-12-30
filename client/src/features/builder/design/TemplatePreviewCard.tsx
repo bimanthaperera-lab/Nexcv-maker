@@ -269,25 +269,27 @@ export function TemplatePreviewCard({ template, isSelected, isLoadingSelection, 
       disabled={isLoadingSelection}
       onClick={() => onSelect(template)}
       className={cn(
-        'group flex w-full flex-col overflow-hidden rounded-lg border bg-surface text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-80',
+        'group flex w-full cursor-pointer flex-col overflow-hidden rounded-2xl border bg-surface text-left transition-all duration-150',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-80',
         isSelected
-          ? 'border-accent ring-1 ring-accent/30'
-          : 'border-border hover:border-border-strong',
+          ? 'border-accent ring-2 ring-accent/20 shadow-[0_10px_24px_-10px_rgba(124,42,232,0.22)]'
+          : 'border-border shadow-studio-xs hover:border-border-strong hover:shadow-studio-md',
       )}
     >
-      <div className="relative border-b border-border bg-canvas p-2">
+      <div className="studio-drafting-mat relative border-b border-border p-3">
         {isSelected && (
           <span
             aria-hidden="true"
-            className="absolute right-3 top-3 z-10 inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white shadow-studio-xs"
+            className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-white shadow-studio-xs"
           >
             <Check className="h-3 w-3 stroke-[2.5]" aria-hidden="true" />
+            <span>Active</span>
           </span>
         )}
 
         <div
           ref={sheetRef}
-          className="relative aspect-[210/297] w-full overflow-hidden rounded-[2px] border border-border bg-surface shadow-studio-xs"
+          className="relative aspect-[210/297] w-full overflow-hidden rounded-[3px] border border-border/80 bg-surface shadow-[0_8px_20px_-8px_rgba(15,20,41,0.16),0_2px_6px_-1px_rgba(15,20,41,0.06)] transition-transform duration-200 group-hover:-translate-y-0.5"
         >
           {usePreviewImage ? (
             <img
@@ -314,20 +316,28 @@ export function TemplatePreviewCard({ template, isSelected, isLoadingSelection, 
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-1.5 p-2.5">
-        <div className="flex items-center justify-between gap-1.5">
-          <span className="truncate text-xs font-semibold text-ink">{template.name}</span>
-          {isLoadingSelection && (
+      <div className="flex flex-1 flex-col gap-2 p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-display truncate text-sm font-bold tracking-[-0.01em] text-ink">
+            {template.name}
+          </span>
+          {isLoadingSelection ? (
             <span className="shrink-0 text-[11px] font-medium text-accent">Applying…</span>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="h-3 w-3 shrink-0 rounded-full ring-1 ring-ink/10"
+              style={{ backgroundColor: safeAccent }}
+            />
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
-          <Badge variant="neutral" className="px-1.5 py-0 text-[10px] leading-4">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="neutral" className="!px-2 !py-0 text-[10px] leading-4">
             {CATEGORY_LABELS[template.category]}
           </Badge>
           {template.tier === 'pro' && (
-            <Badge variant="accent" className="px-1.5 py-0 text-[10px] leading-4">
+            <Badge variant="accent" className="!px-2 !py-0 text-[10px] leading-4">
               Pro
             </Badge>
           )}

@@ -171,11 +171,15 @@ export function PersonalSectionForm() {
   };
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <div className="flex items-center gap-2 text-ink">
-          <User className="h-4 w-4 text-ink-secondary" aria-hidden="true" />
-          <h2 className="text-base font-semibold tracking-[-0.01em]">Personal details</h2>
+    <div className="space-y-5">
+      <header className="space-y-1.5">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <User className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-ink">
+            Personal details
+          </h2>
         </div>
         <p className="text-xs leading-relaxed text-ink-secondary">
           Header information shown at the top of your resume.
@@ -191,55 +195,60 @@ export function PersonalSectionForm() {
         />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-studio-xs">
+        <h3 className="text-xs font-semibold text-ink">Identity &amp; contact</h3>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Full name"
+            placeholder="Kasun Perera"
+            value={personal.fullName}
+            onChange={(e) => updatePersonal({ fullName: e.target.value })}
+            maxLength={120}
+          />
+          <Input
+            label="Professional headline"
+            placeholder="Full-Stack Software Engineer"
+            value={personal.headline}
+            onChange={(e) => updatePersonal({ headline: e.target.value })}
+            maxLength={160}
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Email address"
+            type="email"
+            placeholder="kasun@example.com"
+            value={personal.email}
+            onChange={(e) => updatePersonal({ email: e.target.value })}
+            leftAddon={<Mail className="h-3.5 w-3.5" />}
+            maxLength={255}
+          />
+          <Input
+            label="Phone number"
+            type="tel"
+            placeholder="+94 77 123 4567"
+            value={personal.phone}
+            onChange={(e) => updatePersonal({ phone: e.target.value })}
+            leftAddon={<Phone className="h-3.5 w-3.5" />}
+            maxLength={40}
+          />
+        </div>
+
         <Input
-          label="Full name"
-          placeholder="Kasun Perera"
-          value={personal.fullName}
-          onChange={(e) => updatePersonal({ fullName: e.target.value })}
+          label="Location"
+          placeholder="Colombo, Sri Lanka"
+          value={personal.location}
+          onChange={(e) => updatePersonal({ location: e.target.value })}
+          leftAddon={<MapPin className="h-3.5 w-3.5" />}
           maxLength={120}
         />
-        <Input
-          label="Professional headline"
-          placeholder="Full-Stack Software Engineer"
-          value={personal.headline}
-          onChange={(e) => updatePersonal({ headline: e.target.value })}
-          maxLength={160}
-        />
-      </div>
+      </section>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Input
-          label="Email address"
-          type="email"
-          placeholder="kasun@example.com"
-          value={personal.email}
-          onChange={(e) => updatePersonal({ email: e.target.value })}
-          leftAddon={<Mail className="h-3.5 w-3.5" />}
-          maxLength={255}
-        />
-        <Input
-          label="Phone number"
-          type="tel"
-          placeholder="+94 77 123 4567"
-          value={personal.phone}
-          onChange={(e) => updatePersonal({ phone: e.target.value })}
-          leftAddon={<Phone className="h-3.5 w-3.5" />}
-          maxLength={40}
-        />
-      </div>
+      <section className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-studio-xs">
+        <h3 className="text-xs font-semibold text-ink">Online profiles</h3>
 
-      <Input
-        label="Location"
-        placeholder="Colombo, Sri Lanka"
-        value={personal.location}
-        onChange={(e) => updatePersonal({ location: e.target.value })}
-        leftAddon={<MapPin className="h-3.5 w-3.5" />}
-        maxLength={120}
-      />
-
-      <div className="border-t border-border pt-5 space-y-4">
-        <p className="text-xs font-medium text-ink">Links</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Portfolio or website"
@@ -258,6 +267,7 @@ export function PersonalSectionForm() {
             maxLength={300}
           />
         </div>
+
         <Input
           label="GitHub"
           placeholder="github.com/kasun"
@@ -265,7 +275,7 @@ export function PersonalSectionForm() {
           onChange={(e) => updatePersonal({ github: e.target.value })}
           maxLength={300}
         />
-      </div>
+      </section>
     </div>
   );
 }

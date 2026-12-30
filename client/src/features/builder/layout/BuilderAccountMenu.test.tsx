@@ -39,7 +39,7 @@ function RouteProbe({ label }: { label: string }) {
   return <main data-testid="route-probe">{label}: {location.pathname}{location.search}</main>;
 }
 
-function renderToolbar(user: UserProfile | null | undefined) {
+function renderToolbar(user: UserProfile | null | undefined, onRetrySync?: () => void) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
   });
@@ -53,7 +53,11 @@ function renderToolbar(user: UserProfile | null | undefined) {
             path="/builder"
             element={
               <div>
-                <BuilderToolbar mobilePane="editor" onMobilePaneChange={vi.fn()} />
+                <BuilderToolbar
+                  mobilePane="editor"
+                  onMobilePaneChange={vi.fn()}
+                  onRetrySync={onRetrySync}
+                />
                 <div data-testid="outside-area">Outside workspace</div>
                 <button type="button" data-testid="outside-button">Outside action</button>
               </div>
@@ -113,7 +117,7 @@ describe('BuilderAccountMenu & BuilderToolbar auth-aware navigation', () => {
     );
   });
 
-  it('TC-GSB-013: signed-in toolbar shows Download PDF in local-draft and cloud-CV modes, opens export modal, and disables CTA while auth loads', async () => {
+  it('TC-GSB-013 / TC-UI-022: signed-in toolbar renders single tablist, consumer-safe sync/PDF modal copy, retry sync action, and disables CTA while auth loads', async () => {
     const user = userEvent.setup();
 
     // 1. Local-draft mode (!isServerBacked) -> Saved locally + enabled Download PDF
@@ -123,6 +127,7 @@ describe('BuilderAccountMenu & BuilderToolbar auth-aware navigation', () => {
     });
     renderToolbar(SAMPLE_USER);
 
+    expect(screen.getAllByRole('tablist', { name: 'Builder workspace mode' })).toHaveLength(1);
     expect(screen.getByText('Saved locally')).not.toBeNull();
     expect(screen.queryByRole('link', { name: 'Sign in to download' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Account menu for Jordan Lee' })).not.toBeNull();
@@ -130,22 +135,39 @@ describe('BuilderAccountMenu & BuilderToolbar auth-aware navigation', () => {
     const localDownloadBtn = screen.getByRole('button', { name: 'Download PDF' }) as HTMLButtonElement;
     expect(localDownloadBtn.disabled).toBe(false);
     await user.click(localDownloadBtn);
-    expect(screen.getByRole('dialog', { name: 'Puppeteer PDF export' })).not.toBeNull();
+    const localDialog = screen.getByRole('dialog', { name: 'PDF export' });
+    expect(localDialog).not.toBeNull();
+    expect(localDialog.textContent).not.toMatch(/Puppeteer|Phase|@nexcv\/shared/i);
 
-    // 2. Cloud-CV mode (isServerBacked: true) -> Synced to MongoDB + enabled Download PDF
+    // 2. Cloud-CV mode (isServerBacked: true) -> All changes saved (zero MongoDB) + enabled Download PDF
     cleanup();
     const cloudDraft = { ...createNewDraft('Cloud Resume'), isServerBacked: true as const };
     useCvBuilderStore.setState({
       drafts: [cloudDraft], activeDraftId: cloudDraft.id, syncStatus: 'saved', lastSavedAt: '2026-04-02T00:00:00.000Z',
     });
-    renderToolbar(SAMPLE_USER);
+    const { container: syncedContainer } = renderToolbar(SAMPLE_USER);
 
-    expect(screen.getByText('Synced to MongoDB')).not.toBeNull();
+    expect(screen.getAllByRole('tablist', { name: 'Builder workspace mode' })).toHaveLength(1);
+    expect(screen.getByText('All changes saved')).not.toBeNull();
+    expect(syncedContainer.textContent).not.toContain('MongoDB');
     expect(screen.queryByRole('link', { name: 'Sign in to download' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Download PDF' }));
-    expect(screen.getByRole('dialog', { name: 'Puppeteer PDF export' })).not.toBeNull();
+    const cloudDialog = screen.getByRole('dialog', { name: 'PDF export' });
+    expect(cloudDialog).not.toBeNull();
+    expect(cloudDialog.textContent).not.toMatch(/Puppeteer|Phase|@nexcv\/shared/i);
 
-    // 3. Auth loading -> disabled Download PDF button with zero guest CTA flash
+    // 3. Sync-error state -> Retry sync button invokes onRetrySync
+    cleanup();
+    const onRetrySync = vi.fn();
+    useCvBuilderStore.setState({
+      drafts: [cloudDraft], activeDraftId: cloudDraft.id, syncStatus: 'error', lastSavedAt: '2026-04-02T00:00:00.000Z',
+    });
+    renderToolbar(SAMPLE_USER, onRetrySync);
+
+    await user.click(screen.getByRole('button', { name: 'Retry syncing resume changes' }));
+    expect(onRetrySync).toHaveBeenCalledTimes(1);
+
+    // 4. Auth loading -> disabled Download PDF button with zero guest CTA flash
     cleanup();
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise<Response>(() => undefined));
     renderToolbar(undefined);

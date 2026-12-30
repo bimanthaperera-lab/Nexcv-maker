@@ -259,7 +259,7 @@ describe('CvPhotoUploadControl (TC-UPL-010 & TC-UPL-013)', () => {
     const uploadSpy = vi.fn().mockResolvedValue(SAMPLE_URL);
     const { container } = renderControl({ onUploadFile: uploadSpy });
 
-    const dropzone = container.querySelector<HTMLElement>('.rounded-xl');
+    const dropzone = container.querySelector<HTMLElement>('.rounded-2xl');
     expect(dropzone).toBeTruthy();
 
     const validPng = createMockFile('dropped.png', 'image/png', 1024);

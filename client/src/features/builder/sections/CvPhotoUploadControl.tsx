@@ -240,12 +240,12 @@ export function CvPhotoUploadControl({
 
   if (isAuthLoading) {
     return (
-      <div aria-busy="true" aria-label="Loading photo settings" className="flex items-center gap-3.5 rounded-xl border border-border bg-surface p-3.5">
-        <div className="h-16 w-16 shrink-0 animate-pulse rounded-lg bg-surface-subtle" />
+      <div aria-busy="true" aria-label="Loading photo settings" className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4 shadow-studio-xs sm:p-5">
+        <div className="h-16 w-16 shrink-0 animate-pulse rounded-2xl bg-surface-subtle sm:h-20 sm:w-20" />
         <div className="flex-1 space-y-2">
           <div className="h-3.5 w-24 animate-pulse rounded bg-surface-subtle" />
           <div className="h-3 w-48 animate-pulse rounded bg-surface-subtle" />
-          <div className="h-7 w-28 animate-pulse rounded-md bg-surface-subtle" />
+          <div className="h-8 w-28 animate-pulse rounded-xl bg-surface-subtle" />
         </div>
       </div>
     );
@@ -259,7 +259,7 @@ export function CvPhotoUploadControl({
       ? 'Preview unavailable. Replace or remove this photo.'
       : 'JPEG, PNG, or WebP up to 2 MB. Drop here or browse.';
   const signInLinkClasses =
-    'font-medium text-ink-secondary underline underline-offset-2 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/35 focus-visible:rounded-sm';
+    'font-medium text-ink-secondary underline underline-offset-2 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:rounded-sm';
 
   return (
     <div className="space-y-2">
@@ -267,23 +267,23 @@ export function CvPhotoUploadControl({
         {...dragHandlers}
         data-drag-active={isDragActive ? 'true' : undefined}
         className={cn(
-          'flex items-center gap-3.5 rounded-xl border p-3.5 transition-colors duration-150',
+          'flex flex-col gap-4 rounded-2xl border p-4 shadow-studio-xs transition-colors duration-150 sm:flex-row sm:items-center sm:p-5',
           isDragActive ? 'border-accent bg-accent-soft/50 ring-2 ring-accent/20' : 'border-border bg-surface',
         )}
       >
         <input id={inputId} ref={fileInputRef} type="file" tabIndex={-1} accept="image/jpeg,image/png,image/webp" aria-label="Choose profile photo" disabled={isBusy} onChange={handleFileChange} className="sr-only" />
-        <div className={cn('relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-canvas', previewSrc ? 'border border-border' : 'border border-dashed border-border-strong')}>
+        <div className={cn('relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl sm:h-20 sm:w-20', previewSrc ? 'border border-border bg-canvas' : 'border border-dashed border-border-strong bg-accent-soft/50')}>
           {previewSrc ? (
             <img src={previewSrc} alt={imageAlt} onError={() => { if (!isUploading) setImgLoadFailed(true); }} className={cn('h-full w-full object-cover', isUploading && 'opacity-65')} />
           ) : initials ? (
-            <span aria-hidden="true" className="text-sm font-semibold tracking-tight text-ink-secondary">{initials}</span>
+            <span aria-hidden="true" className="font-display text-base font-bold tracking-tight text-accent">{initials}</span>
           ) : (
-            <User className="h-5 w-5 text-ink-muted" aria-hidden="true" />
+            <User className="h-5 w-5 text-accent/80" aria-hidden="true" />
           )}
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <div className="space-y-0.5">
-            <p className="text-xs font-medium text-ink">Profile photo</p>
+            <p className="text-xs font-semibold text-ink">Profile photo</p>
             <p className="text-xs text-ink-secondary">{helperCopy}</p>
           </div>
           {isUploading ? (
@@ -295,19 +295,19 @@ export function CvPhotoUploadControl({
               <div role="progressbar" aria-label="Photo upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
                 <div className="h-full rounded-full bg-accent transition-[width] duration-150 ease-out" style={{ width: `${progress}%` }} />
               </div>
-              <Button size="sm" variant="ghost" onClick={abortActiveUpload} leftIcon={<X className="h-3.5 w-3.5" aria-hidden="true" />}>Cancel</Button>
+              <Button size="sm" variant="ghost" onClick={abortActiveUpload} leftIcon={<X className="h-3.5 w-3.5" aria-hidden="true" />} className="rounded-xl">Cancel</Button>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" variant="secondary" disabled={isRemoving} onClick={() => fileInputRef.current?.click()} leftIcon={<Upload className="h-3.5 w-3.5" aria-hidden="true" />}>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <Button size="sm" variant="secondary" disabled={isRemoving} onClick={() => fileInputRef.current?.click()} leftIcon={<Upload className="h-3.5 w-3.5 text-accent" aria-hidden="true" />} className="rounded-xl">
                 {hasPhoto ? 'Replace' : 'Upload photo'}
               </Button>
               {hasPhoto && (
                 <>
-                  <Button size="sm" variant="secondary" disabled={isRemoving} onClick={handleOpenAdjust} leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />}>
+                  <Button size="sm" variant="secondary" disabled={isRemoving} onClick={handleOpenAdjust} leftIcon={<SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />} className="rounded-xl">
                     Adjust
                   </Button>
-                  <Button size="sm" variant="ghost" loading={isRemoving} onClick={() => void handleRemove()} leftIcon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} className="text-ink-secondary hover:bg-danger-soft hover:text-danger">
+                  <Button size="sm" variant="ghost" loading={isRemoving} onClick={() => void handleRemove()} leftIcon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />} className="rounded-xl text-ink-secondary hover:!bg-danger-soft hover:!text-danger">
                     Remove
                   </Button>
                 </>
@@ -330,7 +330,7 @@ export function CvPhotoUploadControl({
         </div>
       </div>
       {errorMessage && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3 py-2 text-xs text-danger">
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-xs text-danger">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>

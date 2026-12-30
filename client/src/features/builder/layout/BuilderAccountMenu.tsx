@@ -80,7 +80,7 @@ export function BuilderAccountMenu() {
     return (
       <span
         aria-hidden="true"
-        className="inline-block h-8 w-8 shrink-0 rounded-full border border-border bg-surface-subtle animate-pulse"
+        className="inline-block h-9 w-9 shrink-0 rounded-full border border-border bg-surface-subtle animate-pulse"
       />
     );
   }
@@ -215,10 +215,10 @@ export function BuilderAccountMenu() {
           }}
           onKeyDown={handleTriggerKeyDown}
           className={cn(
-            'inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            'inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
             open
-              ? 'border-primary bg-primary text-white'
-              : 'border-border-strong bg-surface text-ink shadow-studio-xs hover:bg-surface-subtle hover:border-ink/40',
+              ? 'border-primary bg-primary text-white shadow-studio-xs'
+              : 'border-border-strong bg-surface text-ink shadow-studio-xs hover:border-ink/40 hover:bg-canvas',
           )}
         >
           {initial}
@@ -234,7 +234,7 @@ export function BuilderAccountMenu() {
             className="absolute right-0 top-full z-40 mt-2 w-60 rounded-xl border border-border bg-surface p-1.5 shadow-studio-md"
           >
             <div className="mb-1 border-b border-border px-2.5 pb-2 pt-1.5">
-              <p className="truncate text-xs font-semibold text-ink">{displayName}</p>
+              <p className="truncate font-display text-xs font-bold text-ink">{displayName}</p>
               <p className="truncate text-[11px] text-ink-secondary">{user.email}</p>
             </div>
 

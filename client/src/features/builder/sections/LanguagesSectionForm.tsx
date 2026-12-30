@@ -38,62 +38,91 @@ export function LanguagesSectionForm() {
   return (
     <div className="space-y-5">
       <header className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-ink">
-            <Languages className="h-4 w-4 text-ink-secondary" aria-hidden="true" />
-            <h2 className="text-base font-semibold tracking-[-0.01em]">Languages</h2>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <Languages className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-ink">
+              Languages
+            </h2>
           </div>
           <p className="text-xs leading-relaxed text-ink-secondary">
             Spoken and written languages alongside your fluency level.
           </p>
         </div>
-        <Button size="sm" variant="secondary" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={addItem}>
+        <Button
+          size="sm"
+          variant="secondary"
+          leftIcon={<Plus className="h-3.5 w-3.5" />}
+          onClick={addItem}
+          className="shrink-0 rounded-xl"
+        >
           Add language
         </Button>
       </header>
 
       {items.length === 0 ? (
         <EmptyState
+          className="!rounded-2xl bg-surface/80 shadow-studio-xs"
           icon={<Languages className="h-5 w-5" />}
           title="No languages listed"
           description="Add languages you can work in professionally."
           action={
-            <Button size="sm" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={addItem}>
+            <Button
+              size="sm"
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
+              onClick={addItem}
+              className="rounded-xl"
+            >
               Add language
             </Button>
           }
         />
       ) : (
-        <div className="space-y-3">
-          {items.map((item) => (
-            <div
+        <div className="space-y-4">
+          {items.map((item, idx) => (
+            <section
               key={item.id}
-              className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3.5 shadow-studio-xs sm:flex-row sm:items-end"
+              className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-studio-xs"
             >
-              <Input
-                label="Language"
-                placeholder="English"
-                value={item.name}
-                maxLength={80}
-                onChange={(e) => updateItem(item.id, { name: e.target.value })}
-                containerClassName="flex-1"
-              />
-              <Select
-                label="Proficiency"
-                options={PROFICIENCY_OPTIONS}
-                value={item.proficiency}
-                onChange={(e) => updateItem(item.id, { proficiency: e.target.value })}
-                containerClassName="sm:w-56"
-              />
-              <Button
-                size="md"
-                variant="ghost"
-                aria-label="Remove language"
-                onClick={() => removeItem(item.id)}
-              >
-                <Trash2 className="h-4 w-4 text-ink-secondary" />
-              </Button>
-            </div>
+              <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
+                <div className="min-w-0">
+                  <p className="font-display truncate text-sm font-bold text-ink">
+                    {item.name || `Language ${idx + 1}`}
+                  </p>
+                  {item.proficiency && (
+                    <p className="truncate text-[11px] text-ink-muted">{item.proficiency}</p>
+                  )}
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label="Remove language"
+                  onClick={() => removeItem(item.id)}
+                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                  className="shrink-0 rounded-xl text-ink-secondary hover:!bg-danger-soft hover:!text-danger"
+                >
+                  Remove
+                </Button>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input
+                  label="Language"
+                  placeholder="English"
+                  value={item.name}
+                  maxLength={80}
+                  onChange={(e) => updateItem(item.id, { name: e.target.value })}
+                />
+                <Select
+                  label="Proficiency"
+                  options={PROFICIENCY_OPTIONS}
+                  value={item.proficiency}
+                  onChange={(e) => updateItem(item.id, { proficiency: e.target.value })}
+                />
+              </div>
+            </section>
           ))}
         </div>
       )}
