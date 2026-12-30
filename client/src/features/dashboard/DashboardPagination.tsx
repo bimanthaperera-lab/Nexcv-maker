@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/cn';
 
-export const DASHBOARD_PAGE_SIZE = 6;
+export const DASHBOARD_PAGE_SIZE = 9;
 
 export interface PaginatedResult<T> {
   totalItems: number;
@@ -87,7 +87,7 @@ export interface DashboardPaginationProps {
 }
 
 const NAV_BUTTON_BASE =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:border-border-strong hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border disabled:hover:bg-surface';
+  'inline-flex h-7 items-center justify-center gap-1 rounded-lg border border-border bg-surface px-2 text-[11px] font-semibold text-ink transition-colors hover:border-border-strong hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border disabled:hover:bg-surface';
 
 export function DashboardPagination({
   currentPage,
@@ -106,20 +106,20 @@ export function DashboardPagination({
   return (
     <nav
       aria-label="Resume pagination"
-      className="mt-8 flex flex-col gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-studio-xs sm:flex-row sm:items-center sm:justify-between"
+      className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
     >
-      <p className="text-xs font-medium tabular-nums text-ink-secondary">
+      <p className="text-[11px] font-medium tabular-nums text-ink-secondary">
         Page {currentPage} of {totalPages} · Showing {rangeStart}–{rangeEnd} of {totalItems}
       </p>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1">
         <button
           type="button"
           disabled={currentPage <= 1}
           onClick={() => onPageChange(currentPage - 1)}
           className={NAV_BUTTON_BASE}
         >
-          <ChevronLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <ChevronLeft className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span>Previous</span>
         </button>
 
@@ -129,7 +129,7 @@ export function DashboardPagination({
               <span
                 key={token}
                 aria-hidden="true"
-                className="inline-flex h-9 min-w-[2rem] items-center justify-center px-1 font-mono text-xs text-ink-muted select-none"
+                className="inline-flex h-7 min-w-6 items-center justify-center px-0.5 font-mono text-[11px] text-ink-muted select-none"
               >
                 …
               </span>
@@ -146,7 +146,7 @@ export function DashboardPagination({
               aria-current={isActive ? 'page' : undefined}
               onClick={() => onPageChange(token)}
               className={cn(
-                'inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-xl border px-2.5 font-mono text-xs font-semibold tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1',
+                'inline-flex h-7 min-w-7 items-center justify-center rounded-lg border px-2 font-mono text-[11px] font-semibold tabular-nums transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
                 isActive
                   ? 'border-primary bg-primary text-white shadow-studio-xs'
                   : 'border-border bg-surface text-ink-secondary hover:border-border-strong hover:bg-canvas hover:text-ink',
@@ -164,7 +164,7 @@ export function DashboardPagination({
           className={NAV_BUTTON_BASE}
         >
           <span>Next</span>
-          <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
         </button>
       </div>
     </nav>

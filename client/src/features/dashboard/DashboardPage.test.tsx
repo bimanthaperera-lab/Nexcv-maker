@@ -243,11 +243,9 @@ describe('DashboardPage — Sync Race Elimination, Guest Empty State & Focus Ref
     await user.click(screen.getByRole('button', { name: 'Edit First' }));
     await user.click(screen.getByRole('link', { name: 'Back to Dashboard' }));
 
-    // Dashboard MUST immediately show the edited title & name without flashing 'Original Resume'
+    // Dashboard MUST immediately show the edited title & live thumbnail name without flashing 'Original Resume'
     await screen.findByText('Staff Engineer Resume');
-    expect(
-      screen.getAllByText('Updated Name').some((el) => !el.closest('[aria-hidden="true"]')),
-    ).toBe(true);
+    expect(screen.getByText('Updated Name')).toBeTruthy();
     expect(screen.queryByText('Original Resume')).toBeNull();
     expect(patchCount).toBe(1);
     expect(patchPayloads[0]?.title).toBe('Staff Engineer Resume');
@@ -266,9 +264,7 @@ describe('DashboardPage — Sync Race Elimination, Guest Empty State & Focus Ref
       expect(getCvsCount).toBe(2);
     });
     expect(screen.getByText('Staff Engineer Resume')).toBeTruthy();
-    expect(
-      screen.getAllByText('Updated Name').some((el) => !el.closest('[aria-hidden="true"]')),
-    ).toBe(true);
+    expect(screen.getByText('Updated Name')).toBeTruthy();
 
     // Reopen /builder/cv-1 without page refresh -> loads updated data & edits on updated base
     await user.click(screen.getByRole('link', { name: /Open/i }));
@@ -506,7 +502,8 @@ describe('DashboardPage — Sync Race Elimination, Guest Empty State & Focus Ref
     await screen.findByText('Staff Engineer Resume');
 
     // Delete the CV on Dashboard while PATCH is still pending
-    await user.click(screen.getByRole('button', { name: 'Delete Staff Engineer Resume' }));
+    await user.click(screen.getByRole('button', { name: 'More actions for Staff Engineer Resume' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     await screen.findByText('No resumes yet');
 
@@ -601,7 +598,8 @@ describe('DashboardPage — Sync Race Elimination, Guest Empty State & Focus Ref
     await screen.findByText('Staff Engineer Resume');
 
     // Delete the edited CV on Dashboard
-    await user.click(screen.getByRole('button', { name: 'Delete Staff Engineer Resume' }));
+    await user.click(screen.getByRole('button', { name: 'More actions for Staff Engineer Resume' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(screen.queryByText('Staff Engineer Resume')).toBeNull();
@@ -682,7 +680,8 @@ describe('DashboardPage — Sync Race Elimination, Guest Empty State & Focus Ref
     expect(getCvsCalls).toBe(0);
 
     // Trigger DELETE which fails with 500 after onMutate discards the pending save and cancels initial GET /cvs
-    await user.click(screen.getByRole('button', { name: 'Delete Staff Engineer Resume' }));
+    await user.click(screen.getByRole('button', { name: 'More actions for Staff Engineer Resume' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {

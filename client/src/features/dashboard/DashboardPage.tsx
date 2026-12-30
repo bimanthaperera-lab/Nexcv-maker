@@ -26,7 +26,11 @@ import {
   DashboardGuestSyncBanner,
   DashboardHeader,
   DashboardToolbar,
+  getDashboardLayoutClassName,
+  readDashboardViewMode,
+  writeDashboardViewMode,
   type DashboardSort,
+  type DashboardViewMode,
 } from './DashboardToolbar';
 import { GuestDraftImportBanner } from './GuestDraftImportBanner';
 import { useGuestDraftImport } from './useGuestDraftImport';
@@ -116,6 +120,7 @@ export function DashboardPage() {
 
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<DashboardSort>('updated');
+  const [viewMode, setViewMode] = useState<DashboardViewMode>(readDashboardViewMode);
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -167,6 +172,11 @@ export function DashboardPage() {
   const handleSortChange = (nextSort: DashboardSort) => {
     setSortBy(nextSort);
     setPage(1);
+  };
+
+  const handleViewModeChange = (nextMode: DashboardViewMode) => {
+    setViewMode(nextMode);
+    writeDashboardViewMode(nextMode);
   };
 
   const showingLabel = formatShowingLabel(
@@ -293,8 +303,10 @@ export function DashboardPage() {
           query={query}
           sortBy={sortBy}
           showingLabel={showingLabel}
+          viewMode={viewMode}
           onQueryChange={handleQueryChange}
           onSortChange={handleSortChange}
+          onViewModeChange={handleViewModeChange}
         />
 
         <section aria-label="Saved resumes" className="mt-6">
@@ -333,11 +345,12 @@ export function DashboardPage() {
             />
           ) : (
             <>
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div className={getDashboardLayoutClassName(viewMode, totalPages > 1)}>
                 {pageItems.map((draft) => (
                   <CvDraftCard
                     key={draft.id}
                     draft={draft}
+                    viewMode={viewMode}
                     onDuplicate={(id) => void handleDuplicate(id)}
                     onRename={openRenameModal}
                     onDelete={setDeleteTarget}

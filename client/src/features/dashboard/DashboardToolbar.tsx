@@ -1,8 +1,41 @@
-import { Cloud, LogIn, Plus, Search, Settings, SlidersHorizontal } from 'lucide-react';
+import { Cloud, LayoutGrid, List, LogIn, Plus, Search, Settings, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Input } from '../../components/ui';
+import { cn } from '../../lib/cn';
 
 export type DashboardSort = 'updated' | 'completeness' | 'title';
+export type DashboardViewMode = 'grid' | 'list';
+
+const DASHBOARD_VIEW_STORAGE_KEY = 'nexcv:dashboard-view';
+
+export function readDashboardViewMode(): DashboardViewMode {
+  try {
+    const raw = window.localStorage.getItem(DASHBOARD_VIEW_STORAGE_KEY);
+    return raw === 'list' ? 'list' : 'grid';
+  } catch {
+    return 'grid';
+  }
+}
+
+export function writeDashboardViewMode(mode: DashboardViewMode): void {
+  try {
+    window.localStorage.setItem(DASHBOARD_VIEW_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage errors in private browsing or restricted contexts.
+  }
+}
+
+export function getDashboardLayoutClassName(
+  viewMode: DashboardViewMode,
+  isPaginated: boolean,
+): string {
+  if (viewMode === 'list') {
+    return isPaginated ? 'flex min-h-[532px] flex-col gap-2' : 'flex flex-col gap-2';
+  }
+  return isPaginated
+    ? 'grid content-start gap-6 sm:min-h-[1506px] sm:grid-cols-2 lg:min-h-[894px] lg:grid-cols-3'
+    : 'grid content-start gap-6 sm:grid-cols-2 lg:grid-cols-3';
+}
 
 export interface DashboardHeaderProps {
   draftsCount: number;
@@ -90,16 +123,23 @@ export interface DashboardToolbarProps {
   query: string;
   sortBy: DashboardSort;
   showingLabel: string;
+  viewMode: DashboardViewMode;
   onQueryChange: (value: string) => void;
   onSortChange: (value: DashboardSort) => void;
+  onViewModeChange: (mode: DashboardViewMode) => void;
 }
+
+const VIEW_BUTTON_BASE =
+  'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 export function DashboardToolbar({
   query,
   sortBy,
   showingLabel,
+  viewMode,
   onQueryChange,
   onSortChange,
+  onViewModeChange,
 }: DashboardToolbarProps) {
   return (
     <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -113,20 +153,58 @@ export function DashboardToolbar({
         containerClassName="w-full sm:max-w-sm"
         className="h-10 rounded-xl text-xs"
       />
-      <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-end sm:gap-3">
         <span className="font-mono text-xs tabular-nums text-ink-secondary">{showingLabel}</span>
-        <div className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-xs text-ink-secondary shadow-studio-xs transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
-          <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-          <select
-            aria-label="Sort resumes"
-            value={sortBy}
-            onChange={(e) => onSortChange(e.target.value as DashboardSort)}
-            className="h-full cursor-pointer bg-transparent font-medium text-ink focus:outline-none"
+        <div className="flex items-center gap-2">
+          <div className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-xs text-ink-secondary shadow-studio-xs transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+            <select
+              aria-label="Sort resumes"
+              value={sortBy}
+              onChange={(e) => onSortChange(e.target.value as DashboardSort)}
+              className="h-full cursor-pointer bg-transparent font-medium text-ink focus:outline-none"
+            >
+              <option value="updated">Last updated</option>
+              <option value="completeness">Most complete</option>
+              <option value="title">Title (A–Z)</option>
+            </select>
+          </div>
+          <div
+            role="group"
+            aria-label="View layout"
+            className="inline-flex h-10 items-center gap-0.5 rounded-xl border border-border bg-surface p-1 shadow-studio-xs"
           >
-            <option value="updated">Last updated</option>
-            <option value="completeness">Most complete</option>
-            <option value="title">Title (A–Z)</option>
-          </select>
+            <button
+              type="button"
+              aria-label="Grid view"
+              aria-pressed={viewMode === 'grid'}
+              title="Grid view"
+              onClick={() => onViewModeChange('grid')}
+              className={cn(
+                VIEW_BUTTON_BASE,
+                viewMode === 'grid'
+                  ? 'bg-primary text-white shadow-studio-xs'
+                  : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+              )}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="List view"
+              aria-pressed={viewMode === 'list'}
+              title="List view"
+              onClick={() => onViewModeChange('list')}
+              className={cn(
+                VIEW_BUTTON_BASE,
+                viewMode === 'list'
+                  ? 'bg-primary text-white shadow-studio-xs'
+                  : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink',
+              )}
+            >
+              <List className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -7,7 +7,7 @@ import {
   type UserProfile,
 } from '@nexcv/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -18,6 +18,7 @@ import { createNewDraft, type StudioCvDraft } from '../builder/store/types';
 import { AccountQuotaStrip } from '../account/AccountQuotaStrip';
 import { CvDraftCard, formatTemplateLabel, getSafeAccentHex } from './CvDraftCard';
 import { DashboardPage } from './DashboardPage';
+import { readDashboardViewMode, writeDashboardViewMode } from './DashboardToolbar';
 
 const SIGNED_IN_USER: UserProfile = {
   id: 'user-1',
@@ -163,7 +164,7 @@ function makePopulatedDraft(overrides: Partial<StudioCvDraft> = {}): StudioCvDra
   });
 }
 
-function renderCard(draft: StudioCvDraft) {
+function renderCard(draft: StudioCvDraft, viewMode?: 'grid' | 'list') {
   const onDuplicate = vi.fn();
   const onRename = vi.fn();
   const onDelete = vi.fn();
@@ -172,13 +173,22 @@ function renderCard(draft: StudioCvDraft) {
   });
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <CvDraftCard
-          draft={draft}
-          onDuplicate={onDuplicate}
-          onRename={onRename}
-          onDelete={onDelete}
-        />
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <Routes>
+          <Route
+            path="/dashboard"
+            element={
+              <CvDraftCard
+                draft={draft}
+                viewMode={viewMode}
+                onDuplicate={onDuplicate}
+                onRename={onRename}
+                onDelete={onDelete}
+              />
+            }
+          />
+          <Route path="/builder/:id" element={<div data-testid="opened-builder">Builder opened</div>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -365,25 +375,181 @@ describe('CvDraftCard — real scaled live A4 thumbnails & human-readable templa
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('shows friendly empty draft subtitle and fires Rename, Duplicate, Delete actions with Open link', async () => {
-    const user = userEvent.setup();
+  it('renders minimal 2-line footer with stretched link and no subtitle, progress bar, or visible Open button', () => {
     const draft = makeDraft({
       id: 'draft-42',
       title: 'Untitled Resume',
       templateSlug: null,
+      updatedAt: 'not-a-valid-date',
+    });
+    const { container } = renderCard(draft);
+
+    expect(screen.queryByText('Empty draft · Ready to edit')).toBeNull();
+    expect(screen.queryByText(/Profile completeness/i)).toBeNull();
+    expect(screen.queryByText('Open')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Rename Untitled Resume' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Duplicate Untitled Resume' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete Untitled Resume' })).toBeNull();
+
+    const openLink = screen.getByRole('link', { name: 'Open Untitled Resume' });
+    expect(openLink.getAttribute('href')).toBe('/builder/draft-42');
+    expect(openLink.textContent).toBe('Untitled Resume');
+    expect(openLink.className).toContain('after:absolute');
+    expect(openLink.className).toContain('after:inset-0');
+    expect(openLink.querySelector('button')).toBeNull();
+
+    expect(screen.getByText('Recently updated')).toBeTruthy();
+    expect(screen.getByText('0%')).toBeTruthy();
+    expect(container.querySelector('article')?.textContent).toContain('Recently updated·0%');
+
+    const moreButton = screen.getByRole('button', { name: 'More actions for Untitled Resume' });
+    expect(moreButton.getAttribute('aria-haspopup')).toBe('menu');
+    expect(moreButton.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('opens portal context menu on right-click, fires Rename/Duplicate/Delete/Open, and closes on Escape or outside pointerdown', async () => {
+    const user = userEvent.setup();
+    const draft = makeDraft({
+      id: 'draft-ctx',
+      title: 'Staff Resume',
+      templateSlug: null,
     });
     const { onRename, onDuplicate, onDelete } = renderCard(draft);
+    const article = screen.getByRole('article');
 
-    expect(screen.getByText('Empty draft · Ready to edit')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Open/i }).getAttribute('href')).toBe('/builder/draft-42');
+    const contextEvent = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      clientX: 140,
+      clientY: 220,
+    });
+    fireEvent(article, contextEvent);
+    expect(contextEvent.defaultPrevented).toBe(true);
 
-    await user.click(screen.getByRole('button', { name: 'Rename Untitled Resume' }));
-    await user.click(screen.getByRole('button', { name: 'Duplicate Untitled Resume' }));
-    await user.click(screen.getByRole('button', { name: 'Delete Untitled Resume' }));
+    const menu = screen.getByRole('menu', { name: 'Actions for Staff Resume' });
+    expect(article.contains(menu)).toBe(false);
+    expect(within(menu).getByRole('separator')).toBeTruthy();
 
+    const menuItems = within(menu).getAllByRole('menuitem');
+    expect(menuItems.map((item) => item.textContent?.trim())).toEqual([
+      'Open',
+      'Rename',
+      'Duplicate',
+      'Delete',
+    ]);
+    expect(menuItems[3]?.className).toContain('text-danger');
+
+    // Escape closes and restores focus to card link
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Open Staff Resume' }));
+
+    // Reopen and dismiss via outside pointerdown
+    fireEvent.contextMenu(article, { clientX: 120, clientY: 160 });
+    expect(screen.getByRole('menu', { name: 'Actions for Staff Resume' })).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    // Rename, Duplicate, Delete callbacks
+    fireEvent.contextMenu(article, { clientX: 120, clientY: 160 });
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }));
     expect(onRename).toHaveBeenCalledWith(draft);
-    expect(onDuplicate).toHaveBeenCalledWith('draft-42');
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.contextMenu(article, { clientX: 120, clientY: 160 });
+    await user.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+    expect(onDuplicate).toHaveBeenCalledWith('draft-ctx');
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.contextMenu(article, { clientX: 120, clientY: 160 });
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     expect(onDelete).toHaveBeenCalledWith(draft);
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    // Open menuitem navigates to /builder/:id
+    fireEvent.contextMenu(article, { clientX: 120, clientY: 160 });
+    await user.click(screen.getByRole('menuitem', { name: 'Open' }));
+    expect(await screen.findByTestId('opened-builder')).toBeTruthy();
+  });
+
+  it('closes an open card context menu immediately when another card opens its menu', () => {
+    const first = makeDraft({ id: 'draft-1', title: 'Alpha Draft', templateSlug: null });
+    const second = makeDraft({ id: 'draft-2', title: 'Beta Draft', templateSlug: null });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <CvDraftCard draft={first} onDuplicate={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />
+          <CvDraftCard draft={second} onDuplicate={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const [firstCard, secondCard] = screen.getAllByRole('article');
+    fireEvent.contextMenu(firstCard!, { clientX: 100, clientY: 100 });
+    expect(screen.getByRole('menu', { name: 'Actions for Alpha Draft' })).toBeTruthy();
+
+    fireEvent.contextMenu(secondCard!, { clientX: 200, clientY: 120 });
+    expect(screen.queryByRole('menu', { name: 'Actions for Alpha Draft' })).toBeNull();
+    expect(screen.getByRole('menu', { name: 'Actions for Beta Draft' })).toBeTruthy();
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+  });
+
+  it('opens menu via subtle More actions button with full ArrowDown/ArrowUp/Home/End/Escape keyboard navigation', async () => {
+    const user = userEvent.setup();
+    const draft = makeDraft({ id: 'draft-kbd', title: 'Keyboard Resume', templateSlug: null });
+    renderCard(draft);
+
+    const moreButton = screen.getByRole('button', { name: 'More actions for Keyboard Resume' });
+    await user.click(moreButton);
+
+    expect(moreButton.getAttribute('aria-expanded')).toBe('true');
+    const menu = screen.getByRole('menu', { name: 'Actions for Keyboard Resume' });
+    const [openItem, renameItem, duplicateItem, deleteItem] = within(menu).getAllByRole('menuitem');
+
+    expect(document.activeElement).toBe(openItem);
+
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(renameItem);
+
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(duplicateItem);
+
+    await user.keyboard('{End}');
+    expect(document.activeElement).toBe(deleteItem);
+
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(openItem);
+
+    await user.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(deleteItem);
+
+    await user.keyboard('{Home}');
+    expect(document.activeElement).toBe(openItem);
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(moreButton.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(moreButton);
+
+    // Reopen and toggle closed via More actions button; dismiss on scroll and resize
+    await user.click(moreButton);
+    expect(screen.getByRole('menu', { name: 'Actions for Keyboard Resume' })).toBeTruthy();
+    await user.click(moreButton);
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    await user.click(moreButton);
+    expect(screen.getByRole('menu', { name: 'Actions for Keyboard Resume' })).toBeTruthy();
+    fireEvent.scroll(window);
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    await user.click(moreButton);
+    expect(screen.getByRole('menu', { name: 'Actions for Keyboard Resume' })).toBeTruthy();
+    fireEvent(window, new Event('resize'));
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });
 
@@ -606,7 +772,8 @@ describe('DashboardPage — sort control & consumer-safe copy', () => {
     renderDashboard();
     await screen.findByText('Principal Resume');
 
-    await user.click(screen.getByRole('button', { name: 'Delete Principal Resume' }));
+    await user.click(screen.getByRole('button', { name: 'More actions for Principal Resume' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('This permanently removes the resume from your account.')).toBeTruthy();
     expect(dialog.textContent).not.toMatch(/mongodb/i);
@@ -683,5 +850,203 @@ describe('TC-UI-021 — P2 dashboard polish regressions', () => {
     expect(pdfBar.getAttribute('aria-valuenow')).toBe('5');
     expect(pdfBar.getAttribute('aria-valuemax')).toBe('5');
     expect(pdfBar.getAttribute('aria-valuetext')).toBe('7 of 5');
+  });
+});
+
+describe('Dashboard Grid / List view toggle & CvDraftCard list mode', () => {
+  it('renders CvDraftCard in list mode as a compact single-row card with stretched Open link, zero iframes, and working context menu + More actions', async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const draft = makePopulatedDraft({
+      id: 'draft-list-1',
+      title: 'Principal Systems Resume',
+      templateSlug: 'executive-serif',
+    });
+
+    const { container, onRename, onDuplicate, onDelete } = renderCard(draft, 'list');
+
+    const article = screen.getByRole('article');
+    expect(article.getAttribute('data-view-mode')).toBe('list');
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const openLink = screen.getByRole('link', { name: 'Open Principal Systems Resume' });
+    expect(openLink.getAttribute('href')).toBe('/builder/draft-list-1');
+    expect(openLink.className).toContain('after:absolute');
+    expect(openLink.className).toContain('after:inset-0');
+    expect(screen.getByText('Executive Serif')).toBeTruthy();
+
+    // Right-click opens shared context menu and fires Rename
+    fireEvent.contextMenu(article, { clientX: 140, clientY: 160 });
+    expect(screen.getByRole('menu', { name: 'Actions for Principal Systems Resume' })).toBeTruthy();
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }));
+    expect(onRename).toHaveBeenCalledWith(draft);
+
+    // More actions button opens menu and fires Duplicate & Delete
+    const moreButton = screen.getByRole('button', { name: 'More actions for Principal Systems Resume' });
+    await user.click(moreButton);
+    await user.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+    expect(onDuplicate).toHaveBeenCalledWith('draft-list-1');
+
+    await user.click(moreButton);
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(onDelete).toHaveBeenCalledWith(draft);
+
+    // Open item navigates to builder
+    await user.click(moreButton);
+    await user.click(screen.getByRole('menuitem', { name: 'Open' }));
+    expect(await screen.findByTestId('opened-builder')).toBeTruthy();
+  });
+
+  it('toggles Grid and List views from DashboardToolbar, switches card layout, and persists view preference in localStorage across remounts', async () => {
+    const user = userEvent.setup();
+    const serverDocs: CvDocument[] = [
+      makeRichServerCv('cv-a', 'Alpha Lead CV', 'classic-minimal', 'rich'),
+      makeRichServerCv('cv-b', 'Beta Staff CV', 'technical-clean', 'partial'),
+    ];
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = parseUrl(input);
+      if (url.pathname === '/api/v1/health') return jsonResponse({ success: true, data: { status: 'ok' } });
+      if (url.pathname === '/api/v1/auth/me') return jsonResponse({ success: true, data: { user: SIGNED_IN_USER } });
+      if (url.pathname === '/api/v1/users/me') return jsonResponse({ success: true, data: QUOTA_SUMMARY });
+      if (url.pathname === '/api/v1/cvs') return jsonResponse({ success: true, data: serverDocs });
+      return jsonResponse({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } }, 404);
+    });
+
+    const firstView = renderDashboard();
+    await screen.findByText('Alpha Lead CV');
+
+    const group = screen.getByRole('group', { name: 'View layout' });
+    const gridBtn = within(group).getByRole('button', { name: 'Grid view' });
+    const listBtn = within(group).getByRole('button', { name: 'List view' });
+
+    expect(gridBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(listBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getAllByRole('article').every((el) => el.getAttribute('data-view-mode') !== 'list')).toBe(true);
+
+    // Switch to List view
+    await user.click(listBtn);
+    expect(gridBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(listBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem('nexcv:dashboard-view')).toBe('list');
+    expect(screen.getAllByRole('article').every((el) => el.getAttribute('data-view-mode') === 'list')).toBe(true);
+
+    // Remount DashboardPage -> restores persisted List view
+    firstView.unmount();
+    const secondView = renderDashboard();
+    await screen.findByText('Alpha Lead CV');
+
+    const group2 = screen.getByRole('group', { name: 'View layout' });
+    expect(within(group2).getByRole('button', { name: 'List view' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(group2).getByRole('button', { name: 'Grid view' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getAllByRole('article').every((el) => el.getAttribute('data-view-mode') === 'list')).toBe(true);
+
+    // Switch back to Grid view
+    await user.click(within(group2).getByRole('button', { name: 'Grid view' }));
+    expect(localStorage.getItem('nexcv:dashboard-view')).toBe('grid');
+    expect(within(group2).getByRole('button', { name: 'Grid view' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getAllByRole('article').every((el) => el.getAttribute('data-view-mode') !== 'list')).toBe(true);
+
+    // Invalid stored value falls back cleanly to grid
+    secondView.unmount();
+    localStorage.setItem('nexcv:dashboard-view', 'invalid-mode');
+    renderDashboard();
+    await screen.findByText('Alpha Lead CV');
+
+    const group3 = screen.getByRole('group', { name: 'View layout' });
+    expect(within(group3).getByRole('button', { name: 'Grid view' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(group3).getByRole('button', { name: 'List view' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('keeps h2 unclipped while Link truncates in grid and list modes', () => {
+    const draft = makeDraft({ id: 'draft-trunc', title: 'Long Resume Title', templateSlug: null });
+
+    for (const mode of ['grid', 'list'] as const) {
+      const view = renderCard(draft, mode);
+      const heading = screen.getByRole('heading', { level: 2 });
+      const link = screen.getByRole('link', { name: 'Open Long Resume Title' });
+
+      expect(heading.className.split(/\s+/)).not.toContain('truncate');
+      expect(link.className.split(/\s+/)).toContain('truncate');
+      view.unmount();
+    }
+  });
+
+  it('stops contextmenu propagation inside open menu so it does not reposition, and clamps extreme coordinates to viewport', () => {
+    const draft = makeDraft({ id: 'draft-pos', title: 'Positioned Resume', templateSlug: null });
+    renderCard(draft);
+    const article = screen.getByRole('article');
+
+    fireEvent.contextMenu(article, { clientX: 120, clientY: 160 });
+    const menu = screen.getByRole('menu', { name: 'Actions for Positioned Resume' });
+    const initialLeft = menu.style.left;
+    const initialTop = menu.style.top;
+
+    const innerCtx = new MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      clientX: 360,
+      clientY: 380,
+    });
+    fireEvent(menu, innerCtx);
+    expect(innerCtx.defaultPrevented).toBe(true);
+    expect(menu.style.left).toBe(initialLeft);
+    expect(menu.style.top).toBe(initialTop);
+
+    // Extreme coordinates clamp inside window.innerWidth / window.innerHeight
+    fireEvent.contextMenu(article, { clientX: 9999, clientY: 9999 });
+    const clampedMenu = screen.getByRole('menu', { name: 'Actions for Positioned Resume' });
+    const leftPx = Number.parseFloat(clampedMenu.style.left);
+    const topPx = Number.parseFloat(clampedMenu.style.top);
+    expect(leftPx).toBeGreaterThanOrEqual(8);
+    expect(leftPx).toBeLessThan(window.innerWidth);
+    expect(topPx).toBeGreaterThanOrEqual(8);
+    expect(topPx).toBeLessThan(window.innerHeight);
+  });
+
+  it('restores focus to the opener on Tab and Duplicate menu actions', async () => {
+    const user = userEvent.setup();
+    const draft = makeDraft({ id: 'draft-focus', title: 'Focus Resume', templateSlug: null });
+    const { onDuplicate } = renderCard(draft);
+    const moreButton = screen.getByRole('button', { name: 'More actions for Focus Resume' });
+    const cardLink = screen.getByRole('link', { name: 'Open Focus Resume' });
+    const article = screen.getByRole('article');
+
+    // Tab closes menu and restores focus to More actions button
+    await user.click(moreButton);
+    expect(screen.getByRole('menu')).toBeTruthy();
+    await user.keyboard('{Tab}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(moreButton);
+
+    // Duplicate closes menu and restores focus to More actions button
+    await user.click(moreButton);
+    await user.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+    expect(onDuplicate).toHaveBeenCalledWith('draft-focus');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(moreButton);
+
+    // When opened via card contextmenu, Tab and Duplicate restore focus to card link
+    fireEvent.contextMenu(article, { clientX: 100, clientY: 100 });
+    await user.keyboard('{Tab}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(cardLink);
+
+    fireEvent.contextMenu(article, { clientX: 100, clientY: 100 });
+    await user.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+    expect(document.activeElement).toBe(cardLink);
+  });
+
+  it('recovers safely when localStorage throws in readDashboardViewMode and writeDashboardViewMode', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+
+    expect(readDashboardViewMode()).toBe('grid');
+    expect(() => writeDashboardViewMode('list')).not.toThrow();
   });
 });
