@@ -1,4 +1,4 @@
-import { renderCvHtml, type CvContent } from '@nexcv/shared';
+import { buildFontFamilyStack, renderCvHtml, type CvContent } from '@nexcv/shared';
 import { FileText } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTemplateBundlePreview } from '../builder/api/templateApi';
@@ -75,7 +75,7 @@ function StandardMiniA4Sheet({
         width: `${A4_WIDTH_PX}px`,
         height: `${A4_HEIGHT_PX}px`,
         transform: `scale(${scale})`,
-        fontFamily: `"${design.fontFamily}", Inter, system-ui, sans-serif`,
+        fontFamily: buildFontFamilyStack(design.fontFamily),
       }}
     >
       <div className="h-[10px] w-full" style={{ backgroundColor: accentHex }} />

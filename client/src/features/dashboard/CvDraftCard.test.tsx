@@ -321,6 +321,29 @@ describe('CvDraftCard — real scaled live A4 thumbnails & human-readable templa
     expect(fallbackView.container.querySelector('iframe')).toBeNull();
   });
 
+  it('uses the shared font stack on the standard thumbnail without forcing Inter', () => {
+    const readFontStack = (fontFamily: 'Merriweather' | 'JetBrains Mono'): string => {
+      const base = makePopulatedDraft({ templateSlug: null });
+      const view = renderCard({ ...base, design: { ...base.design, fontFamily } });
+      const thumb = view.container.querySelector('[data-thumbnail-mode="standard"]');
+      const styled = Array.from(thumb?.querySelectorAll<HTMLElement>('*') ?? []).find(
+        (el) => el.style.fontFamily,
+      );
+      const stack = styled?.style.fontFamily ?? '';
+      view.unmount();
+      return stack;
+    };
+
+    const serif = readFontStack('Merriweather');
+    expect(serif).toContain('Georgia');
+    expect(serif).toContain('serif');
+    expect(serif).not.toContain('Inter');
+
+    const mono = readFontStack('JetBrains Mono');
+    expect(mono).toContain('ui-monospace');
+    expect(mono).not.toContain('Inter');
+  });
+
   it('TC-UI-019 (c): renders clean empty A4 prompt for 0% drafts without fetching template bundles or wireframe copy', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       jsonResponse({ success: true, data: {} }),

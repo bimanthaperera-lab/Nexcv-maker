@@ -2,8 +2,11 @@ export {
   CV_SECTION_KEYS,
   ERROR_CODES,
   FONT_FAMILIES,
+  buildFontFamilyStack,
+  getGoogleFontImportUrl,
   type ErrorCode,
   type FontFamily,
+  type FontFamilyCategory,
 } from './constants/cv.js';
 
 export type {

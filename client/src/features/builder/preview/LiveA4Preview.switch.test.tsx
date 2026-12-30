@@ -2,7 +2,9 @@
 import {
   createDefaultCvDesign,
   createEmptyCvContent,
+  getGoogleFontImportUrl,
   type CvDocument,
+  type FontFamily,
   type TemplateBundle,
   type UserProfile,
 } from '@nexcv/shared';
@@ -375,5 +377,72 @@ describe('LiveA4Preview — stale template & CV switch regression', () => {
     expect(iframe.getAttribute('sandbox')).toBe('');
     expect(getIframeSrcDoc(iframe)).toContain('data-tpl="executive-serif"');
     expect(getIframeSrcDoc(iframe)).toContain('Maya Lin');
+  });
+
+  it('TC-TPL-014: updates active template iframe Google Font @import and category-matched --cv-font stack when typeface changes', () => {
+    const draft = makeServerCv('cv-font-tpl', 'Font Switch CV', 'Elena Vance', BUNDLE_A.slug);
+    const store = useCvBuilderStore.getState();
+    store.hydrateServerDrafts([draft]);
+    store.selectDraft(draft.id);
+    store.setActiveTemplateBundle(toActiveBundle(BUNDLE_A));
+
+    const { rerender } = render(<LiveA4Preview />);
+
+    const cases: Array<{ font: FontFamily; expectedFallback: string }> = [
+      { font: 'Merriweather', expectedFallback: "Georgia, 'Times New Roman', serif" },
+      { font: 'JetBrains Mono', expectedFallback: "ui-monospace, 'Cascadia Code', Consolas, monospace" },
+      { font: 'Lato', expectedFallback: 'system-ui, -apple-system, sans-serif' },
+    ];
+
+    for (const { font, expectedFallback } of cases) {
+      act(() => {
+        useCvBuilderStore.getState().updateDesign({ fontFamily: font });
+      });
+      rerender(<LiveA4Preview />);
+
+      const iframe = screen.getByTitle('Live CV template preview') as HTMLIFrameElement;
+      expect(iframe.getAttribute('sandbox')).toBe('');
+      const srcDoc = getIframeSrcDoc(iframe);
+      const importUrl = getGoogleFontImportUrl(font);
+      expect(importUrl).not.toBeNull();
+      expect(srcDoc).toContain(`@import url('${importUrl}');`);
+      expect(srcDoc).toContain(`--cv-font: '${font}', ${expectedFallback};`);
+    }
+  });
+
+  it('TC-TPL-014: applies category-matched font stack and top-aligned portrait framing in Standard layout preview', () => {
+    const draft = makeServerCv('cv-font-wireframe', 'Standard Font CV', 'Elena Vance', null);
+    draft.content.personal.photoUrl = '/uploads/cv-photos/elena-vance.jpg';
+    const store = useCvBuilderStore.getState();
+    store.hydrateServerDrafts([draft]);
+    store.selectDraft(draft.id);
+
+    const { rerender } = render(<LiveA4Preview />);
+
+    expect(screen.getByText('Standard layout')).not.toBeNull();
+    const portrait = screen.getByRole('img', { name: 'Elena Vance headshot' });
+    expect(portrait.className).toContain('object-cover');
+    expect(portrait.className).toContain('object-top');
+
+    const cases: Array<{ font: FontFamily; expectedToken: string; genericFamily: string }> = [
+      { font: 'Merriweather', expectedToken: 'Georgia', genericFamily: 'serif' },
+      { font: 'JetBrains Mono', expectedToken: 'ui-monospace', genericFamily: 'monospace' },
+      { font: 'Source Sans 3', expectedToken: 'system-ui', genericFamily: 'sans-serif' },
+    ];
+
+    for (const { font, expectedToken, genericFamily } of cases) {
+      act(() => {
+        useCvBuilderStore.getState().updateDesign({ fontFamily: font });
+      });
+      rerender(<LiveA4Preview />);
+
+      const sheet = screen.getByRole('heading', { name: 'Elena Vance' }).closest('header')
+        ?.parentElement as HTMLElement;
+      expect(sheet).not.toBeNull();
+      expect(sheet.style.fontFamily).toContain(font);
+      expect(sheet.style.fontFamily).toContain(expectedToken);
+      expect(sheet.style.fontFamily).toContain(genericFamily);
+      expect(sheet.style.fontFamily).not.toContain('Inter');
+    }
   });
 });

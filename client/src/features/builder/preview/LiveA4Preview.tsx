@@ -1,4 +1,4 @@
-import { renderCvHtml, type CvSectionKey } from '@nexcv/shared';
+import { buildFontFamilyStack, renderCvHtml, type CvSectionKey } from '@nexcv/shared';
 import { ZoomIn, ZoomOut } from 'lucide-react';
 import { useMemo } from 'react';
 import { resolveCvPhotoDisplayUrl } from '../api/uploadApi';
@@ -212,14 +212,14 @@ function WireframeSheet({ draft, photoUrl }: { draft: StudioCvDraft; photoUrl: s
     <div
       className="h-full w-full bg-surface p-12 text-ink box-border"
       style={{
-        fontFamily: `"${design.fontFamily}", Inter, system-ui, sans-serif`,
+        fontFamily: buildFontFamilyStack(design.fontFamily),
         fontSize: `${14 * design.fontScale}px`,
         lineHeight: design.lineHeight,
       }}
     >
       <header className={safePhotoSrc ? 'flex items-start gap-4 border-b-2 pb-4' : 'border-b-2 pb-4'} style={{ borderColor: design.accentColor }}>
         {safePhotoSrc && (
-          <img src={safePhotoSrc} alt={photoAlt} className="h-28 w-28 shrink-0 rounded-lg border border-border object-cover" />
+          <img src={safePhotoSrc} alt={photoAlt} className="h-28 w-28 shrink-0 rounded-lg border border-border object-cover object-top" />
         )}
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">{content.personal.fullName || 'Your full name'}</h1>

@@ -1,3 +1,4 @@
+import { buildFontFamilyStack, getGoogleFontImportUrl } from '../constants/cv.js';
 import type { CvRenderInput } from '../schemas/cv.js';
 import {
   escapeHtml,
@@ -98,15 +99,11 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function resolvePath(contextStack: unknown[], path: string): unknown {
-  if (path === '.') {
-    return contextStack[contextStack.length - 1];
-  }
+  if (path === '.') return contextStack[contextStack.length - 1];
 
   const segments = path.split('.');
   const firstSegment = segments[0];
-  if (!firstSegment) {
-    return undefined;
-  }
+  if (!firstSegment) return undefined;
 
   for (let i = contextStack.length - 1; i >= 0; i -= 1) {
     const frame = contextStack[i];
@@ -117,9 +114,7 @@ function resolvePath(contextStack: unknown[], path: string): unknown {
     let current: unknown = frame[firstSegment];
     for (let s = 1; s < segments.length; s += 1) {
       const segment = segments[s];
-      if (!segment || !isPlainRecord(current)) {
-        return undefined;
-      }
+      if (!segment || !isPlainRecord(current)) return undefined;
       current = current[segment];
     }
     return current;
@@ -129,13 +124,8 @@ function resolvePath(contextStack: unknown[], path: string): unknown {
 }
 
 function isTruthy(value: unknown): boolean {
-  if (value === null || value === undefined || value === false || value === '') {
-    return false;
-  }
-  if (Array.isArray(value)) {
-    return value.length > 0;
-  }
-  return true;
+  if (value === null || value === undefined || value === false || value === '') return false;
+  return Array.isArray(value) ? value.length > 0 : true;
 }
 
 function renderNodes(nodes: AstNode[], contextStack: unknown[]): string {
@@ -265,28 +255,29 @@ function buildRenderContext(cv: CvRenderInput): Record<string, unknown> {
   };
 }
 
-function buildDesignVariablesCss(cv: CvRenderInput, forPdf: boolean): string {
-  const safeAccent = HEX_COLOR_RE.test(cv.design.accentColor)
-    ? cv.design.accentColor
-    : '#2563EB';
-  const safeFont = cv.design.fontFamily.replace(/['";{}<>\\]/g, '').trim() || 'Inter';
+function buildDesignVariablesCss(
+  cv: CvRenderInput,
+  forPdf: boolean,
+  fontImportUrl: string | null,
+): string {
+  const safeAccent = HEX_COLOR_RE.test(cv.design.accentColor) ? cv.design.accentColor : '#2563EB';
+  const fontStack = buildFontFamilyStack(cv.design.fontFamily);
   const safeScale = Number.isFinite(cv.design.fontScale) ? cv.design.fontScale : 1;
   const safeLineHeight = Number.isFinite(cv.design.lineHeight) ? cv.design.lineHeight : 1.45;
   const safeSectionGap = Number.isFinite(cv.design.sectionGap) ? cv.design.sectionGap : 16;
 
   const baseVars = [
+    ...(fontImportUrl ? [`@import url('${fontImportUrl}');`] : []),
     ':root {',
     `  --cv-accent: ${safeAccent};`,
-    `  --cv-font: '${safeFont}', system-ui, -apple-system, sans-serif;`,
+    `  --cv-font: ${fontStack};`,
     `  --cv-scale: ${safeScale};`,
     `  --cv-line-height: ${safeLineHeight};`,
     `  --cv-section-gap: ${safeSectionGap}px;`,
     '}',
   ].join('\n');
 
-  if (!forPdf) {
-    return baseVars;
-  }
+  if (!forPdf) return baseVars;
 
   const pdfRules = [
     '@page {',
@@ -295,7 +286,7 @@ function buildDesignVariablesCss(cv: CvRenderInput, forPdf: boolean): string {
     '}',
     '@media print {',
     '  html, body {',
-    '    width: 210mm;',
+    '    width: 100%;',
     '    margin: 0;',
     '    padding: 0;',
     '    -webkit-print-color-adjust: exact;',
@@ -374,8 +365,18 @@ export function renderCvHtml(
   const rootContext = buildRenderContext(cv);
   const renderedBody = stripTemplateScripts(renderNodes(ast, [rootContext]));
 
-  const designCss = buildDesignVariablesCss(cv, forPdf);
-  const safeTemplateCss = sanitizeCss(template.css);
+  const fontImportUrl = getGoogleFontImportUrl(cv.design.fontFamily);
+  const designCss = buildDesignVariablesCss(cv, forPdf, fontImportUrl);
+  const safeTemplateCss = sanitizeCss(template.css).trim();
+  const hasGoogleFonts =
+    fontImportUrl !== null || /@import\s+url\('https:\/\/fonts\.googleapis\.com/i.test(safeTemplateCss);
+  const preconnectLinks = hasGoogleFonts
+    ? [
+        '<link rel="preconnect" href="https://fonts.googleapis.com" />',
+        '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
+      ]
+    : [];
+  const templateStyle = safeTemplateCss ? [`<style>\n${safeTemplateCss}\n</style>`] : [];
 
   return [
     '<!DOCTYPE html>',
@@ -384,10 +385,9 @@ export function renderCvHtml(
     '<meta charset="UTF-8" />',
     '<meta name="viewport" content="width=device-width, initial-scale=1.0" />',
     `<title>${escapeHtml(cv.title)}</title>`,
-    '<style>',
-    designCss,
-    safeTemplateCss,
-    '</style>',
+    ...preconnectLinks,
+    `<style>\n${designCss}\n</style>`,
+    ...templateStyle,
     '</head>',
     '<body>',
     renderedBody,

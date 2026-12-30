@@ -10,14 +10,7 @@ const COMPACT_ATS_HTML = `<article class="ats-page">
       </div>
       {{#personal.photoUrl}}<img class="ats-photo" src="{{personal.photoUrl}}" alt="{{personal.fullName}}" />{{/personal.photoUrl}}
     </div>
-    <p class="ats-contact">
-      {{#personal.email}}<span>{{personal.email}}</span>{{/personal.email}}
-      {{#personal.phone}}<span>{{personal.phone}}</span>{{/personal.phone}}
-      {{#personal.location}}<span>{{personal.location}}</span>{{/personal.location}}
-      {{#personal.linkedin}}<span>{{personal.linkedin}}</span>{{/personal.linkedin}}
-      {{#personal.github}}<span>{{personal.github}}</span>{{/personal.github}}
-      {{#personal.website}}<span>{{personal.website}}</span>{{/personal.website}}
-    </p>
+    <p class="ats-contact">{{#personal.email}}<span>{{personal.email}}</span>{{/personal.email}}{{#personal.phone}}<span>{{personal.phone}}</span>{{/personal.phone}}{{#personal.location}}<span>{{personal.location}}</span>{{/personal.location}}{{#personal.linkedin}}<span>{{personal.linkedin}}</span>{{/personal.linkedin}}{{#personal.github}}<span>{{personal.github}}</span>{{/personal.github}}{{#personal.website}}<span>{{personal.website}}</span>{{/personal.website}}</p>
   </header>
   {{/hasPersonal}}
 
@@ -41,7 +34,7 @@ const COMPACT_ATS_HTML = `<article class="ats-page">
     {{#experience}}
     <div class="ats-entry">
       <div class="ats-row">
-        <span class="ats-lead"><strong>{{role}}</strong>, {{company}}{{#location}} ({{location}}){{/location}}</span>
+        <span class="ats-lead">{{#role}}<strong>{{role}}</strong>{{/role}}{{#company}}{{#role}}, {{/role}}{{company}}{{/company}}{{#location}} ({{location}}){{/location}}</span>
         {{#dateRange}}<span class="ats-date">{{dateRange}}</span>{{/dateRange}}
       </div>
       {{#summary}}<div class="ats-rich">{{{summary}}}</div>{{/summary}}
@@ -74,7 +67,7 @@ const COMPACT_ATS_HTML = `<article class="ats-page">
     {{#education}}
     <div class="ats-entry">
       <div class="ats-row">
-        <span class="ats-lead"><strong>{{institution}}</strong> — {{degree}}{{#fieldOfStudy}} in {{fieldOfStudy}}{{/fieldOfStudy}}{{#gpa}} (GPA {{gpa}}){{/gpa}}</span>
+        <span class="ats-lead">{{#institution}}<strong>{{institution}}</strong>{{/institution}}{{#degree}}{{#institution}} — {{/institution}}{{degree}}{{#fieldOfStudy}} in {{fieldOfStudy}}{{/fieldOfStudy}}{{/degree}}{{^degree}}{{#fieldOfStudy}}{{#institution}} — {{/institution}}{{fieldOfStudy}}{{/fieldOfStudy}}{{/degree}}{{#gpa}} (GPA {{gpa}}){{/gpa}}</span>
         {{#dateRange}}<span class="ats-date">{{dateRange}}</span>{{/dateRange}}
       </div>
       {{#location}}<p class="ats-meta">{{location}}</p>{{/location}}
@@ -107,34 +100,50 @@ const COMPACT_ATS_HTML = `<article class="ats-page">
   <section class="ats-section">
     <h2 class="ats-title">References</h2>
     {{#references}}
-    <p class="ats-compact"><strong>{{name}}</strong>{{#title}}, {{title}}{{/title}}{{#company}} · {{company}}{{/company}}{{#email}} · {{email}}{{/email}}{{#phone}} · {{phone}}{{/phone}}</p>
+    <div class="ats-compact">
+      <div><strong>{{name}}</strong>{{#title}}, {{title}}{{/title}}{{#company}} — {{company}}{{/company}}</div>
+      <div class="ats-meta">{{#relationship}}<span>{{relationship}}</span>{{/relationship}}{{#email}}<span>{{email}}</span>{{/email}}{{#phone}}<span>{{phone}}</span>{{/phone}}</div>
+    </div>
     {{/references}}
   </section>
   {{/hasReferences}}
 </article>`;
 
 const COMPACT_ATS_CSS = `* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: var(--cv-font); font-size: calc(9.8pt * var(--cv-scale)); line-height: var(--cv-line-height); color: #111827; background: #ffffff; }
-.ats-page { max-width: 210mm; margin: 0 auto; padding: 28px 34px; }
-.ats-header { border-bottom: 1.5px solid var(--cv-accent); padding-bottom: 11px; }
-.ats-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.ats-name { font-size: calc(17.5pt * var(--cv-scale)); font-weight: 700; color: #0f172a; display: inline; margin-right: 8px; }
-.ats-headline { font-size: calc(10pt * var(--cv-scale)); color: var(--cv-accent); font-weight: 600; }
-.ats-photo { width: 108px; height: 108px; border-radius: 8px; object-fit: cover; border: 1px solid #d1d5db; flex-shrink: 0; }
-.ats-contact { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; font-size: calc(8.6pt * var(--cv-scale)); color: #374151; }
+body { font-family: var(--cv-font); font-size: calc(9.3pt * var(--cv-scale)); line-height: var(--cv-line-height); color: #1e293b; background: #ffffff; -webkit-font-smoothing: antialiased; }
+.ats-page { max-width: 210mm; margin: 0 auto; padding: 20px 26px; }
+.ats-header { border-bottom: 2px solid var(--cv-accent); padding-bottom: 10px; }
+.ats-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.ats-name { font-size: calc(18.5pt * var(--cv-scale)); font-weight: 700; letter-spacing: -0.02em; color: #0f172a; line-height: 1.12; display: block; }
+.ats-headline { font-size: calc(9.8pt * var(--cv-scale)); color: var(--cv-accent); font-weight: 600; display: block; margin-top: 3px; }
+.ats-photo { width: 108px; height: 108px; border-radius: 10px; object-fit: cover; object-position: top center; border: 2px solid #ffffff; box-shadow: 0 0 0 1px #cbd5e1, 0 3px 8px rgba(15, 23, 42, 0.08); flex-shrink: 0; }
+.ats-contact { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; margin-top: 7px; font-size: calc(8.4pt * var(--cv-scale)); color: #475569; }
+.ats-contact:empty { display: none; }
+.ats-contact span + span::before { content: "·"; margin: 0 7px; color: #cbd5e1; font-weight: 700; }
 .ats-section { margin-top: var(--cv-section-gap); }
-.ats-title { font-size: calc(9.2pt * var(--cv-scale)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cv-accent); border-bottom: 1px solid #d1d5db; padding-bottom: 4px; margin-bottom: 8px; }
-.ats-entry { margin-bottom: 10px; break-inside: avoid; }
+.ats-title { font-size: calc(8.6pt * var(--cv-scale)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--cv-accent); border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; margin-bottom: 6px; break-after: avoid; page-break-after: avoid; }
+.ats-entry { margin-bottom: 8px; break-inside: avoid; page-break-inside: avoid; }
 .ats-entry:last-child { margin-bottom: 0; }
-.ats-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.ats-lead { font-size: calc(9.8pt * var(--cv-scale)); color: #111827; }
-.ats-date { font-size: calc(8.4pt * var(--cv-scale)); color: #4b5563; white-space: nowrap; }
-.ats-meta { font-size: calc(8.5pt * var(--cv-scale)); color: #4b5563; }
-.ats-rich, .ats-text { margin-top: 4px; color: #1f2937; }
-.ats-list { margin: 4px 0 0 16px; color: #1f2937; }
-.ats-list li { margin-bottom: 3px; }
-.ats-skill, .ats-compact { margin-bottom: 4px; }
-.ats-inline { display: flex; flex-wrap: wrap; gap: 2px 14px; }`;
+.ats-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.ats-lead { font-size: calc(9.8pt * var(--cv-scale)); color: #0f172a; line-height: 1.28; }
+.ats-lead strong { font-weight: 700; }
+.ats-date { font-size: calc(8.2pt * var(--cv-scale)); color: #64748b; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ats-meta { font-size: calc(8.3pt * var(--cv-scale)); color: #475569; margin-top: 1px; }
+.ats-meta:empty { display: none; }
+.ats-meta span + span::before { content: "·"; margin: 0 6px; color: #cbd5e1; font-weight: 700; }
+.ats-rich, .ats-text { margin-top: 3px; color: #334155; }
+.ats-rich p + p { margin-top: 4px; }
+.ats-rich ul, .ats-rich ol { margin: 4px 0 0 16px; }
+.ats-rich a { color: var(--cv-accent); }
+.ats-list { margin: 3px 0 0 15px; color: #334155; }
+.ats-list li { margin-bottom: 2px; }
+.ats-list li::marker { color: var(--cv-accent); }
+.ats-skill { margin-bottom: 3px; color: #334155; }
+.ats-skill strong { color: #0f172a; }
+.ats-compact { margin-bottom: 3px; break-inside: avoid; page-break-inside: avoid; }
+.ats-compact:last-child { margin-bottom: 0; }
+.ats-inline { display: flex; flex-wrap: wrap; gap: 2px 16px; color: #334155; }
+@media print { .ats-page { padding: 0; max-width: none; } }`;
 
 export const compactAtsTemplate: CreateTemplateInput = {
   slug: 'compact-ats',
@@ -149,9 +158,9 @@ export const compactAtsTemplate: CreateTemplateInput = {
   defaultDesign: {
     accentColor: '#1D4ED8',
     fontFamily: 'Source Sans 3',
-    fontScale: 0.98,
-    lineHeight: 1.46,
-    sectionGap: 15,
+    fontScale: 0.96,
+    lineHeight: 1.38,
+    sectionGap: 12,
   },
   html: COMPACT_ATS_HTML,
   css: COMPACT_ATS_CSS,
