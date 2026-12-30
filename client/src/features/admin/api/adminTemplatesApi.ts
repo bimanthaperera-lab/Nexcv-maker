@@ -111,6 +111,17 @@ export function useAdminTemplateDetail(slug: string | null) {
   });
 }
 
+export function useAdminTemplateBundlePreview(slug: string, enabled: boolean) {
+  return useQuery<TemplateBundle>({
+    queryKey: adminTemplateDetailKey(slug),
+    queryFn: () => getAdminTemplateDetailApi(slug),
+    enabled: enabled && Boolean(slug),
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+}
+
 export function useCreateAdminTemplate() {
   const queryClient = useQueryClient();
 

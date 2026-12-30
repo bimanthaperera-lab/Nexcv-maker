@@ -224,6 +224,14 @@ export class AdminUsersService {
       }
     }
 
+    if (!target.isSuspended) {
+      throw new AppError(
+        400,
+        'BAD_REQUEST',
+        'Suspend this account before deleting it permanently',
+      );
+    }
+
     const photoUrls = await this.cvRepo.findPhotoUrlsByUserId(target.id);
 
     const deleted = await this.userRepo.deleteById(target.id);

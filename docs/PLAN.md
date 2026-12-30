@@ -1,376 +1,168 @@
-# Sprint 18 Mission Plan — Consumer Landing Page Redesign & Production Navigation Shell
+# Mission Plan — Admin Console Redesign & Safety Guardrails
 
-> **Sprint Scope:** Complete Sprint 18 (`S18-T01` – `S18-T07`) — Consumer Landing Page Redesign & Production Navigation Shell.  
-> **Parent Roadmap:** [../plan.md](../plan.md) (`S18-T01` – `S18-T07`)  
-> **Master Test Cases:** [./test-cases.md](./test-cases.md) (`TC-UI-001`–`TC-UI-005`, `TC-UI-009`–`TC-UI-013`)  
-> **Diagrams Status:** Skipped — no architecture, route/site map, use-case, user-flow, or DB schema changes.  
-> **Execution Discipline:** Strictly 1 Specialist Task at a time -> Scoped verification -> Full workspace verification -> Mandatory Independent P0/P1 Reviewer (`PASS` before commit).
-
----
-
-## 1. Goal & Clarified Scope
-
-**Goal:** Transform NexCV's public `/` storefront (`StudioHomePage`) and top navigation (`StudioHeader`) from Phase 1 developer scaffolding into a high-craft, conversion-ready **Editorial Swiss Studio** consumer experience featuring live sandboxed A4 CV previews, an interactive real-template showcase with seamless `?template=<slug>` handoff into `/builder`, role-aware navigation, and an accessible responsive mobile drawer.
-
-### In-Scope (Mapped to `plan.md` `S18-T01`–`S18-T07` & `docs/test-cases.md` Suite 11)
-- **`S18-T01` (Scaffolding Removal):** Remove `HealthStatusCard`, `Platform architecture` / `Studio tokens` tabs, `Studio settings` modal, and unused `useSystemHealth` polling from public UI.
-- **`S18-T02` (Consumer Hero + Live Interactive A4 Stage):** Build a conversion-focused Editorial Swiss Hero with role-aware primary/secondary CTAs and an interactive live A4 paper stage rendering real templates (`GET /api/v1/templates` + `GET /api/v1/templates/:slug`) through `@nexcv/shared` `renderCvHtml` + `SAMPLE_PREVIEW_CV` inside `<iframe sandbox="" srcDoc={...} />`, with live template switching and a graceful offline/error specimen fallback.
-- **`S18-T03` (Dynamic `#templates` Template Gallery & `?template=<slug>` Handoff):** Build a dedicated `#templates` Template Gallery with category filters (`All`, `ATS`, `Modern`, `Tech`, `Executive`), scaled sandboxed A4 specimen cards, skeleton/empty/retry states, and one-click **"Use template"** launch into `/builder?template=<slug>` with strict slug validation and Guest + Authenticated handoff inside `useBuilderSync.ts`.
-- **`S18-T04` (3-Step Workflow, Capabilities Bento, Guest vs. Free Account Strip & Footer):** Build consumer-safe workflow (`01 / 02 / 03`), 4-capability architectural bento, a clean Guest vs. Free Account value comparison strip (zero pricing tables, paywalls, or upgrade CTAs), bottom CTA band, and clean footer.
-- **`S18-T05` (Remove API Latency Badge):** Completely remove the `API <n>ms` health badge and `useSystemHealth` hook call from `StudioHeader` (and delete unused `HealthStatusCard.tsx` + `useSystemHealth.ts` once `StudioHomePage.tsx` drops its import).
-- **`S18-T06` (Role-Aware `StudioHeader` & Account Menu):** Refine `StudioHeader` links by auth role — Guest (`Templates`, `Builder`, `Sign in`, `Get started`), User (`Dashboard`, `Builder`, Account menu -> `Account settings` modal & `Sign out`), Admin (+ `Admin` -> `/admin`).
-- **`S18-T07` (Accessible Responsive Mobile Drawer):** Add a portal-rendered mobile navigation drawer (`sm:hidden`) with full focus trap, initial focus management, `Escape` & backdrop dismissal, body scroll lock, route-change auto-close, and StrictMode-safe focus restoration.
-
-### Out-of-Scope
-- Backend API routes, Mongoose schemas, auth/CORS policies, or server error copy (deferred to Sprint 19 `S19-T04`).
-- `LoginPage`, `RegisterPage`, `DashboardPage`, and `BuilderToolbar` visual/copy sweep (Sprint 19 `S19-T01`–`S19-T04` — note: `DashboardAccountQuota.test.tsx` is updated strictly to match the new `StudioHeader` Account menu trigger contract).
-- Pricing tables, subscription tiers, upgrade CTAs, or billing UI.
-- New npm packages or third-party animation/UI libraries.
-
----
-
-## 2. Approval Gate Checklist
-
-| Gate Dimension | Impact | Details |
-| :--- | :--- | :--- |
-| **Total Files Touched** | **15 files** (≥ 3 — **requires explicit user approval before coding**) | **6 Created**, **7 Modified**, **2 Deleted** (100% inside `client/`) |
-| **Created Files (6)** | Frontend UI & Tests | `client/src/components/layout/StudioMobileDrawer.tsx`, `client/src/features/landing/HeroSection.tsx`, `client/src/features/landing/TemplateShowcaseSection.tsx`, `client/src/features/landing/WorkflowCapabilitiesSection.tsx`, `client/src/features/landing/StudioHomePage.test.tsx`, `client/src/features/builder/hooks/useBuilderSync.templateHandoff.test.tsx` |
-| **Modified Files (7)** | Frontend UI, Hook, CSS, HTML & Tests | `client/src/components/layout/StudioHeader.tsx`, `client/src/components/layout/StudioHeader.test.tsx`, `client/src/features/dashboard/DashboardAccountQuota.test.tsx`, `client/src/features/landing/StudioHomePage.tsx`, `client/src/features/builder/hooks/useBuilderSync.ts`, `client/src/styles/index.css`, `client/index.html` |
-| **Deleted Files (2)** | Dead Dev Scaffolding | `client/src/features/landing/HealthStatusCard.tsx`, `client/src/hooks/useSystemHealth.ts` *(deleted in Task 18.4 after zero remaining imports verified)* |
-| **DB / Schema Changes** | **None** | Zero changes in `server/` or `shared/` |
-| **Auth / CORS / Permissions** | **None** | Existing httpOnly cookie auth, `AuthRouteGuard`, `AdminRouteGuard`, and `useSignOutWithDraftGuard` untouched |
-| **New Packages** | **None** | Uses existing React 18, Tailwind CSS v4, Lucide icons, TanStack Query, React Router v7, `@nexcv/shared` |
-| **Security & Copy Guarantees** | **Enforced** | Every dynamic CV preview uses `<iframe sandbox="" srcDoc={...} />` (empty sandbox, no `allow-scripts` / `allow-same-origin`). Zero internal jargon (`MongoDB`, `MERN`, `Puppeteer`, `Multer`, `Gemini`, `Zod`, `@nexcv/shared`, `Phase 1–3`) in `/` or `StudioHeader`. |
-
----
-
-## 3. UI Visual Direction & Section Wireframe (`frontend-design`)
-
-### Aesthetic Direction: **Editorial Swiss Studio**
-Grounded in the real artifact of NexCV's domain — the **typeset A4 curriculum vitae page (`210 × 297 mm`)** — the page reads like a refined typographic drafting table rather than a generic SaaS template.
-
-#### Design Tokens (Aligned 1:1 with `client/src/styles/index.css`)
-- **Base Palette (6 Core Values):**
-  1. `Canvas` `#F8F9FA` (`bg-canvas`) — architectural drafting-table ground
-  2. `Paper White` `#FFFFFF` (`bg-surface`) — crisp A4 sheet & active surface planes
-  3. `Hairline Rule` `#E5E7EB` (`border-border`) / `Strong Rule` `#D1D5DB` (`border-border-strong`) — Swiss structural gridlines
-  4. `Primary Ink` `#111827` (`text-ink`) & `Studio Charcoal` `#18181B` (`bg-primary`) — headlines & primary buttons
-  5. `Slate Secondary` `#6B7280` (`text-ink-secondary`) — calm editorial body copy (`max-w-[54ch]`)
-  6. `Studio Cobalt` `#2563EB` (`text-accent` / `border-accent`) + `Cobalt Wash` `#EFF6FF` (`bg-accent-soft`) — active template ring, focus outlines, restrained precision accents
-- **Typography Scale (`Inter` + `JetBrains Mono`, zero extra webfont downloads):**
-  - Hero Display `h1`: `text-4xl sm:text-5xl lg:text-[3.35rem] font-semibold tracking-[-0.035em] leading-[1.06] text-ink`
-  - Section Headings `h2`: `text-2xl sm:text-[2rem] font-semibold tracking-[-0.025em] leading-[1.15] text-ink`
-  - Body Copy: `text-base leading-relaxed text-ink-secondary max-w-[54ch]`
-  - `JetBrains Mono`: Reserved strictly for structured metadata (`A4 · 210 × 297 mm`, step indices `01` / `02` / `03`, template category counts).
-- **Editorial Discipline:**
-  - Hairline rules (`border-t border-border`), generous breathing room (`py-16 sm:py-24`), crisp sentence-case headings — zero ALL-CAPS decorative eyebrows, zero gradient blobs, zero repetitive identical card grids.
-  - One signature visual focal point: the **Hero Live Interactive A4 Paper Stage** resting on a quiet drafted mat with tactile A4 elevation (`shadow-studio-md`), offset paper backplate, and an interactive template switcher bar directly beneath the sheet.
-  - Motion strictly responsive to user actions (template switching, category tab selection, mobile drawer transitions) respecting `prefers-reduced-motion`.
-
-### Full Page Wireframe (Desktop `1280px` & Mobile `375px`)
-
-```text
-================================================================================
-HEADER (sticky top-0, h-14, bg-surface/90 backdrop-blur-sm, border-b border-border)
-[ [DocIcon] NexCV ]   Guest: Templates | Builder             [Sign in] [Get started]
-                      User:  Dashboard | Builder             [ (J) Jordan Lee v ]
-                      Admin: Dashboard | Builder | Admin     [ (A) Alex Morgan v ]
-                      Mobile (<640px): [ [DocIcon] NexCV ]              [ = Menu ]
-================================================================================
-
-SECTION 1: HERO — Asymmetric 12-Col Split (lg:grid-cols-12, gap-10 lg:gap-12)
-+-----------------------------------+  +---------------------------------------+
-| Left Column (lg:col-span-5)       |  | Right Column (lg:col-span-7)          |
-|                                   |  | LIVE INTERACTIVE A4 SPECIMEN STAGE    |
-| Write a resume that reads         |  | +-----------------------------------+ |
-| like it was typeset.              |  | | [Drafted subtle dot-grid mat]     | |
-|                                   |  | |   +---------------------------+   | |
-| Structure your experience once,   |  | |   |  [Offset paper backplate] |   | |
-| switch recruiter-ready A4 layouts |  | |   | +-----------------------+ |   | |
-| in a click, and export clean PDFs |  | |   | | Live <iframe sandbox="">|   | |
-| without wrestling margins.        |  | |   | | Real seeded template   |   | |
-|                                   |  | |   | | rendering Maya Lin CV  |   | |
-| [ Start building free ] [Sign in] |  | |   | | (210x297 A4 scaled)    |   | |
-|  (Auth: [Open builder] [My resumes]) | |   | +-----------------------+ |   | |
-|                                   |  | |   +---------------------------+   | |
-| No account required to start.     |  | | A4 · 210x297   [Active Name]      | |
-| Free cloud sync when you sign in. |  | +-----------------------------------+ |
-|                                   |  | Interactive Switcher Rail:            |
-|                                   |  | [Classic] [Modern] [Tech] [Exec] ...  |
-|                                   |  | + "Use this template" quick link      |
-+-----------------------------------+  +---------------------------------------+
-
-SECTION 2: LIVE TEMPLATE GALLERY (id="templates", scroll-mt-16, border-t)
-+------------------------------------------------------------------------------+
-| Templates built for real hiring screens          [All 5][ATS][Modern][Tech]  |
-| Pick a layout to open it directly in the editor. Every template stays clean  |
-| across browser preview and exported A4 PDF.                                  |
-|                                                                              |
-| +--------------------+  +--------------------+  +--------------------+       |
-| | [A4 sandboxed      |  | [A4 sandboxed      |  | [A4 sandboxed      |       |
-| |  live preview      |  |  live preview      |  |  live preview      |       |
-| |  210/297 aspect]   |  |  210/297 aspect]   |  |  210/297 aspect]   |       |
-| |--------------------|  |--------------------|  |--------------------|       |
-| | Classic Minimal    |  | Modern Two-Column  |  | Technical Clean    |       |
-| | [ATS]  Inter       |  | [Modern] Jakarta   |  | [Tech]  IBM Plex   |       |
-| | [  Use template  ] |  | [  Use template  ] |  | [  Use template  ] |       |
-| +--------------------+  +--------------------+  +--------------------+       |
-+------------------------------------------------------------------------------+
-
-SECTION 3: 3-STEP WORKFLOW & CAPABILITIES BENTO (border-t border-border)
-  01  Fill structured sections  |  02  Switch & tune layout  |  03  Export A4
-  2x2 Hairline Capabilities Bento: Exact A4 Print Parity, Instant Layout Switching,
-  Guided Writing Assistance, Private Local Drafts First
-
-SECTION 4: GUEST VS. FREE ACCOUNT VALUE STRIP (border-t, zero pricing/paywalls)
-  Guest Mode (Start immediately) vs. Free Account (Sync everywhere)
-
-SECTION 5: BOTTOM CTA BAND & CONSUMER FOOTER (border-t border-border)
-```
-
----
-
-## 4. Locked Shared Contracts
-
-### 4.1 `StudioHeader` Role-Aware Nav, Account Menu & Cleanup Contract
-- **Files:** `client/src/components/layout/StudioHeader.tsx`, `client/src/components/layout/StudioMobileDrawer.tsx`
-- **Exported Signatures (Preserved & Extended):**
-  ```ts
-  export interface StudioHeaderProps {
-    accountModalOpen?: boolean;
-    onAccountModalOpenChange?: (open: boolean) => void;
-  }
-  export function StudioHeader(props?: StudioHeaderProps): JSX.Element;
-
-  export interface StudioMobileDrawerProps {
-    open: boolean;
-    onClose: () => void;
-    triggerRef: RefObject<HTMLButtonElement | null>;
-    user: UserProfile | null;
-    isAuthenticated: boolean;
-    isSignOutBusy: boolean;
-    onOpenAccountSettings: () => void;
-    onSignOut: () => void;
-  }
-  export function StudioMobileDrawer(props: StudioMobileDrawerProps): JSX.Element | null;
-  ```
-- **API Health Badge & `useSystemHealth` Cleanup:**
-  - Remove `useSystemHealth()` and the `API <n>ms` `<Badge>` from `StudioHeader.tsx`.
-  - Delete `client/src/features/landing/HealthStatusCard.tsx` and `client/src/hooks/useSystemHealth.ts` in Task 18.4 once `StudioHomePage.tsx` drops its import.
-- **Role-Aware Desktop Links (`<nav aria-label="Primary navigation" className="hidden sm:flex ...">`):**
-  - Brand `<Link to="/">NexCV</Link>` always links home.
-  - **Guest:** `Templates` (`<Link to="/#templates">`), `Builder` (`<NavLink to="/builder">`); Right actions: `Sign in` (`/login`), `Get started` (`/register`).
-  - **User (`role !== 'admin'`):** `Dashboard` (`<NavLink to="/dashboard">`), `Builder` (`<NavLink to="/builder">`); Right actions: **Account menu** dropdown button (`aria-haspopup="menu"`, `aria-expanded`, `aria-label={`Account menu (${user.name})`}`, displays avatar initial + `user.name` on `md+`) containing `Account settings` (`role="menuitem"`) and `Sign out` (`role="menuitem"`).
-  - **Admin (`role === 'admin'`):** `Dashboard`, `Builder`, `Admin` (`<NavLink to="/admin">`) + same Account menu.
-- **Account Menu & Mobile Drawer Focus Safety:**
-  - Account menu follows `BuilderAccountMenu.tsx` keyboard/outside-click/blur containment (`ArrowDown`/`ArrowUp`/`Home`/`End`/`Escape`).
-  - Before opening `AccountSettingsModal` or `SignOutDraftModal`, focus the menu/drawer trigger and close the menu/drawer cleanly.
-  - `StudioMobileDrawer` renders via `createPortal(..., document.body)` with `role="dialog"`, `aria-modal="true"`, `aria-label="Navigation menu"`, `Tab`/`Shift+Tab` trap, `Escape` & backdrop dismissal, body scroll lock, route-change auto-close, and StrictMode-safe focus restoration (`!drawerEl?.isConnected`).
-
-### 4.2 `?template=<slug>` Handoff Contract (`useBuilderSync.ts`)
-- **File:** `client/src/features/builder/hooks/useBuilderSync.ts`
-- **Exported Signature:** `export function useBuilderSync(routeDraftId?: string): { retrySave: () => void; isResolving: boolean }`
-- **Strict Slug Validation:**
-  ```ts
-  const TEMPLATE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-  function parseValidTemplateParam(raw: string | null): string | null {
-    if (!raw) return null;
-    const normalized = raw.trim().toLowerCase();
-    if (normalized.length === 0 || normalized.length > 100) return null;
-    return TEMPLATE_SLUG_RE.test(normalized) ? normalized : null;
-  }
-  ```
-  - Malformed `?template=...` is rejected immediately without calling the API and stripped from URL search params via `replace: true`.
-- **Guest Flow (`/builder?template=<slug>` or `/builder/:id?template=<slug>`):**
-  1. Preserves `?template=<slug>` across guest `/builder` -> `/builder/${newId}?template=<slug>` redirect.
-  2. Fetches validated bundle via `queryClient.fetchQuery({ queryKey: templateBundleQueryKey(slug), queryFn: () => getTemplateBundleApi(slug), staleTime: TEMPLATE_BUNDLE_STALE_TIME_MS })`.
-  3. On success: sets `activeTemplateBundle`, calls `applyTemplateSelection(bundle.slug, bundle.defaultDesign)` (honoring `hasCustomDesign` isolation), and strips `?template` via `replace: true`.
-  4. On `404`/network error: never persists invalid slug; strips `?template` via `replace: true`; shows toast `'Template unavailable — opened default studio.'` (`{ id: 'builder-template-unavailable' }`).
-- **Authenticated Flow (`/builder?template=<slug>` and `/builder/:id?template=<slug>`):**
-  1. For `!routeDraftId` + valid `?template=<slug>`: holds `isResolving = true`, fetches bundle, and uses a module-scoped `pendingTemplateCreate` promise keyed by `${effectUserId}:${slug}` (cleared on settlement and in `resetBuilderSyncForAuthChange()`) so React 18 StrictMode double-mounts NEVER fire duplicate `POST /api/v1/cvs` calls.
-  2. Creates a fresh cloud CV via `createCvApi({ title: `${bundle.name} Resume`.slice(0, 160), templateSlug: bundle.slug, design: { ...createDefaultCvDesign(), ...bundle.defaultDesign } })`, upserts via `upsertServerDraft(created, true)`, syncs/invalidates `['cvs']`, sets `activeTemplateBundle`, and navigates to `/builder/${created.id}` (`replace: true`).
-  3. On bundle `404`/offline: strips `?template`, shows toast `'Template unavailable.'`, and falls through to normal `/builder` resolution.
-  4. On `createCvApi` error: toasts error and navigates to `/dashboard` (`replace: true`).
-  5. For `/builder/:id?template=<slug>`: after `res.doc` resolves, fetches bundle, applies `setActiveTemplateBundle` + `applyTemplateSelection(bundle.slug, bundle.defaultDesign)`, and strips `?template`.
-  6. When `?template` is absent, 100% of existing `useBuilderSync` paths execute identically.
-
-### 4.3 Live A4 Preview & Offline Fallback Specimen Contract
-- Uses `TEMPLATES_LIST_QUERY_KEY`, `listTemplatesApi()`, `useTemplateBundlePreview(slug, enabled)`, `SAMPLE_PREVIEW_CV`, and `@nexcv/shared` `renderCvHtml(previewCv, { html, css }, { forPdf: false })`.
-- All dynamic template previews render strictly inside `<iframe sandbox="" title={`${template.name} preview`} srcDoc={renderedDoc} tabIndex={-1} aria-hidden="true" />` with responsive `ResizeObserver` A4 scaling (`width / 794`, `aspect-[210/297]`).
-- **Hero Offline/Loading Fallback:** Static Swiss editorial A4 paper preview built from `SAMPLE_PREVIEW_CV` (`Maya Lin`) — zero broken frames or error chrome in the hero.
-- **`#templates` Gallery States:** Loading (3-card A4 skeleton grid, `role="status"`), Loaded (keyboard-accessible category `tablist` + 1/2/3-col grid + `Use template` `<Link to="/builder?template=...">`), Error/Offline (calm architectural card with `Retry` + `Start in builder`), Empty (`Start in builder` + `Refresh`).
-
----
-
-## 5. Sprint 18 Specialist Tasks (Execute Strictly 1 Task at a Time)
-
-- [x] **Task 18.1 — Production `StudioHeader`, Account Menu & Accessible `StudioMobileDrawer`** (`Frontend/UI`)
-  - **Maps to:** `S18-T05`, `S18-T06`, `S18-T07`
-  - **Owned Files:**
-    - Create `client/src/components/layout/StudioMobileDrawer.tsx`
-    - Modify `client/src/components/layout/StudioHeader.tsx`
-  - **Per-Task Verification:** `npm run typecheck -w @nexcv/client`
-
-- [x] **Task 18.2 — StrictMode-Safe `?template=<slug>` Handoff in `useBuilderSync.ts`** (`Frontend/Logic`)
-  - **Maps to:** `S18-T03` (launch contract)
-  - **Owned Files:**
-    - Modify `client/src/features/builder/hooks/useBuilderSync.ts`
-  - **Per-Task Verification:** `npx vitest run client/src/features/dashboard/DashboardPage.test.tsx client/src/features/builder/hooks/builderSyncQueue.test.ts`
-
-- [x] **Task 18.3 — Editorial Swiss Hero Section & Live Interactive A4 Stage** (`Frontend/UI`)
-  - **Maps to:** `S18-T01`, `S18-T02`
-  - **Owned Files:**
-    - Create `client/src/features/landing/HeroSection.tsx`
-    - Modify `client/src/styles/index.css`
-    - Modify `client/index.html`
-  - **Per-Task Verification:** `npm run typecheck -w @nexcv/client`
-
-- [x] **Task 18.4 — Live `#templates` Gallery, Workflow/Capabilities, Guest vs. Account Strip, `StudioHomePage` & Scaffolding Cleanup** (`Frontend/UI`)
-  - **Maps to:** `S18-T01`, `S18-T03`, `S18-T04`, `S18-T05` (cleanup)
-  - **Owned Files:**
-    - Create `client/src/features/landing/TemplateShowcaseSection.tsx`
-    - Create `client/src/features/landing/WorkflowCapabilitiesSection.tsx`
-    - Modify `client/src/features/landing/StudioHomePage.tsx`
-    - Delete `client/src/features/landing/HealthStatusCard.tsx`
-    - Delete `client/src/hooks/useSystemHealth.ts`
-  - **Per-Task Verification:** `npm run typecheck -w @nexcv/client; npm run lint`
-
-- [x] **Task 18.5 — Automated Unit & Integration Tests (`TC-UI-001`–`TC-UI-005`, `TC-UI-009`–`TC-UI-013` & Regression Updates)** (`Test`)
-  - **Maps to:** Suite 11 + existing header/account regressions
-  - **Owned Files:**
-    - Modify `client/src/components/layout/StudioHeader.test.tsx`
-    - Modify `client/src/features/dashboard/DashboardAccountQuota.test.tsx`
-    - Create `client/src/features/landing/StudioHomePage.test.tsx`
-    - Create `client/src/features/builder/hooks/useBuilderSync.templateHandoff.test.tsx`
-  - **Per-Task Verification:** `npx vitest run client/src/components/layout/StudioHeader.test.tsx client/src/features/dashboard/DashboardAccountQuota.test.tsx client/src/features/landing/StudioHomePage.test.tsx client/src/features/builder/hooks/useBuilderSync.templateHandoff.test.tsx client/src/features/dashboard/DashboardPage.test.tsx`
-
-- [x] **Task 18.6 — Full Workspace Verification Gate, Browser Visual Review & Independent P0/P1 Review** (`QA`)
-  - **Maps to:** Sprint 18 DoD Gate
-  - **Owned Files:** None (read-only verification & review)
-  - **Per-Task Verification:** Full root `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + live browser visual/responsive check (`375px`, `768px`, `1280px`) + Independent P0/P1 Reviewer (`PASS` required before commit).
-
----
-
-## 6. Final Verification Plan (Sprint 18)
-
-```powershell
-npm run typecheck; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-npm run lint; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-npm test; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-npm run build; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-```
-
----
----
-
-# Sprint 18B Mission Plan — Brand Identity, Unified Midnight Navy + Electric Violet Theme, Hero Artwork, Template Carousel, FAQ & Framer Motion
-
-> **Sprint Scope:** Follow-up visual & UX polish to Sprint 18 (`S18B-T00` – `S18B-T06`, strictly inside `@nexcv/client` + root lockfile).  
-> **Master Test Cases:** [./test-cases.md](./test-cases.md) (`TC-UI-001`–`TC-UI-005`, `TC-UI-009`–`TC-UI-015`)  
-> **Diagrams Status:** Skipped — no architecture, route/site map, use-case, user-flow, or DB schema changes.  
-> **Execution Discipline:** Strictly 1 Specialist Task at a time -> Scoped verification -> Full workspace verification -> Mandatory Independent P0/P1 Reviewer (`PASS` before commit).
+> **Scope:** Apply the user-approved Admin Console design (`docs/admin-ui-preview.html`) across `AdminLayout`, `AdminDashboardPage`, `AdminTemplatesPage` (Catalog Grid/List + Client-Side Pagination + Full-Width 2-Pane Editor), and `AdminUsersPage` (Option 1 Safety Guardrails) with backend Suspend-before-Delete enforcement.
+> **Master Test Cases:** [./test-cases.md](./test-cases.md) (`TC-ADM-020`–`TC-ADM-032`)
+> **Diagrams Status:** Skipped — no architecture, route/site map, use-case, user-flow, or DB schema changes.
+> **Execution Discipline:** Strictly 1 Specialist Task at a time -> Scoped verification -> Full workspace verification -> Mandatory Independent Reviewer (`PASS` before commit).
 
 ---
 
 ## 1. Goal & Clarified Scope
 
-**Goal:** Unify NexCV (`@nexcv/client`) under the official **Crisp Alabaster + Midnight Navy (`#0F1429`) + Electric Violet (`#7C2AE8`)** visual identity and official `<NexCvLogo />`, upgrade display typography (`Bricolage Grotesque` + `Inter` + `JetBrains Mono`) and Framer Motion choreography, replace the Hero template switcher with custom studio CV artwork (`client/public/hero-cv-showcase.png`), transform `#templates` into a horizontal carousel with a compact hover/focus `"Use template"` overlay, and add an accessible consumer `#faq` accordion section—while keeping CV template document colors and all server/shared/auth contracts strictly untouched.
+**Goal:** Implement the user-approved Admin Console redesign (`docs/admin-ui-preview.html`) across the Admin Shell, Platform Overview, Template Studio (Catalog Grid/List + Pagination + Full-Width 2-Pane Editor), and User Directory (Option 1 Safety Guardrails) with matching backend Suspend-before-Delete enforcement.
 
-### In-Scope (`@nexcv/client` only)
-- Install `framer-motion` (`^11.18.2`, React 18 compatible) and wrap app providers in `<MotionConfig reducedMotion="user">`.
-- Global `@theme` tokens (`client/src/styles/index.css`), Google Fonts (`Bricolage Grotesque`, `Inter`, `JetBrains Mono`) + `/favicon.svg` (`client/index.html`), and Toaster styling (`client/src/app/providers.tsx`).
-- Official `<NexCvLogo />` (`client/src/components/brand/NexCvLogo.tsx`) & `client/public/favicon.svg` integrated into `StudioHeader`, `StudioMobileDrawer`, `StudioFooter`, `AuthLayout`, and compact mark in `BuilderToolbar`.
-- Unified Midnight Navy + Electric Violet Builder chrome (`BuilderPage.tsx` active tab/section accents; `LiveA4Preview.tsx` outer drafting-mat backdrop only).
-- Approved Figma Hero dual-sheet angled editorial CV showcase + redesigned `HeroSection.tsx` (template switcher removed; razor-sharp editable typography & Framer Motion choreography, zero garbled raster text).
-- Horizontal scroll-snap carousel + preview hover/focus `"Use template"` overlay in `TemplateShowcaseSection.tsx` (footer button below card removed; `<iframe sandbox="">` & `IntersectionObserver` preserved).
-- Full-width Midnight Navy Studio Account Highlights spotlight (replacing "Start as a guest" per approved Figma design), accessible motion-animated `FaqSection.tsx` (`#faq`), updated `WorkflowCapabilitiesSection.tsx` (`#how-it-works`) & `StudioHomePage.tsx` flow + Guest `How it works` (`/#how-it-works`) & `FAQ` (`/#faq`) nav links.
-- Updated automated tests (`StudioHomePage.test.tsx`, `StudioHeader.test.tsx`) covering `TC-UI-001`, `TC-UI-002`, `TC-UI-009`, `TC-UI-010`, `TC-UI-014`, `TC-UI-015`.
+### In-Scope
+- **Backend Defense-in-Depth (`server/`):** Enforce Suspend-before-Delete on `DELETE /api/v1/admin/users/:id` in `server/src/services/adminUsersService.ts` (`400 BAD_REQUEST` when target is not suspended) and update/expand `server/tests/adminUsers.test.ts`.
+- **Admin Console Shell (`AdminLayout.tsx`):** Midnight-ink `#0F1429` studio sidebar rail with `#7C2AE8` left active indicator, live Template/User count pills from `useAdminStats()`, operator badge + `Return to Studio` (`/dashboard`), compact sticky top bar with dynamic breadcrumb & `New template` shortcut (`/admin/templates?create=1`), and accessible mobile slide-over drawer. `AdminRouteGuard.tsx` stays untouched.
+- **Platform Overview (`AdminDashboardPage.tsx`):** Architectural 4-column hairline KPI ribbon (real `AdminStatsResponse` metrics only — no fabricated `%` delta chips), aggregate monthly metered usage panel + Free/Pro monthly limit reference cards sourced from `PLAN_MONTHLY_LIMITS` (`@nexcv/shared`), recent signups ledger with user monograms, and quick links to `/admin/templates` and `/admin/users`.
+- **Template Studio (`client/src/features/admin/templates/` + `adminTemplatesApi.ts`):**
+  - **Mode A (Catalog View):** Search (name/slug), Status filter (`All / Active / Inactive`), Category filter (`All / ATS / Modern / Tech / Executive`), **Grid (`6/page`) / List (`10/page`) view toggle**, client-side pagination bar (`Showing X–Y of Z`, `Previous`, `Page N of M`, `Next`), live scaled `<iframe sandbox="">` specimen cards (fetching active and inactive bundles via admin endpoint), clickable Active/Inactive status pill, and `+ New template` CTA.
+  - **Mode B (Full-Width 2-Pane Studio Editor):** Top Action Bar (`All templates` back button with dirty guard, heading + status/unsaved badges + slug/version readout, quick template switcher `<select>`, `Delete`, `Discard`, `Save changes`), left editor pane (`Details & Tokens` with 5 preset accent swatches + dark `#0F1429` HTML & CSS code surfaces + clickable token chips), and right drafting-mat **Live A4 Proofing Canvas** with zoom/fit controls. Supports `?create=1` entry cleanly.
+- **User Directory (`client/src/features/admin/users/`):**
+  - **Option 1 Safety Guardrails:** Read-only Role badge (`Admin` shield / `User`), inline `Plan` `<select>`, visible reversible `Suspend` / `Unsuspend` button (disabled for self), and portal-rendered `...` More Actions menu (`UserRowActionsMenu.tsx`) with `Revoke active sessions`, `Reset monthly quota`, `Promote to Admin` / `Demote to User` (opening Role Change Confirmation Modal — typed target email required to promote), and `Delete user permanently` (enabled ONLY when `user.isSuspended && !isSelf`).
+  - Operator-safe modal prose (zero raw field names such as `tokenVersion`, `isSuspended`, or `UsageQuota`).
+- **Automated Tests:** Backend Supertest/unit tests (`adminUsers.test.ts`) + Frontend Vitest/RTL tests (`AdminLayout.test.tsx`, `AdminDashboardPage.test.tsx`, `AdminTemplatesPage.test.tsx`, `AdminUsersPage.test.tsx`).
 
 ### Out-of-Scope
-- Zero changes in `server/` or `shared/` (no API, DB, auth, quota, or renderer changes).
-- Zero changes to CV template accent swatches or document defaults (`DesignPanel.tsx`, `LiveA4Preview.tsx` `WireframeSheet`, seeded template CSS).
-- Zero pricing/paywall copy or internal engineering stack names (`MongoDB`, `MERN`, `Puppeteer`, `Gemini`, `Zod`, `Multer`) on consumer landing surfaces.
+- No changes to `AdminRouteGuard.tsx`, MongoDB Mongoose schemas, `shared/` schemas (`AdminStatsResponse` contract stays unchanged — no fake per-plan monthly usage breakdown), authentication/JWT/CORS config, or billing/paywall flows.
+- No prototype-only chrome (`Interactive UI Preview` pill, fake `+12%` / `+18%` KPI deltas, or non-functional usage tier filter tabs).
 
 ---
 
-## 2. Approval Gate Checklist (Sprint 18B)
+## 2. Visual Design Direction (`frontend-design`)
 
-| Gate Dimension | Impact | Details |
-| :--- | :--- | :--- |
-| **Total Files Touched** | **16 files** (≥ 3 — **requires explicit user approval before coding**) | **4 Created** (`hero-cv-showcase.png`, `favicon.svg`, `NexCvLogo.tsx`, `FaqSection.tsx`), **12 Modified** (`client/package.json` + root `package-lock.json`, `client/index.html`, `index.css`, `providers.tsx`, `StudioHeader.tsx`, `StudioMobileDrawer.tsx`, `AuthLayout.tsx`, `BuilderToolbar.tsx`, `BuilderPage.tsx`, `LiveA4Preview.tsx`, `HeroSection.tsx`, `TemplateShowcaseSection.tsx`, `WorkflowCapabilitiesSection.tsx`, `StudioHomePage.tsx`, `StudioHomePage.test.tsx`, `StudioHeader.test.tsx`) |
-| **New Client Package** | **1 package** (`framer-motion@^11.18.2`) | Added directly to `client/package.json` and installed via root `npm install` per `.agents/MEMORY.md` workspace rule |
-| **DB / Schema / Auth / CORS** | **None** | Zero changes in `server/` or `shared/` |
-| **CV Template Color Invariant** | **Enforced** | `DesignPanel.tsx` swatches, `#2563EB` default/reset, and `WireframeSheet` dividers remain 100% untouched |
+- **Named Base Palette (aligned to `client/src/styles/index.css`):**
+  - Canvas `#F8F9FC` (`bg-canvas`), Surface `#FFFFFF` (`bg-surface`), Hairline Border `#E3E7F0` (`border-border`), Midnight Studio Rail & Code Surface `#0F1429` (`bg-primary` / `#171E3A` active cell), Primary Ink `#0F1429` / Secondary `#4E5874`, Studio Violet Accent `#7C2AE8` (`bg-accent` / `#F3EDFF` soft wash / `#B48BFF` active rail icon).
+- **Typography:** `Plus Jakarta Sans` (`font-display`) for headings, card titles, and wordmark; `Inter` (`font-sans`) for controls and dense tables; `JetBrains Mono` (`font-mono tabular-nums`) for counts, slugs, semver, billing cycles, dates, and code editors.
+- **Restraint & Accessibility:** Left-aligned architectural studio clarity; single bold visual anchor (midnight `#0F1429` rail + code surfaces paired with the dotted `#F8F9FC` drafting-mat proofing canvas). Never pair `focus:outline-none` with `focus-visible:outline-2` (Tailwind v4 gotcha); respect `prefers-reduced-motion`.
 
 ---
 
-## 3. Visual Direction & Design Tokens (`frontend-design`)
+## 3. Approval Gate Checklist
 
-### Core Palette (5 Named Hex Values — WCAG 2.2 AA Verified)
-- **Crisp Alabaster** `--color-canvas: #F8F9FC` (`--color-surface-subtle: #F1F3F9`, `--color-border: #E3E7F0`, `--color-border-strong: #CBD2E1`)
-- **Pure Sheet** `--color-surface: #FFFFFF`
-- **Midnight Navy** `--color-ink: #0F1429` / `--color-primary: #0F1429` (`--color-primary-hover: #1B2342` — 17.8:1 AAA on white)
-- **Slate Ink** `--color-ink-secondary: #4E5874` (`--color-ink-muted: #697491` — 4.56:1 AA on white)
-- **Electric Violet** `--color-accent: #7C2AE8` (`--color-accent-hover: #6D28D9`, `--color-accent-soft: #F3EDFF` — 6.3:1 AA on white)
-- **Navy-Tinted Shadows:** `--shadow-studio-xs/sm/md` using `rgba(15, 20, 41, ...)`
+- **3+ Source/Config Files Modified/Created:** YES (17 files across `server/` and `client/` — **requires explicit user approval before editing any app code**).
+- **DB Schema / Auth / CORS / Permission Changes:** NO (existing `requireAuth`, `requireRole('admin')`, and `AdminRouteGuard` untouched; backend delete check tightens safety only).
+- **File Size Discipline:** Every created/modified source file stays **<= 350–400 lines** via cohesive module splits.
 
-### Typography Pairing
-- **Display (`--font-display`):** `Plus Jakarta Sans` (500, 600, 700, 800) for `h1`, `h2`, `h3`, and `<NexCvLogo />` wordmark — sentence case, tight tracking, zero single-word color gimmicks.
-- **UI & Body (`--font-sans`):** `Inter` (400, 500, 600, 700) with `<80ch` measure.
-- **Technical Meta (`--font-mono`):** `JetBrains Mono` (400, 500) strictly for sheet dimensions (`A4 · 210 × 297 mm`), zoom `%`, counts, and `01`/`02`/`03` workflow indices.
-
----
-
-## 4. Locked Shared Contracts (Sprint 18B)
-
-1. **`NexCvLogo` (`client/src/components/brand/NexCvLogo.tsx`):**
-   ```ts
-   export interface NexCvLogoProps {
-     size?: 'sm' | 'md' | 'lg';
-     markOnly?: boolean;
-     className?: string;
-   }
-   ```
-   - Renders circular `#0F1429` badge with white rounded `N` + `#7C2AE8` diagonal ribbon on the right stem (`aria-hidden="true"` on `<svg>`), plus `<span>Nex</span><span className="text-accent">CV</span>` (`NexCV` accessible text).
-2. **Static Public Assets:** `client/public/favicon.svg` (`/favicon.svg`). Hero visual uses the approved Figma dual-sheet angled editorial CV showcase component inside `HeroSection.tsx` (crisp retina typography, zero raster text artifacts).
-3. **Anchors & Hash Scroll:** `#templates`, `#how-it-works`, and `#faq` (`scroll-mt-16`); `StudioHomePage` scrolls smoothly on hash match respecting `prefers-reduced-motion`.
-4. **Carousel & FAQ ARIA:**
-   - `#templates` renders a clean `role="region" aria-roledescription="carousel" aria-label="Resume templates carousel"` (no category filter bar) with side-mounted infinite wrap-around Prev/Next buttons (`Previous template`, `Next template`), 5-slot center-stage ring with symmetric left/right half-peeks + cursor-reactive swipe glide, slide wrappers (`role="group" aria-roledescription="slide"`), dot buttons (`aria-current="true"`), 5 unique studio portraits (`/avatars/avatar-1.jpg`–`avatar-5.jpg`) rendered safely inside `<iframe sandbox="">`, and preview overlay `<Link to="/builder?template=<slug>">` (`Use template` + sr-only template name, visible on hover/focus and subtly pinned on mobile).
-   - `#faq` uses `<h3><button type="button" id={btnId} aria-expanded={isOpen} aria-controls={panelId}>` paired with `<div id={panelId} role="region" aria-labelledby={btnId}>`.
-5. **Preserved Test Hooks:** Keep `'text-slate-600'` on inactive mobile Edit/Preview toggle in `BuilderToolbar.tsx` (`BuilderAccountMenu.test.tsx:330`).
+### Exact File Manifest
+| Action | File Path | Est. Lines |
+| :--- | :--- | :---: |
+| MODIFY | `server/src/services/adminUsersService.ts` | ~295 |
+| MODIFY | `server/tests/adminUsers.test.ts` | ~420 |
+| MODIFY | `client/src/features/admin/components/AdminLayout.tsx` | ~230 |
+| MODIFY | `client/src/features/admin/dashboard/AdminDashboardPage.tsx` | ~340 |
+| MODIFY | `client/src/features/admin/api/adminTemplatesApi.ts` | ~190 |
+| CREATE | `client/src/features/admin/templates/AdminTemplateCard.tsx` | ~210 |
+| CREATE | `client/src/features/admin/templates/AdminTemplatesCatalog.tsx` | ~290 |
+| MODIFY | `client/src/features/admin/templates/TemplateCodeEditor.tsx` | ~330 |
+| MODIFY | `client/src/features/admin/templates/TemplateLivePreview.tsx` | ~205 |
+| MODIFY | `client/src/features/admin/templates/AdminTemplatesPage.tsx` | ~335 |
+| CREATE | `client/src/features/admin/users/UserRowActionsMenu.tsx` | ~200 |
+| MODIFY | `client/src/features/admin/users/UserActionModals.tsx` | ~340 |
+| MODIFY | `client/src/features/admin/users/AdminUsersPage.tsx` | ~340 |
+| CREATE | `client/src/features/admin/components/AdminLayout.test.tsx` | ~160 |
+| MODIFY | `client/src/features/admin/dashboard/AdminDashboardPage.test.tsx` | ~260 |
+| CREATE | `client/src/features/admin/templates/AdminTemplatesPage.test.tsx` | ~280 |
+| MODIFY | `client/src/features/admin/users/AdminUsersPage.test.tsx` | ~340 |
 
 ---
 
-## 5. Sprint 18B Specialist Tasks (Execute Strictly 1 Task at a Time)
+## 4. Locked Shared Contracts & Security Invariants
 
-- [x] **Task 18B.0 — Approved Figma Design Sign-Off** (`Team Lead -> Figma`)
-  - **Output:** Approved Figma file `https://www.figma.com/design/jHkPC8DtruipW87punIxCB` (Landing Page `3:32`, Builder Workspace Theme `3:33`, Brand & Tokens `3:34`; "Start as a guest" removed and replaced with Studio Account Highlights spotlight).
-  - **Verification:** User explicitly approved Figma design before Phase B execution.
+1. **Backend Suspend-before-Delete Contract (`server/src/services/adminUsersService.ts`):**
+   - Route: `DELETE /api/v1/admin/users/:id` -> `AdminUsersService.deleteUser(actorId, targetId)`.
+   - Guard order:
+     1. `requireTargetUser(targetId)` (`400` invalid ID / `404` not found)
+     2. Self-delete block (`actorId === target.id` -> `400 BAD_REQUEST`)
+     3. Sole active admin block (`target.role === 'admin' && !target.isSuspended && activeAdmins <= 1` -> `400 BAD_REQUEST`)
+     4. **Suspend-before-Delete guard:** `if (!target.isSuspended)` -> `throw new AppError(400, 'BAD_REQUEST', 'Suspend this account before deleting it permanently')`.
+   - Response shape `AdminDeleteUserResponse` unchanged (`{ deleted: true, userId, deletedCvsCount, deletedQuotasCount }`).
 
-- [x] **Task 18B.1 — Theme Tokens, Typography Pairing & Framer Motion Foundation** (`Frontend/UI` — `frontend-design`)
-  - **Owned Files:** `client/package.json` (+ root `package-lock.json`), `client/index.html`, `client/src/styles/index.css`, `client/src/app/providers.tsx`.
-  - **Per-Task Verification:** `npm run typecheck; npm run build`
+2. **Admin Template Bundle Preview Hook (`client/src/features/admin/api/adminTemplatesApi.ts`):**
+   - Export `useAdminTemplateBundlePreview(slug: string, enabled: boolean)` using `adminTemplateDetailKey(slug)` + `getAdminTemplateDetailApi(slug)` with `staleTime: 60_000`, `refetchOnWindowFocus: false`, `retry: false`.
 
-- [x] **Task 18B.2 — Official `<NexCvLogo />`, Favicon & App-Wide Header/Auth/Builder Theme Polish** (`Frontend/UI` — `frontend-design`)
-  - **Owned Files:** `client/public/favicon.svg`, `client/src/components/brand/NexCvLogo.tsx`, `client/src/components/layout/StudioHeader.tsx`, `client/src/components/layout/StudioMobileDrawer.tsx`, `client/src/features/auth/AuthLayout.tsx`, `client/src/features/builder/layout/BuilderToolbar.tsx`, `client/src/features/builder/layout/BuilderPage.tsx`, `client/src/features/builder/preview/LiveA4Preview.tsx`.
-  - **Per-Task Verification:** `npm run typecheck; npx vitest run client/src/components/layout/StudioHeader.test.tsx client/src/features/builder/layout/BuilderAccountMenu.test.tsx client/src/features/builder/preview/LiveA4Preview.photo.test.tsx`
+3. **Template Studio Catalog & Pagination Invariants:**
+   - View modes: `'grid'` (`PAGE_SIZE_GRID = 6`) | `'list'` (`PAGE_SIZE_LIST = 10`).
+   - Client-side filtering over `useAdminTemplates('all')`: search (case-insensitive substring on `name` or `slug`), status (`'all' | 'active' | 'inactive'`), category (`'all' | TemplateCategory`).
+   - Pagination invariant: changing `search`, `statusFilter`, `categoryFilter`, or `viewMode` resets `page` to `1`; deleting an item clamps `page` to `Math.max(1, totalPages)`.
+   - `?create=1` entry invariant: navigating to `/admin/templates?create=1` enters Mode B (`editor`, `'create'`) when clean, or triggers the unsaved-changes guard when dirty; clears `create` param with `{ replace: true }` once applied.
 
-- [x] **Task 18B.3 — Hero Section Redesign with Studio Artwork & Signature Motion** (`Frontend/UI` — `frontend-design`)
-  - **Owned Files:** `client/src/features/landing/HeroSection.tsx`.
-  - **Per-Task Verification:** `npm run typecheck; npm run lint`
+4. **Live Preview Sandboxing Security Invariant:**
+   - Every dynamic HTML/CSS template preview (`AdminTemplateCard.tsx` and `TemplateLivePreview.tsx`) MUST render `renderCvHtml(...)` output strictly inside `<iframe sandbox="" srcDoc={...} />` (empty sandbox attribute — zero `allow-scripts`, zero `allow-same-origin`).
 
-- [x] **Task 18B.4 — Template Showcase Horizontal Carousel + Hover/Focus `"Use template"` Overlay** (`Frontend/UI` — `frontend-design`)
-  - **Owned Files:** `client/src/features/landing/TemplateShowcaseSection.tsx`.
-  - **Per-Task Verification:** `npm run typecheck; npm run lint`
+5. **User Directory Row Guard & Modal Contracts (`client/src/features/admin/users/`):**
+   - `UserRowGuardState`:
+     ```ts
+     export interface UserRowGuardState {
+       isSelf: boolean;
+       canChangeRole: boolean;
+       canSuspend: boolean;
+       canDelete: boolean; // !isSelf && target.isSuspended
+       selfGuardReason: string | null;
+       deleteGuardReason: string | null;
+     }
+     ```
+   - `UserModalAction`:
+     ```ts
+     export type UserModalAction =
+       | { type: 'suspend'; user: AdminUserSummary }
+       | { type: 'revoke'; user: AdminUserSummary }
+       | { type: 'reset-quota'; user: AdminUserSummary }
+       | { type: 'role'; user: AdminUserSummary; nextRole: UserRole }
+       | { type: 'delete'; user: AdminUserSummary };
+     ```
+   - Export `isEmailConfirmationValid(typedEmail: string, targetEmail: string): boolean` and preserve `isDeleteConfirmationValid` as an alias.
+   - `UserRowActionsMenu.tsx` renders into `document.body` via `createPortal` with `position: fixed`, viewport clamping, `Escape` / outside-click / resize / scroll dismissal, and focus restoration.
 
-- [x] **Task 18B.5 — Accessible FAQ Accordion (`#faq`), Landing Flow & Footer Brand Update** (`Frontend/UI` — `frontend-design`)
-  - **Owned Files:** `client/src/features/landing/FaqSection.tsx`, `client/src/features/landing/WorkflowCapabilitiesSection.tsx`, `client/src/features/landing/StudioHomePage.tsx`.
-  - **Per-Task Verification:** `npm run typecheck; npm run lint`
+---
 
-- [x] **Task 18B.6 — Update Landing & Header Automated Test Suites** (`Test` — `test-driven-development`)
-  - **Owned Files:** `client/src/features/landing/StudioHomePage.test.tsx`, `client/src/components/layout/StudioHeader.test.tsx`.
-  - **Per-Task Verification:** `npx vitest run client/src/features/landing/StudioHomePage.test.tsx client/src/components/layout/StudioHeader.test.tsx client/src/features/builder/layout/BuilderAccountMenu.test.tsx`
+## 5. Sprint Execution Plan (1 Sprint, 6 Sequential Tasks)
 
-- [x] **Task 18B.7 — Full Workspace Verification Gate & Independent P0/P1 Review** (`QA` — `verification-before-completion`)
-  - **Owned Files:** None (read-only verification & review).
-  - **Per-Task Verification:** Full root `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` + Independent P0/P1 Reviewer (`PASS` required before commit).
+Execute **strictly 1 task at a time** in order, running each task's scoped verification check before moving to the next.
+
+- [x] **Task A.1 — Backend Suspend-before-Delete Guard**
+  - **Domain Specialist:** `Backend/API`
+  - **Assigned Skills:** `security-and-hardening`, `test-driven-development`
+  - **Owned Files:** `server/src/services/adminUsersService.ts`, `server/tests/adminUsers.test.ts`
+  - **Scoped Verification:** `npm test -w @nexcv/server -- tests/adminUsers.test.ts` ; `npm run typecheck -w @nexcv/server`
+
+- [x] **Task A.2 — Admin Console Shell & Platform Overview Redesign**
+  - **Domain Specialist:** `Frontend/UI`
+  - **Assigned Skills:** `frontend-design`
+  - **Owned Files:** `client/src/features/admin/components/AdminLayout.tsx`, `client/src/features/admin/dashboard/AdminDashboardPage.tsx`
+  - **Scoped Verification:** `npm test -w @nexcv/client -- src/features/admin/dashboard/AdminDashboardPage.test.tsx src/features/admin/components/AdminRouteGuard.test.tsx` ; `npm run typecheck -w @nexcv/client`
+
+- [x] **Task A.3 — Template Studio Catalog View (Grid/List, Pagination & Live Specimen Cards)**
+  - **Domain Specialist:** `Frontend/UI`
+  - **Assigned Skills:** `frontend-design`
+  - **Owned Files:** `client/src/features/admin/api/adminTemplatesApi.ts`, `client/src/features/admin/templates/AdminTemplateCard.tsx`, `client/src/features/admin/templates/AdminTemplatesCatalog.tsx`
+  - **Scoped Verification:** `npm run typecheck -w @nexcv/client` ; `npm run lint`
+
+- [x] **Task A.4 — Template Studio Full-Width 2-Pane Editor & Orchestrator**
+  - **Domain Specialist:** `Frontend/UI`
+  - **Assigned Skills:** `frontend-design`
+  - **Owned Files:** `client/src/features/admin/templates/TemplateCodeEditor.tsx`, `client/src/features/admin/templates/TemplateLivePreview.tsx`, `client/src/features/admin/templates/AdminTemplatesPage.tsx`
+  - **Scoped Verification:** `npm run typecheck -w @nexcv/client` ; `npm run lint`
+
+- [x] **Task A.5 — User Directory Option 1 Safety Controls, Portal Menu & Modals**
+  - **Domain Specialist:** `Frontend/UI`
+  - **Assigned Skills:** `frontend-design`, `security-and-hardening`
+  - **Owned Files:** `client/src/features/admin/users/UserRowActionsMenu.tsx`, `client/src/features/admin/users/UserActionModals.tsx`, `client/src/features/admin/users/AdminUsersPage.tsx`
+  - **Scoped Verification:** `npm run typecheck -w @nexcv/client` ; `npm run lint`
+
+- [x] **Task A.6 — Frontend Admin Console Test Suite**
+  - **Domain Specialist:** `Frontend/UI`
+  - **Assigned Skills:** `test-driven-development`
+  - **Owned Files:** `client/src/features/admin/components/AdminLayout.test.tsx`, `client/src/features/admin/dashboard/AdminDashboardPage.test.tsx`, `client/src/features/admin/templates/AdminTemplatesPage.test.tsx`, `client/src/features/admin/users/AdminUsersPage.test.tsx`
+  - **Scoped Verification:** `npm test -w @nexcv/client -- src/features/admin`
+
+---
+
+## 6. Final Verification Plan & Mandatory Independent Review Gate
+
+After Task A.6 completes, execute full workspace verification from repository root (Windows PowerShell `;` syntax):
+1. `npm run typecheck` (`@nexcv/shared`, `@nexcv/server`, `@nexcv/client`)
+2. `npm run lint` (`eslint shared/src server/src client/src`)
+3. `npm test` (Vitest across all 3 workspaces)
+4. `npm run build` (`shared` -> `server` -> `client`)
+5. **Mandatory Sprint Independent Review Gate:** Spawn independent Reviewer against the Sprint diff (verifying `<iframe sandbox="">`, backend Suspend-before-Delete enforcement, no fake metrics, operator-safe copy, portal clipping/a11y, Tailwind v4 `:focus-visible` hygiene, and file-size bounds). **Must achieve `PASS` before committing.**

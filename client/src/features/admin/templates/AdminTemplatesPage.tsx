@@ -1,84 +1,44 @@
 import type { AdminTemplateStatusFilter, TemplateMetadata } from '@nexcv/shared';
-import { AlertCircle, FileCode2, Plus, RefreshCw } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ChevronDown, RefreshCw, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { useBlocker } from 'react-router-dom';
+import { useBlocker, useSearchParams } from 'react-router-dom';
 import { Badge, Button, EmptyState, Modal } from '../../../components/ui';
-import { cn } from '../../../lib/cn';
+import { getSafeApiErrorMessage } from '../../../lib/apiClient';
 import {
   useAdminTemplateDetail, useAdminTemplates,
   useCreateAdminTemplate, useDeleteAdminTemplate, useUpdateAdminTemplate,
 } from '../api/adminTemplatesApi';
-import {
-  NEW_TEMPLATE_DRAFT, parseCreateTemplateDraft, parseUpdateTemplateDraft,
-  templateBundleToDraft, type TemplateDraftForm,
-} from './sampleCvData';
+import { AdminTemplatesCatalog, type TemplateCatalogCategoryFilter, type TemplateCatalogViewMode } from './AdminTemplatesCatalog';
+import { NEW_TEMPLATE_DRAFT, parseCreateTemplateDraft, parseUpdateTemplateDraft, templateBundleToDraft, type TemplateDraftForm } from './sampleCvData';
 import { TemplateCodeEditor } from './TemplateCodeEditor';
 import { TemplateLivePreview } from './TemplateLivePreview';
 
-type PendingAction = { type: 'select'; slug: string } | { type: 'create' } | null;
-
-const STATUS_FILTERS: ReadonlyArray<{ value: AdminTemplateStatusFilter; label: string }> = [
-  { value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' },
-];
-
-function getErrorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message.trim().length > 0 ? error.message : fallback;
-}
+type StudioView = 'catalog' | 'editor';
+type PendingAction = { type: 'catalog' } | { type: 'select'; slug: string } | { type: 'create' } | null;
 
 function EditorSkeleton() {
   return (
-    <div role="status" aria-label="Loading template editor" className="space-y-4 p-5">
-      <div className="h-5 w-48 animate-pulse rounded bg-surface-subtle" />
-      <div className="grid grid-cols-2 gap-4 pt-2">
-        <div className="h-9 animate-pulse rounded-lg bg-surface-subtle" />
-        <div className="h-9 animate-pulse rounded-lg bg-surface-subtle" />
+    <div role="status" aria-label="Loading template editor" className="grid grid-cols-1 divide-y divide-border xl:grid-cols-[minmax(430px,1fr)_minmax(460px,1.08fr)] xl:divide-x xl:divide-y-0">
+      <div className="space-y-4 p-5">
+        <div className="h-5 w-48 animate-pulse rounded bg-surface-subtle" />
+        <div className="grid grid-cols-2 gap-4 pt-2">
+          <div className="h-9 animate-pulse rounded-lg bg-surface-subtle" />
+          <div className="h-9 animate-pulse rounded-lg bg-surface-subtle" />
+        </div>
+        <div className="h-20 animate-pulse rounded-lg bg-surface-subtle" />
+        <div className="h-64 animate-pulse rounded-lg bg-surface-subtle" />
       </div>
-      <div className="h-20 animate-pulse rounded-lg bg-surface-subtle" />
-      <div className="h-64 animate-pulse rounded-lg bg-surface-subtle" />
-    </div>
-  );
-}
-
-function CatalogRow({
-  item, isSelected, isToggling, onSelect, onToggleStatus,
-}: {
-  item: TemplateMetadata; isSelected: boolean; isToggling: boolean;
-  onSelect: () => void; onToggleStatus: () => void;
-}) {
-  return (
-    <div className={cn('border-l-2 px-3.5 py-2.5 transition-colors', isSelected ? 'border-accent bg-accent-soft/45' : 'border-transparent hover:bg-canvas/80')}>
-      <button type="button" aria-current={isSelected ? 'true' : undefined} onClick={onSelect} className="block w-full text-left cursor-pointer focus:outline-none focus-visible:underline">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-ink">{item.name}</p>
-            <p className="truncate font-mono text-[11px] text-ink-secondary">{item.slug}</p>
-          </div>
-          <Badge variant="neutral" mono className="shrink-0 px-1.5 py-0 text-[10px]">v{item.version}</Badge>
-        </div>
-      </button>
-      <div className="mt-2 flex items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1">
-          <Badge variant="neutral" className="px-1.5 py-0 text-[10px]">{item.category}</Badge>
-          <Badge variant={item.tier === 'pro' ? 'accent' : 'neutral'} className="px-1.5 py-0 text-[10px]">{item.tier}</Badge>
-        </div>
-        <button
-          type="button" disabled={isToggling} onClick={onToggleStatus}
-          aria-label={item.isActive ? `Deactivate ${item.name}` : `Activate ${item.name}`}
-          className={cn(
-            'rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer disabled:opacity-50',
-            item.isActive ? 'border-success/30 bg-success-soft text-success hover:border-success/50' : 'border-border bg-canvas text-ink-secondary hover:border-border-strong hover:text-ink',
-          )}
-        >
-          {isToggling ? '...' : item.isActive ? 'Active' : 'Inactive'}
-        </button>
+      <div className="studio-drafting-mat flex min-h-[540px] items-start justify-center p-8">
+        <div className="aspect-[210/297] w-[320px] animate-pulse rounded-[2px] border border-border bg-surface" />
       </div>
     </div>
   );
 }
 
 export function AdminTemplatesPage() {
-  const [statusFilter, setStatusFilter] = useState<AdminTemplateStatusFilter>('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [view, setView] = useState<StudioView>('catalog');
   const [mode, setMode] = useState<'edit' | 'create'>('edit');
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [draft, setDraft] = useState<TemplateDraftForm>(NEW_TEMPLATE_DRAFT);
@@ -88,41 +48,58 @@ export function AdminTemplatesPage() {
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [togglingSlug, setTogglingSlug] = useState<string | null>(null);
+  const [catalog, setCatalog] = useState<{
+    search: string; status: AdminTemplateStatusFilter;
+    category: TemplateCatalogCategoryFilter; viewMode: TemplateCatalogViewMode; page: number;
+  }>({ search: '', status: 'all', category: 'all', viewMode: 'grid', page: 1 });
 
-  const listQuery = useAdminTemplates(statusFilter);
-  const detailQuery = useAdminTemplateDetail(mode === 'edit' ? selectedSlug : null);
+  const listQuery = useAdminTemplates('all');
+  const detailQuery = useAdminTemplateDetail(view === 'editor' && mode === 'edit' ? selectedSlug : null);
   const createMutation = useCreateAdminTemplate();
   const updateMutation = useUpdateAdminTemplate();
   const deleteMutation = useDeleteAdminTemplate();
 
   const templates = useMemo(() => listQuery.data ?? [], [listQuery.data]);
-  const isDirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(baselineDraft), [baselineDraft, draft]);
-
-  const activeTargetRef = useRef({ mode, selectedSlug });
-  activeTargetRef.current = { mode, selectedSlug };
-
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      isDirty && currentLocation.pathname !== nextLocation.pathname,
+  const isDirty = useMemo(
+    () => view === 'editor' && JSON.stringify(draft) !== JSON.stringify(baselineDraft),
+    [baselineDraft, draft, view],
   );
 
-  useEffect(() => {
-    if (mode !== 'edit' || listQuery.isLoading || isDirty) return;
-    if (templates.length === 0) {
-      if (selectedSlug !== null) { setSelectedSlug(null); setLoadedSlug(null); }
-      return;
-    }
-    if (!selectedSlug || !templates.some((item) => item.slug === selectedSlug)) {
-      setSelectedSlug(templates[0]?.slug ?? null);
-    }
-  }, [isDirty, listQuery.isLoading, mode, selectedSlug, templates]);
+  const activeTargetRef = useRef({ view, mode, selectedSlug });
+  activeTargetRef.current = { view, mode, selectedSlug };
+
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => isDirty && currentLocation.pathname !== nextLocation.pathname,
+  );
+
+  const wantsCreate = searchParams.get('create') === '1';
+  const clearCreateParam = () => {
+    if (!searchParams.has('create')) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('create');
+    setSearchParams(next, { replace: true });
+  };
 
   useEffect(() => {
-    if (mode !== 'edit' || !detailQuery.data || detailQuery.data.slug !== selectedSlug) return;
+    if (!wantsCreate) return;
+    if (isDirty) {
+      setPendingAction((current) => (current?.type === 'create' ? current : { type: 'create' }));
+      return;
+    }
+    setValidationError(null); setView('editor'); setMode('create');
+    setSelectedSlug(null); setLoadedSlug(null);
+    setDraft(NEW_TEMPLATE_DRAFT); setBaselineDraft(NEW_TEMPLATE_DRAFT);
+    const next = new URLSearchParams(searchParams);
+    next.delete('create');
+    setSearchParams(next, { replace: true });
+  }, [isDirty, searchParams, setSearchParams, wantsCreate]);
+
+  useEffect(() => {
+    if (view !== 'editor' || mode !== 'edit' || !detailQuery.data || detailQuery.data.slug !== selectedSlug) return;
     if (loadedSlug === detailQuery.data.slug && isDirty) return;
     const hydrated = templateBundleToDraft(detailQuery.data);
     setDraft(hydrated); setBaselineDraft(hydrated); setLoadedSlug(detailQuery.data.slug); setValidationError(null);
-  }, [detailQuery.data, isDirty, loadedSlug, mode, selectedSlug]);
+  }, [detailQuery.data, isDirty, loadedSlug, mode, selectedSlug, view]);
 
   useEffect(() => {
     if (!isDirty) return undefined;
@@ -133,18 +110,17 @@ export function AdminTemplatesPage() {
 
   const applyNavigation = (action: Exclude<PendingAction, null>) => {
     setValidationError(null);
-    if (action.type === 'create') {
-      setMode('create'); setSelectedSlug(null); setLoadedSlug(null);
-      setDraft(NEW_TEMPLATE_DRAFT); setBaselineDraft(NEW_TEMPLATE_DRAFT);
-      return;
-    }
-    setMode('edit'); setSelectedSlug(action.slug); setLoadedSlug(null);
-    setDraft(NEW_TEMPLATE_DRAFT); setBaselineDraft(NEW_TEMPLATE_DRAFT);
+    setLoadedSlug(null);
+    setDraft(NEW_TEMPLATE_DRAFT);
+    setBaselineDraft(NEW_TEMPLATE_DRAFT);
+    if (action.type === 'catalog') { setView('catalog'); setSelectedSlug(null); return; }
+    if (action.type === 'create') { setView('editor'); setMode('create'); setSelectedSlug(null); clearCreateParam(); return; }
+    setView('editor'); setMode('edit'); setSelectedSlug(action.slug);
   };
 
   const requestNavigation = (action: Exclude<PendingAction, null>) => {
-    if (action.type === 'select' && mode === 'edit' && action.slug === selectedSlug) return;
-    if (action.type === 'create' && mode === 'create' && !isDirty) return;
+    if (action.type === 'select' && view === 'editor' && mode === 'edit' && action.slug === selectedSlug) return;
+    if (action.type === 'create' && view === 'editor' && mode === 'create' && !isDirty) return;
     if (isDirty) return setPendingAction(action);
     applyNavigation(action);
   };
@@ -161,7 +137,7 @@ export function AdminTemplatesPage() {
         setDraft(saved); setBaselineDraft(saved);
         toast.success(`Template "${created.name}" created.`);
       } catch (error: unknown) {
-        const message = getErrorMessage(error, 'Failed to create template.');
+        const message = getSafeApiErrorMessage(error, 'Failed to create template.');
         setValidationError(message); toast.error(message);
       }
       return;
@@ -176,7 +152,7 @@ export function AdminTemplatesPage() {
       setDraft(saved); setBaselineDraft(saved); setLoadedSlug(updated.slug);
       toast.success(`Saved "${updated.name}" (v${updated.version}).`);
     } catch (error: unknown) {
-      const message = getErrorMessage(error, 'Failed to save template changes.');
+      const message = getSafeApiErrorMessage(error, 'Failed to save template changes.');
       setValidationError(message); toast.error(message);
     }
   };
@@ -186,13 +162,14 @@ export function AdminTemplatesPage() {
     setTogglingSlug(template.slug);
     try {
       await updateMutation.mutateAsync({ slug: template.slug, input: { isActive: nextActive } });
-      if (activeTargetRef.current.mode === 'edit' && activeTargetRef.current.selectedSlug === template.slug) {
+      const currentTarget = activeTargetRef.current;
+      if (currentTarget.view === 'editor' && currentTarget.mode === 'edit' && currentTarget.selectedSlug === template.slug) {
         setDraft((prev) => (prev.slug === template.slug ? { ...prev, isActive: nextActive } : prev));
         setBaselineDraft((prev) => (prev.slug === template.slug ? { ...prev, isActive: nextActive } : prev));
       }
       toast.success(nextActive ? 'Template published.' : 'Template marked inactive.');
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Unable to update template status.'));
+      toast.error(getSafeApiErrorMessage(error, 'Unable to update template status.'));
     } finally {
       setTogglingSlug((current) => (current === template.slug ? null : current));
     }
@@ -204,19 +181,19 @@ export function AdminTemplatesPage() {
     const targetName = draft.name || targetSlug;
     try {
       await deleteMutation.mutateAsync(targetSlug);
-      setDeleteModalOpen(false); setLoadedSlug(null); setValidationError(null);
-      const remaining = templates.filter((item) => item.slug !== targetSlug);
-      setSelectedSlug(remaining[0]?.slug ?? null);
-      setDraft(NEW_TEMPLATE_DRAFT); setBaselineDraft(NEW_TEMPLATE_DRAFT);
+      setDeleteModalOpen(false); setView('catalog'); setSelectedSlug(null); setLoadedSlug(null);
+      setValidationError(null); setDraft(NEW_TEMPLATE_DRAFT); setBaselineDraft(NEW_TEMPLATE_DRAFT);
       toast.success(`Deleted "${targetName}".`);
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Failed to delete template.'));
+      toast.error(getSafeApiErrorMessage(error, 'Failed to delete template.'));
     }
   };
 
-  const activeCount = templates.filter((item) => item.isActive).length;
+  const isSaving = createMutation.isPending || updateMutation.isPending;
+  const isDeleting = deleteMutation.isPending;
+  const isBusy = isSaving || isDeleting;
   const isDetailLoading =
-    mode === 'edit' && Boolean(selectedSlug) &&
+    view === 'editor' && mode === 'edit' && Boolean(selectedSlug) &&
     (detailQuery.isLoading || (detailQuery.isFetching && loadedSlug !== selectedSlug));
   const hasEditorContext =
     mode === 'create' || (mode === 'edit' && Boolean(selectedSlug) && Boolean(detailQuery.data));
@@ -224,10 +201,9 @@ export function AdminTemplatesPage() {
   const isUnsavedModalOpen = pendingAction !== null || blocker.state === 'blocked';
 
   const handleKeepEditing = () => {
+    if (pendingAction?.type === 'create') clearCreateParam();
     setPendingAction(null);
-    if (blocker.state === 'blocked') {
-      blocker.reset();
-    }
+    if (blocker.state === 'blocked') blocker.reset();
   };
 
   const handleDiscardAndLeave = () => {
@@ -238,87 +214,73 @@ export function AdminTemplatesPage() {
       return;
     }
     if (blocker.state === 'blocked') {
-      setDraft(baselineDraft);
-      setValidationError(null);
-      blocker.proceed();
+      setDraft(baselineDraft); setValidationError(null); blocker.proceed();
     }
   };
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink">Template Studio</h1>
-          <p className="text-sm text-ink-secondary">
-            Author Mustache HTML/CSS templates, manage semantic versions, and proof A4 layouts live.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-ink-secondary">
-          <span className="font-mono tabular-nums text-ink">{templates.length}</span>
-          <span>in view</span>
-          <span aria-hidden="true" className="text-border-strong">/</span>
-          <span className="font-mono tabular-nums text-success">{activeCount}</span>
-          <span>active</span>
-        </div>
-      </header>
-
-      <div className="overflow-hidden rounded-lg border border-border bg-surface">
-        <div className="flex flex-col lg:flex-row">
-          <aside aria-label="Template catalog" className="flex flex-col border-b border-border bg-surface lg:w-64 lg:shrink-0 lg:border-r lg:border-b-0">
-            <div className="space-y-3 border-b border-border p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold text-ink">Catalog</h2>
-                <Button size="sm" variant="primary" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={() => requestNavigation({ type: 'create' })} className="h-7 px-2.5 text-xs">
-                  New template
-                </Button>
+    <div className="space-y-4">
+      {view === 'catalog' ? (
+        <AdminTemplatesCatalog
+          templates={templates} isLoading={listQuery.isLoading} error={listQuery.error}
+          togglingSlug={togglingSlug} onRetry={() => void listQuery.refetch()}
+          onSelectTemplate={(slug) => requestNavigation({ type: 'select', slug })}
+          onCreateTemplate={() => requestNavigation({ type: 'create' })}
+          onToggleStatus={(template) => void handleQuickToggleStatus(template)}
+          search={catalog.search} onSearchChange={(search) => setCatalog((prev) => ({ ...prev, search }))}
+          statusFilter={catalog.status} onStatusFilterChange={(status) => setCatalog((prev) => ({ ...prev, status }))}
+          categoryFilter={catalog.category} onCategoryFilterChange={(category) => setCatalog((prev) => ({ ...prev, category }))}
+          viewMode={catalog.viewMode} onViewModeChange={(viewMode) => setCatalog((prev) => ({ ...prev, viewMode }))}
+          page={catalog.page} onPageChange={(page) => setCatalog((prev) => ({ ...prev, page }))}
+        />
+      ) : (
+        <div className="space-y-4">
+          <header className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-border bg-surface px-4 py-3 shadow-studio-xs">
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <Button size="sm" variant="secondary" leftIcon={<ArrowLeft className="h-3.5 w-3.5" />} onClick={() => requestNavigation({ type: 'catalog' })}>
+                All templates
+              </Button>
+              <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:inline-block" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="truncate font-display text-base font-bold tracking-[-0.015em] text-ink">
+                    {draft.name.trim() || (mode === 'create' ? 'New template' : 'Untitled template')}
+                  </h1>
+                  <Badge variant={draft.isActive ? 'success' : 'neutral'} dot>{draft.isActive ? 'Active' : 'Inactive'}</Badge>
+                  {isDirty && <Badge variant="warning" dot>Unsaved changes</Badge>}
+                </div>
+                <p className="mt-0.5 truncate font-mono text-[11.5px] text-ink-secondary">
+                  {draft.slug || 'slug-required'} · v{draft.version || '1.0.0'}
+                </p>
               </div>
-              <div role="group" aria-label="Filter templates by status" className="grid grid-cols-3 gap-1 rounded-md border border-border bg-canvas p-0.5">
-                {STATUS_FILTERS.map((filter) => (
-                  <button
-                    key={filter.value} type="button" aria-pressed={statusFilter === filter.value}
-                    onClick={() => setStatusFilter(filter.value)}
-                    className={cn(
-                      'rounded py-1 text-[11px] font-medium transition-colors cursor-pointer',
-                      statusFilter === filter.value ? 'bg-surface text-ink shadow-studio-xs' : 'text-ink-secondary hover:text-ink',
-                    )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {templates.length > 0 && (
+                <div className="relative">
+                  <select
+                    aria-label="Switch template" value={mode === 'edit' && selectedSlug ? selectedSlug : ''} disabled={isBusy}
+                    onChange={(event) => { if (event.target.value) requestNavigation({ type: 'select', slug: event.target.value }); }}
+                    className="h-8 max-w-[190px] cursor-pointer appearance-none rounded-md border border-border bg-surface pl-2.5 pr-7 text-xs font-medium text-ink shadow-studio-xs transition-colors hover:border-border-strong focus:border-accent disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {filter.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="max-h-72 flex-1 divide-y divide-border overflow-y-auto lg:max-h-[680px]">
-              {listQuery.isLoading ? (
-                <div className="space-y-2 p-3.5" role="status" aria-label="Loading templates">
-                  {[0, 1, 2, 3].map((row) => <div key={row} className="h-14 animate-pulse rounded bg-surface-subtle" />)}
+                    {mode === 'create' && <option value="" disabled>Switch template…</option>}
+                    {templates.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+                  </select>
+                  <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-secondary" />
                 </div>
-              ) : listQuery.error ? (
-                <div className="p-4 text-center">
-                  <AlertCircle className="mx-auto h-4 w-4 text-danger" aria-hidden="true" />
-                  <p className="mt-2 text-xs text-ink-secondary">{getErrorMessage(listQuery.error, 'Unable to load templates.')}</p>
-                  <Button size="sm" variant="secondary" className="mt-3" leftIcon={<RefreshCw className="h-3 w-3" />} onClick={() => void listQuery.refetch()}>Retry</Button>
-                </div>
-              ) : templates.length === 0 ? (
-                <div className="p-5 text-center">
-                  <p className="text-xs font-medium text-ink">No templates found</p>
-                  <p className="mt-1 text-[11px] text-ink-secondary">Create a new template or switch the status filter.</p>
-                </div>
-              ) : (
-                templates.map((item) => (
-                  <CatalogRow
-                    key={item.slug} item={item}
-                    isSelected={mode === 'edit' && selectedSlug === item.slug}
-                    isToggling={togglingSlug === item.slug}
-                    onSelect={() => requestNavigation({ type: 'select', slug: item.slug })}
-                    onToggleStatus={() => void handleQuickToggleStatus(item)}
-                  />
-                ))
               )}
-            </div>
-          </aside>
 
-          <div className="min-w-0 flex-1">
+              {mode === 'edit' && (
+                <Button size="sm" variant="ghost" disabled={isBusy} leftIcon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => setDeleteModalOpen(true)} className="!text-danger hover:!bg-danger-soft hover:!text-danger">Delete</Button>
+              )}
+              <Button size="sm" variant="secondary" disabled={!isDirty || isBusy} leftIcon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => { setDraft(baselineDraft); setValidationError(null); }}>Discard</Button>
+              <Button size="sm" variant="primary" loading={isSaving} disabled={isDeleting || (mode === 'edit' && (!isDirty || !hasEditorContext))} leftIcon={<Save className="h-3.5 w-3.5" />} onClick={() => void handleSave()} className="!border-accent !bg-accent text-white hover:!bg-accent-hover">
+                {mode === 'create' ? 'Create template' : 'Save changes'}
+              </Button>
+            </div>
+          </header>
+
+          <div className="overflow-hidden rounded-xl border border-border bg-surface">
             {isDetailLoading ? (
               <EditorSkeleton />
             ) : mode === 'edit' && detailQuery.error ? (
@@ -326,53 +288,28 @@ export function AdminTemplatesPage() {
                 <EmptyState
                   icon={<AlertCircle className="h-5 w-5 text-danger" />}
                   title="Unable to load template bundle"
-                  description={getErrorMessage(detailQuery.error, 'The template source could not be retrieved.')}
+                  description={getSafeApiErrorMessage(detailQuery.error, 'The template source could not be retrieved right now.')}
                   action={<Button size="sm" variant="secondary" leftIcon={<RefreshCw className="h-3.5 w-3.5" />} onClick={() => void detailQuery.refetch()}>Retry</Button>}
                 />
               </div>
-            ) : !hasEditorContext ? (
-              <div className="p-8">
-                <EmptyState
-                  icon={<FileCode2 className="h-5 w-5" />}
-                  title="No template selected"
-                  description="Create your first ATS-friendly resume template or pick one from the catalog rail to start editing."
-                  action={<Button size="sm" variant="primary" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={() => requestNavigation({ type: 'create' })}>Create template</Button>}
-                />
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 divide-y divide-border xl:grid-cols-[minmax(0,1fr)_360px] xl:divide-x xl:divide-y-0">
-                <TemplateCodeEditor
-                  mode={mode} draft={draft} isDirty={isDirty}
-                  isSaving={createMutation.isPending || updateMutation.isPending}
-                  isDeleting={deleteMutation.isPending} validationError={validationError}
-                  onChange={(updater) => { setValidationError(null); setDraft(updater); }}
-                  onSave={() => void handleSave()}
-                  onDiscard={() => { setDraft(baselineDraft); setValidationError(null); }}
-                  onRequestDelete={() => setDeleteModalOpen(true)}
-                />
+            ) : hasEditorContext ? (
+              <div className="grid grid-cols-1 divide-y divide-border xl:grid-cols-[minmax(430px,1fr)_minmax(460px,1.08fr)] xl:divide-x xl:divide-y-0">
+                <TemplateCodeEditor mode={mode} draft={draft} validationError={validationError} onChange={(updater) => { setValidationError(null); setDraft(updater); }} />
                 <TemplateLivePreview html={draft.html} css={draft.css} defaultDesign={draft.defaultDesign} templateName={draft.name} />
               </div>
-            )}
+            ) : null}
           </div>
         </div>
-      </div>
+      )}
 
       <Modal
         open={isUnsavedModalOpen} onClose={handleKeepEditing} size="sm"
         title="Unsaved template changes"
         description="Leaving this template will discard your unsaved edits to details, HTML, or CSS."
-        footer={
-          <>
-            <Button size="sm" variant="secondary" onClick={handleKeepEditing}>Keep editing</Button>
-            <Button size="sm" variant="danger" onClick={handleDiscardAndLeave}>
-              Discard changes
-            </Button>
-          </>
-        }
+        footer={<><Button size="sm" variant="secondary" onClick={handleKeepEditing}>Keep editing</Button><Button size="sm" variant="danger" onClick={handleDiscardAndLeave}>Discard changes</Button></>}
       >
         <p className="text-xs leading-relaxed text-ink-secondary">
-          Save your current draft first if you want to keep changes made to{' '}
-          <span className="font-mono font-medium text-ink">{draft.slug || draft.name}</span>.
+          Save your current draft first if you want to keep changes made to <span className="font-mono font-medium text-ink">{draft.slug || draft.name}</span>.
         </p>
       </Modal>
 
@@ -380,16 +317,10 @@ export function AdminTemplatesPage() {
         open={deleteModalOpen} onClose={() => setDeleteModalOpen(false)} size="sm"
         title="Delete template"
         description="This permanently removes the template bundle from the catalog."
-        footer={
-          <>
-            <Button size="sm" variant="secondary" disabled={deleteMutation.isPending} onClick={() => setDeleteModalOpen(false)}>Cancel</Button>
-            <Button size="sm" variant="danger" loading={deleteMutation.isPending} onClick={() => void handleConfirmDelete()}>Delete template</Button>
-          </>
-        }
+        footer={<><Button size="sm" variant="secondary" disabled={deleteMutation.isPending} onClick={() => setDeleteModalOpen(false)}>Cancel</Button><Button size="sm" variant="danger" loading={deleteMutation.isPending} onClick={() => void handleConfirmDelete()}>Delete template</Button></>}
       >
         <p className="text-xs leading-relaxed text-ink-secondary">
-          Are you sure you want to delete <span className="font-semibold text-ink">{draft.name || selectedSlug}</span> (
-          <span className="font-mono text-ink">{selectedSlug}</span>)? Saved CVs referencing this slug will fall back to the studio wireframe until switched.
+          Are you sure you want to delete <span className="font-semibold text-ink">{draft.name || selectedSlug}</span> (<span className="font-mono text-ink">{selectedSlug}</span>)? Saved CVs referencing this slug will fall back to the standard layout until switched.
         </p>
       </Modal>
     </div>

@@ -268,7 +268,43 @@ describe('Admin User Management API (/api/v1/admin/users)', () => {
     });
   });
 
-  it('deletes user first then cascades CVs & quotas, blocking self-delete and last-active-admin delete', async () => {
+  it('TC-ADM-020: rejects DELETE /api/v1/admin/users/:id for an active non-self user while keeping user, CVs, and quotas intact', async () => {
+    const { app, userRepo, cvRepo, usageQuotaRepo } = createHarness();
+    const admin = await createAdmin(app, userRepo);
+    const activeTarget = await registerUser(app, 'Active Target', 'active-target@example.com');
+
+    await seedCv(cvRepo, activeTarget.userId, 'Active Target CV 1');
+    await seedCv(cvRepo, activeTarget.userId, 'Active Target CV 2');
+    const monthKey = getCurrentUtcMonthKey();
+    usageQuotaRepo.seedQuota({
+      userId: activeTarget.userId,
+      monthKey,
+      pdfExportCount: 3,
+      aiSummaryCount: 2,
+      aiBulletsCount: 4,
+    });
+
+    const res = await request(app)
+      .delete(`/api/v1/admin/users/${activeTarget.userId}`)
+      .set('Cookie', admin.cookies);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('BAD_REQUEST');
+    expect(res.body.error.message).toBe('Suspend this account before deleting it permanently');
+
+    const storedUser = await userRepo.findById(activeTarget.userId);
+    expect(storedUser).not.toBeNull();
+    expect(storedUser?.isSuspended).toBe(false);
+    expect(await cvRepo.listByUser(activeTarget.userId)).toHaveLength(2);
+    const quotas = await usageQuotaRepo.findByUserIdsAndMonth([activeTarget.userId], monthKey);
+    expect(quotas[activeTarget.userId]).toMatchObject({
+      pdfExportCount: 3,
+      aiSummaryCount: 2,
+      aiBulletsCount: 4,
+    });
+  });
+
+  it('TC-ADM-021: deletes suspended user first then cascades CVs & quotas, blocking self-delete and last-active-admin delete', async () => {
     const { app, service, userRepo, cvRepo, usageQuotaRepo } = createHarness();
     const admin = await createAdmin(app, userRepo);
     const suspendedAdmin = await registerUser(app, 'Suspended Admin', 'admin-s@example.com');
@@ -277,11 +313,18 @@ describe('Admin User Management API (/api/v1/admin/users)', () => {
     const target = await registerUser(app, 'Delete Target', 'delete-me@example.com');
     const bystander = await registerUser(app, 'Bystander', 'stay@example.com');
 
-    // Self-delete & last-active-admin delete blocked
-    expect((await request(app).delete(`/api/v1/admin/users/${admin.userId}`).set('Cookie', admin.cookies)).status).toBe(400);
+    // Self-delete & last-active-admin delete blocked before suspend-before-delete guard
+    const selfDeleteRes = await request(app)
+      .delete(`/api/v1/admin/users/${admin.userId}`)
+      .set('Cookie', admin.cookies);
+    expect(selfDeleteRes.status).toBe(400);
+    expect(selfDeleteRes.body.error.code).toBe('BAD_REQUEST');
+    expect(selfDeleteRes.body.error.message).toBe('You cannot delete your own account');
+
     await expect(service.deleteUser(suspendedAdmin.userId, admin.userId)).rejects.toMatchObject({
       statusCode: 400,
       code: 'BAD_REQUEST',
+      message: 'Cannot delete the last active administrator',
     });
 
     await seedCv(cvRepo, target.userId, 'Target CV 1');
@@ -291,6 +334,13 @@ describe('Admin User Management API (/api/v1/admin/users)', () => {
     usageQuotaRepo.seedQuota({ userId: target.userId, monthKey, pdfExportCount: 2, aiSummaryCount: 1, aiBulletsCount: 3 });
     usageQuotaRepo.seedQuota({ userId: target.userId, monthKey: '2025-01', pdfExportCount: 4, aiSummaryCount: 2, aiBulletsCount: 1 });
     usageQuotaRepo.seedQuota({ userId: bystander.userId, monthKey, pdfExportCount: 7, aiSummaryCount: 0, aiBulletsCount: 0 });
+
+    const suspendRes = await request(app)
+      .post(`/api/v1/admin/users/${target.userId}/suspend`)
+      .set('Cookie', admin.cookies)
+      .send({ suspended: true });
+    expect(suspendRes.status).toBe(200);
+    expect(suspendRes.body.data.isSuspended).toBe(true);
 
     const callOrder: string[] = [];
     const origDeleteUser = userRepo.deleteById.bind(userRepo);
@@ -317,6 +367,10 @@ describe('Admin User Management API (/api/v1/admin/users)', () => {
     expect(await userRepo.findById(target.userId)).toBeNull();
     expect(await cvRepo.listByUser(target.userId)).toHaveLength(0);
     expect(await cvRepo.listByUser(bystander.userId)).toHaveLength(1);
+    const targetQuotasAfter = await usageQuotaRepo.findByUserIdsAndMonth([target.userId], monthKey);
+    expect(targetQuotasAfter[target.userId]).toBeUndefined();
+    const bystanderQuotasAfter = await usageQuotaRepo.findByUserIdsAndMonth([bystander.userId], monthKey);
+    expect(bystanderQuotasAfter[bystander.userId]).toMatchObject({ pdfExportCount: 7 });
     expect((await request(app).get('/api/v1/auth/me').set('Cookie', target.cookies)).status).toBe(401);
   });
 
@@ -369,6 +423,13 @@ describe('Admin User Management API (/api/v1/admin/users)', () => {
       design: createDefaultCvDesign(),
       content: bystanderContent,
     });
+
+    const suspendRes = await request(app)
+      .post(`/api/v1/admin/users/${target.userId}/suspend`)
+      .set('Cookie', admin.cookies)
+      .send({ suspended: true });
+    expect(suspendRes.status).toBe(200);
+    expect(suspendRes.body.data.isSuspended).toBe(true);
 
     const res = await request(app)
       .delete(`/api/v1/admin/users/${target.userId}`)

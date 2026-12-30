@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { AdminStatsResponse } from '@nexcv/shared';
+import { PLAN_MONTHLY_LIMITS, type AdminStatsResponse } from '@nexcv/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -87,7 +87,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('AdminDashboardPage (TC-ADM-003)', () => {
+describe('AdminDashboardPage (TC-ADM-003, TC-ADM-024)', () => {
   it('renders a loading skeleton while the stats query is pending', async () => {
     let releaseStats!: (response: Response) => void;
     const pendingStats = new Promise<Response>((resolve) => {
@@ -146,6 +146,33 @@ describe('AdminDashboardPage (TC-ADM-003)', () => {
     expect(screen.getByLabelText('Platform key metrics').textContent).toContain('120');
   });
 
+  it('renders safe fallback copy instead of raw TypeError or non-JSON 502 error text', async () => {
+    const safeFallback =
+      'Unable to reach the admin metrics endpoint. Check your connection and try again.';
+
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    renderDashboardPage();
+
+    const networkAlert = await screen.findByRole('alert');
+    expect(networkAlert.textContent).toContain(safeFallback);
+    expect(networkAlert.textContent).not.toMatch(/failed to fetch/i);
+
+    cleanup();
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('<html>502 Bad Gateway</html>', {
+        status: 502,
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    );
+    renderDashboardPage();
+
+    const gatewayAlert = await screen.findByRole('alert');
+    expect(gatewayAlert.textContent).toContain(safeFallback);
+    expect(gatewayAlert.textContent).not.toContain('502');
+    expect(gatewayAlert.textContent).not.toMatch(/bad gateway/i);
+  });
+
   it('renders KPI metrics, monthly usage breakdown, recent signups, and working quick links', async () => {
     const user = userEvent.setup();
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
@@ -184,15 +211,30 @@ describe('AdminDashboardPage (TC-ADM-003)', () => {
     expect(bulletsRow?.textContent).toContain('20');
     expect(bulletsRow?.textContent).toContain('10%');
 
+    // TC-ADM-024: Free & Pro monthly limit reference cards sourced from PLAN_MONTHLY_LIMITS
+    expect(PLAN_MONTHLY_LIMITS.free).toEqual({ pdfExports: 5, aiSummary: 10, aiBullets: 15 });
+    expect(PLAN_MONTHLY_LIMITS.pro).toEqual({ pdfExports: 100, aiSummary: 200, aiBullets: 300 });
+    const freeLimitsCard = within(usageSection).getByText('Free plan limits / mo').parentElement;
+    expect(freeLimitsCard?.textContent).toContain(
+      `${PLAN_MONTHLY_LIMITS.free.pdfExports} PDF / ${PLAN_MONTHLY_LIMITS.free.aiSummary} Summaries / ${PLAN_MONTHLY_LIMITS.free.aiBullets} Bullets`,
+    );
+    const proLimitsCard = within(usageSection).getByText('Pro plan limits / mo').parentElement;
+    expect(proLimitsCard?.textContent).toContain(
+      `${PLAN_MONTHLY_LIMITS.pro.pdfExports} PDF / ${PLAN_MONTHLY_LIMITS.pro.aiSummary} Summaries / ${PLAN_MONTHLY_LIMITS.pro.aiBullets} Bullets`,
+    );
+
     const signupsSection = screen.getByLabelText('Recent signups');
     expect(signupsSection.textContent).toContain('2 latest');
     const rows = within(signupsSection).getAllByRole('row');
     expect(rows).toHaveLength(3); // 1 header row + 2 signup rows
+    // TC-ADM-024: User monogram avatars in Recent Signups
+    expect(within(rows[1]!).getByText('M').getAttribute('aria-hidden')).toBe('true');
     expect(rows[1]?.textContent).toContain('Maya Patel');
     expect(rows[1]?.textContent).toContain('maya@example.com');
     expect(rows[1]?.textContent).toContain('Pro');
     expect(rows[1]?.textContent).toContain('Active');
     expect(rows[1]?.textContent).toContain('Apr 12, 2026');
+    expect(within(rows[2]!).getByText('L').getAttribute('aria-hidden')).toBe('true');
     expect(rows[2]?.textContent).toContain('Liam Carter');
     expect(rows[2]?.textContent).toContain('liam@example.com');
     expect(rows[2]?.textContent).toContain('Free');

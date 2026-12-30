@@ -1,7 +1,7 @@
 import { renderCvHtml, type TemplateDefaultDesign } from '@nexcv/shared';
-import { AlertTriangle, Eye, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertTriangle, Eye, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '../../../components/ui';
+import { Badge, Button } from '../../../components/ui';
 import { SAMPLE_PREVIEW_CV } from './sampleCvData';
 
 const A4_WIDTH_PX = 794;
@@ -9,7 +9,7 @@ const A4_HEIGHT_PX = 1123;
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 1;
 const ZOOM_STEP = 0.08;
-const VIEWPORT_PADDING_PX = 32;
+const VIEWPORT_PADDING_PX = 48;
 
 export interface TemplateLivePreviewProps {
   html: string;
@@ -34,7 +34,7 @@ export function TemplateLivePreview({
   templateName,
 }: TemplateLivePreviewProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const [fitZoom, setFitZoom] = useState<number>(0.42);
+  const [fitZoom, setFitZoom] = useState<number>(0.54);
   const [manualZoom, setManualZoom] = useState<number | null>(null);
 
   useEffect(() => {
@@ -99,60 +99,63 @@ export function TemplateLivePreview({
   return (
     <section
       aria-label="Live A4 template preview"
-      className="flex min-h-[540px] flex-col bg-canvas xl:min-h-[720px]"
+      className="studio-drafting-mat flex min-h-[560px] flex-col xl:min-h-[700px]"
     >
-      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3.5">
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-4">
         <div className="flex min-w-0 items-center gap-2">
           <Eye className="h-3.5 w-3.5 shrink-0 text-ink-secondary" aria-hidden="true" />
           <span className="truncate text-xs font-medium text-ink">
             {templateName.trim() || 'Live A4 preview'}
           </span>
-          <span className="hidden font-mono text-[11px] text-ink-muted sm:inline">
-            A4
-          </span>
+          <Badge variant="neutral" mono className="shrink-0 px-1.5 py-0 text-[10.5px]">
+            A4 · 210×297mm
+          </Badge>
         </div>
 
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-1">
           <Button
             size="sm"
             variant="ghost"
-            aria-label="Zoom out preview"
+            aria-label="Zoom out"
             onClick={() => setManualZoom(clampZoom(activeZoom - ZOOM_STEP))}
             disabled={activeZoom <= MIN_ZOOM}
-            className="h-7 w-7 px-0"
+            className="h-7 w-7 !px-0"
           >
-            <ZoomOut className="h-3.5 w-3.5" />
+            <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
-          <span className="w-10 text-center font-mono text-[11px] tabular-nums text-ink-secondary">
+          <span
+            aria-live="polite"
+            className="w-10 text-center font-mono text-[11.5px] tabular-nums text-ink-secondary"
+          >
             {Math.round(activeZoom * 100)}%
           </span>
           <Button
             size="sm"
             variant="ghost"
-            aria-label="Zoom in preview"
+            aria-label="Zoom in"
             onClick={() => setManualZoom(clampZoom(activeZoom + ZOOM_STEP))}
             disabled={activeZoom >= MAX_ZOOM}
-            className="h-7 w-7 px-0"
+            className="h-7 w-7 !px-0"
           >
-            <ZoomIn className="h-3.5 w-3.5" />
+            <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
           <Button
             size="sm"
             variant="ghost"
             aria-label="Fit preview to pane"
             onClick={() => setManualZoom(null)}
-            className="h-7 px-1.5"
+            className="h-7 !px-2 text-[11.5px]"
           >
-            <Maximize2 className="h-3.5 w-3.5" />
+            Fit
           </Button>
         </div>
       </div>
 
-      <div ref={viewportRef} className="flex-1 overflow-auto p-4">
+      <div ref={viewportRef} className="flex-1 overflow-auto px-6 py-7">
         {renderResult.error ? (
           <div
             role="alert"
-            className="mx-auto mt-6 max-w-sm rounded-lg border border-warning/30 bg-warning-soft/70 p-4 text-left"
+            className="mx-auto mt-6 max-w-sm rounded-lg border border-warning/30 bg-warning-soft/90 p-4 text-left shadow-studio-xs"
           >
             <div className="flex items-start gap-2.5">
               <AlertTriangle
@@ -176,7 +179,7 @@ export function TemplateLivePreview({
             }}
           >
             <div
-              className="origin-top-left overflow-hidden rounded-[2px] border border-border bg-surface shadow-studio-md"
+              className="origin-top-left overflow-hidden rounded-[2px] border border-ink/10 bg-surface shadow-studio-md"
               style={{
                 width: `${A4_WIDTH_PX}px`,
                 height: `${A4_HEIGHT_PX}px`,

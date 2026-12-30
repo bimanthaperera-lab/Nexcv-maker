@@ -1,0 +1,3902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexCV — Admin Console UI Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #F6F7FB;
+      --surface: #FFFFFF;
+      --surface-subtle: #F1F3F9;
+      --border: #E3E7F0;
+      --border-strong: #CBD2E1;
+
+      --rail: #0F1429;
+      --rail-elevated: #171E3A;
+      --rail-border: rgba(255, 255, 255, 0.09);
+      --rail-ink: #F8FAFC;
+      --rail-muted: #94A3B8;
+
+      --ink: #0F1429;
+      --ink-secondary: #4E5874;
+      --ink-muted: #697491;
+
+      --accent: #7C2AE8;
+      --accent-hover: #6D28D9;
+      --accent-soft: #F3EDFF;
+
+      --success: #15803D;
+      --success-soft: #F0FDF4;
+      --warning: #B45309;
+      --warning-soft: #FFFBEB;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+
+      --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --shadow-xs: 0 1px 2px rgba(15, 20, 41, 0.04);
+      --shadow-sheet: 0 10px 26px -8px rgba(15, 20, 41, 0.14), 0 2px 6px -2px rgba(15, 20, 41, 0.06);
+      --shadow-modal: 0 20px 44px -12px rgba(15, 20, 41, 0.24), 0 4px 12px -2px rgba(15, 20, 41, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Shell */
+    .shell {
+      display: flex;
+      min-height: 100dvh;
+    }
+
+    /* Left Architectural Midnight Rail */
+    .rail {
+      width: 244px;
+      flex-shrink: 0;
+      background: var(--rail);
+      color: var(--rail-ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid rgba(15, 20, 41, 0.18);
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      z-index: 30;
+    }
+
+    .rail-brand {
+      height: 58px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--rail-border);
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      color: var(--rail-ink);
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .brand-wordmark span {
+      color: #B48BFF;
+    }
+
+    .brand-pill {
+      font-size: 11px;
+      font-weight: 500;
+      color: #CBD5E1;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .rail-body {
+      padding: 18px 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .rail-group-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--rail-muted);
+      padding: 0 10px 6px;
+      margin: 0;
+    }
+
+    .rail-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .rail-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 9px 10px;
+      border: 0;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: #CBD5E1;
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      transition: background 140ms ease, color 140ms ease;
+      position: relative;
+    }
+
+    .rail-link-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .rail-link svg {
+      width: 16px;
+      height: 16px;
+      color: #8492B0;
+      flex-shrink: 0;
+      transition: color 140ms ease;
+    }
+
+    .rail-link:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #FFFFFF;
+    }
+
+    .rail-link:hover svg {
+      color: #E2E8F0;
+    }
+
+    .rail-link.active {
+      background: var(--rail-elevated);
+      color: #FFFFFF;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .rail-link.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      bottom: 7px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--accent);
+    }
+
+    .rail-link.active svg {
+      color: #B48BFF;
+    }
+
+    .rail-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #94A3B8;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 6px;
+      border-radius: 99px;
+    }
+
+    .rail-link.active .rail-count {
+      color: #E9D5FF;
+      background: rgba(124, 42, 232, 0.28);
+    }
+
+    .rail-footer {
+      border-top: 1px solid var(--rail-border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rail-operator {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .operator-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .operator-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .operator-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #FFFFFF;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .operator-email {
+      font-size: 11px;
+      color: var(--rail-muted);
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rail-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      color: #94A3B8;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .rail-back:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #FFFFFF;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Compact Top Bar */
+    .topbar {
+      height: 58px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .breadcrumb .sep {
+      color: var(--border-strong);
+    }
+
+    .breadcrumb .current {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .preview-banner-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(124, 42, 232, 0.18);
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+
+    .preview-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Main Content Container */
+    .main-container {
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 28px 28px 48px;
+    }
+
+    .view {
+      display: none;
+      animation: viewIn 180ms ease;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes viewIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Page Header */
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .page-title {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .page-desc {
+      margin: 5px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      max-width: 64ch;
+    }
+
+    .page-header-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      transition: background 130ms ease, border-color 130ms ease, color 130ms ease;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .btn-sm {
+      height: 29px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: #1B2342;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--ink);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--canvas);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--danger);
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--danger-soft);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #FFFFFF;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #B91C1C;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.4;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-dot::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge-neutral {
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border-color: var(--border);
+    }
+
+    .badge-accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(124, 42, 232, 0.18);
+    }
+
+    .badge-success {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: rgba(21, 128, 61, 0.2);
+    }
+
+    .badge-warning {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border-color: rgba(180, 83, 9, 0.22);
+    }
+
+    .badge-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(220, 38, 38, 0.22);
+    }
+
+    /* Architectural Hairline Metric Ribbon */
+    .kpi-ribbon {
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-cell {
+      background: var(--surface);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    .kpi-delta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--success);
+      background: var(--success-soft);
+      padding: 1px 6px;
+      border-radius: 99px;
+    }
+
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .kpi-sub {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 260ms ease;
+    }
+
+    /* Overview Grid */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .panel-body {
+      padding: 20px;
+    }
+
+    .panel-footer {
+      padding: 13px 20px;
+      border-top: 1px solid var(--border);
+      background: #FAFBFD;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Segmented Filter */
+    .segmented {
+      display: inline-flex;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 4px;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* Usage rows */
+    .usage-summary {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin: 0 0 18px;
+    }
+
+    .usage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .usage-row-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 7px;
+    }
+
+    .usage-row-name {
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .usage-row-num {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .usage-row-num span {
+      color: var(--ink-muted);
+      margin-left: 8px;
+    }
+
+    .quota-note {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .quota-tier-box {
+      border: 1px solid var(--border);
+      background: var(--canvas);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .quota-tier-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 4px;
+    }
+
+    .quota-tier-vals {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      padding: 10px 16px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: #FAFBFD;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 13px;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:hover {
+      background: #FAFBFD;
+    }
+
+    .user-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-monogram {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .user-name-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .user-email-line {
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    /* Form controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .field-help {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      transition: border-color 130ms ease, box-shadow 130ms ease;
+    }
+
+    .input, .select {
+      height: 35px;
+      padding: 0 11px;
+    }
+
+    .textarea {
+      padding: 9px 11px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124, 42, 232, 0.12);
+    }
+
+    .input:disabled, .select:disabled {
+      background: var(--surface-subtle);
+      color: var(--ink-muted);
+      cursor: not-allowed;
+    }
+
+    .select-compact {
+      height: 30px;
+      padding: 0 8px;
+      font-size: 12px;
+      width: auto;
+      min-width: 88px;
+    }
+
+    /* Template Studio — Mode A: Visual Gallery + Mode B: Full-Width 2-Pane Editor */
+    .gallery-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .gallery-toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .gallery-search {
+      position: relative;
+      width: 250px;
+      max-width: 100%;
+    }
+
+    .gallery-search svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .gallery-search .input {
+      padding-left: 31px;
+      height: 34px;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 20px;
+    }
+
+    .tpl-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .tpl-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 8px 22px -12px rgba(15, 20, 41, 0.14);
+    }
+
+    .tpl-card-stage {
+      position: relative;
+      height: 236px;
+      background-color: #F3F5FA;
+      background-image: radial-gradient(circle, #D4DBE8 1px, transparent 1px);
+      background-size: 14px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 22px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .tpl-card-stage-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .tpl-card-stage-top > * {
+      pointer-events: auto;
+    }
+
+    .mini-a4-thumb {
+      width: 176px;
+      min-height: 248px;
+      background: #FFFFFF;
+      border: 1px solid rgba(15, 20, 41, 0.09);
+      border-radius: 2px;
+      box-shadow: 0 10px 24px -8px rgba(15, 20, 41, 0.18), 0 2px 6px rgba(15, 20, 41, 0.05);
+      padding: 13px 14px;
+      transition: transform 180ms ease;
+      --t-accent: #7C2AE8;
+      --t-font: "Inter", sans-serif;
+      font-family: var(--t-font);
+    }
+
+    .tpl-card:hover .mini-a4-thumb {
+      transform: translateY(-4px);
+    }
+
+    .mini-a4-thumb.two-col {
+      padding: 0;
+      display: grid;
+      grid-template-columns: 58px 1fr;
+    }
+
+    .mini-a4-thumb .m-name {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #0F172A;
+      line-height: 1.2;
+    }
+
+    .mini-a4-thumb .m-role {
+      font-size: 5.5px;
+      font-weight: 600;
+      color: var(--t-accent);
+      margin-top: 1.5px;
+    }
+
+    .mini-a4-thumb .m-rule {
+      height: 1.5px;
+      background: var(--t-accent);
+      margin: 5px 0 7px;
+      opacity: 0.85;
+    }
+
+    .mini-a4-thumb .m-sec {
+      font-size: 5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--t-accent);
+      margin: 7px 0 3px;
+    }
+
+    .mini-a4-thumb .m-line {
+      height: 3px;
+      border-radius: 2px;
+      background: #CBD5E1;
+      margin-bottom: 3px;
+    }
+
+    .mini-a4-thumb .m-line.dark {
+      background: #64748B;
+      width: 68%;
+    }
+
+    .mini-a4-thumb .m-line.short {
+      width: 52%;
+    }
+
+    .mini-a4-thumb .m-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2.5px;
+      margin-top: 4px;
+    }
+
+    .mini-a4-thumb .m-pill {
+      height: 6px;
+      width: 26px;
+      border-radius: 2px;
+      background: #E2E8F0;
+    }
+
+    .tpl-card-body {
+      padding: 15px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .tpl-card-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tpl-card-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0;
+      letter-spacing: -0.015em;
+    }
+
+    .tpl-card-desc {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin: 0;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .tpl-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .swatch-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(15, 20, 41, 0.15);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .mini-pill {
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 1.5px 7px;
+      border-radius: 5px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .mini-pill.pro {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(124, 42, 232, 0.18);
+    }
+
+    .tpl-card-foot {
+      padding: 11px 16px;
+      border-top: 1px solid var(--border);
+      background: #FAFBFD;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-toggle-btn {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .status-toggle-btn::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ink-muted);
+    }
+
+    .status-toggle-btn.active {
+      border-color: rgba(21, 128, 61, 0.28);
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .status-toggle-btn.active::before {
+      background: var(--success);
+    }
+
+    /* Mode B: Spacious Full-Width 2-Pane Editor */
+    .studio-editor-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .studio-editor-wrap.active {
+      display: flex;
+    }
+
+    .studio-gallery-wrap {
+      display: block;
+    }
+
+    .studio-gallery-wrap.hidden {
+      display: none;
+    }
+
+    .editor-actionbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .editor-actionbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .editor-actionbar-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+    }
+
+    .editor-actionbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .workbench-2pane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(430px, 1fr) minmax(460px, 1.08fr);
+      min-height: 700px;
+    }
+
+    .editor-pane {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--surface);
+    }
+
+    .editor-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
+      background: #FAFBFD;
+    }
+
+    .editor-tabs-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .editor-tab {
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      padding: 12px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: -1px;
+    }
+
+    .editor-tab:hover {
+      color: var(--ink);
+    }
+
+    .editor-tab.active {
+      color: var(--ink);
+      font-weight: 600;
+      border-bottom-color: var(--accent);
+    }
+
+    .editor-tab-count {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      background: var(--surface-subtle);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .editor-body {
+      padding: 22px 22px 26px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .editor-panel {
+      display: none;
+    }
+
+    .editor-panel.active {
+      display: block;
+    }
+
+    .editor-section-heading {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .form-divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 20px 0;
+    }
+
+    .semver-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .semver-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--canvas);
+      color: var(--ink-secondary);
+    }
+
+    .semver-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .switch-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid var(--border);
+      background: #FAFBFD;
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+    }
+
+    .switch {
+      width: 36px;
+      height: 20px;
+      border-radius: 99px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      position: relative;
+      padding: 0;
+      transition: background 150ms ease, border-color 150ms ease;
+      flex-shrink: 0;
+    }
+
+    .switch.on {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      transition: transform 150ms ease;
+    }
+
+    .switch.on::after {
+      transform: translateX(16px);
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-swatch {
+      width: 38px;
+      height: 35px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .preset-swatches {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    .preset-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 1px rgba(15, 20, 41, 0.18);
+      padding: 0;
+      transition: transform 120ms ease;
+    }
+
+    .preset-dot:hover {
+      transform: scale(1.12);
+    }
+
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .token-bar {
+      border: 1px solid var(--border);
+      background: #FAFBFD;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .token-bar-title {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      margin: 0 0 8px;
+    }
+
+    .token-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .token-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2.5px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+    }
+
+    .token-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .code-surface {
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid #1E274A;
+      background: #0F1429;
+    }
+
+    .code-surface-bar {
+      padding: 8px 12px;
+      background: #171E3A;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #94A3B8;
+    }
+
+    .code-area {
+      width: 100%;
+      min-height: 440px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      padding: 14px 16px;
+      border: 0;
+      background: #0F1429;
+      color: #E2E8F0;
+      resize: vertical;
+      display: block;
+    }
+
+    .code-area:focus {
+      outline: none;
+    }
+
+    /* Large Live A4 Proofing Desk */
+    .preview-pane {
+      display: flex;
+      flex-direction: column;
+      background-color: #EFF2F8;
+      background-image: radial-gradient(circle, #D2D9E6 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .preview-toolbar {
+      height: 45px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preview-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+      min-width: 0;
+    }
+
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .zoom-btn {
+      min-width: 28px;
+      height: 26px;
+      padding: 0 6px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zoom-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .preview-stage {
+      flex: 1;
+      padding: 26px 24px 32px;
+      overflow: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .a4-frame {
+      transform-origin: top center;
+      transition: transform 150ms ease;
+    }
+
+    .a4-sheet {
+      width: 446px;
+      min-height: 630px;
+      background: #FFFFFF;
+      border: 1px solid rgba(15, 20, 41, 0.09);
+      border-radius: 2px;
+      box-shadow: 0 16px 38px -12px rgba(15, 20, 41, 0.2), 0 4px 10px -2px rgba(15, 20, 41, 0.07);
+      padding: 30px 32px;
+      color: #1E293B;
+      --cv-accent: #7C2AE8;
+      --cv-font: "Inter", sans-serif;
+      --cv-scale: 1;
+      --cv-leading: 1.45;
+      --cv-gap: 14px;
+      font-family: var(--cv-font);
+      line-height: var(--cv-leading);
+    }
+
+    .a4-sheet h3 {
+      margin: 0;
+      font-size: calc(19px * var(--cv-scale));
+      color: #0F172A;
+      letter-spacing: -0.02em;
+    }
+
+    .a4-role {
+      font-size: calc(11.5px * var(--cv-scale));
+      font-weight: 600;
+      color: var(--cv-accent);
+      margin-top: 2px;
+    }
+
+    .a4-contact {
+      font-size: calc(9.5px * var(--cv-scale));
+      color: #64748B;
+      margin-top: 6px;
+      padding-bottom: 11px;
+      border-bottom: 2px solid var(--cv-accent);
+    }
+
+    .a4-section {
+      margin-top: var(--cv-gap);
+    }
+
+    .a4-section-title {
+      font-size: calc(9.8px * var(--cv-scale));
+      font-weight: 700;
+      color: var(--cv-accent);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin: 0 0 6px;
+    }
+
+    .a4-p {
+      font-size: calc(9.8px * var(--cv-scale));
+      color: #334155;
+      margin: 0;
+    }
+
+    .a4-item {
+      margin-top: 9px;
+    }
+
+    .a4-item-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: calc(10px * var(--cv-scale));
+      font-weight: 600;
+      color: #0F172A;
+    }
+
+    .a4-item-date {
+      color: #64748B;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    .a4-bullets {
+      margin: 4px 0 0;
+      padding-left: 15px;
+      font-size: calc(9.4px * var(--cv-scale));
+      color: #334155;
+    }
+
+    .a4-bullets li {
+      margin-bottom: 3px;
+    }
+
+    .a4-skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .a4-skill-pill {
+      font-size: calc(8.8px * var(--cv-scale));
+      padding: 2.5px 8px;
+      border-radius: 4px;
+      background: #F1F5F9;
+      color: #1E293B;
+    }
+
+    /* Two-column preview variant */
+    .a4-sheet.layout-two-col {
+      padding: 0;
+      display: grid;
+      grid-template-columns: 148px 1fr;
+    }
+
+    .a4-sheet.layout-two-col .a4-sidebar {
+      background: #0F1429;
+      color: #E2E8F0;
+      padding: 26px 16px;
+    }
+
+    .a4-sheet.layout-two-col .a4-main {
+      padding: 26px 22px;
+    }
+
+    /* Users Toolbar */
+    .ledger-toolbar {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #FAFBFD;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .search-wrap .input {
+      padding-left: 33px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-group .select {
+      width: 132px;
+    }
+
+    .quota-cell {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .quota-top {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .quota-cycle {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      font-weight: 400;
+    }
+
+    .quota-metrics {
+      margin-top: 3px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .role-badge svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+
+    .role-badge.admin {
+      background: #EEF1F9;
+      border-color: #C7D0E4;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .role-badge.admin svg {
+      color: var(--accent);
+    }
+
+    .more-menu-btn {
+      width: 29px;
+      height: 29px;
+      padding: 0;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-xs);
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    .more-menu-btn:hover,
+    .more-menu-btn[aria-expanded="true"] {
+      border-color: var(--border-strong);
+      background: var(--canvas);
+      color: var(--ink);
+    }
+
+    .row-menu-popover {
+      display: none;
+      position: fixed;
+      z-index: 45;
+      width: 236px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px;
+      box-shadow: var(--shadow-modal);
+    }
+
+    .row-menu-popover.open {
+      display: block;
+      animation: viewIn 110ms ease;
+    }
+
+    .row-menu-section-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      padding: 6px 9px 4px;
+    }
+
+    .row-menu-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      border-radius: 6px;
+      padding: 7px 9px;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+      transition: background 110ms ease, color 110ms ease;
+    }
+
+    .row-menu-item svg {
+      width: 14px;
+      height: 14px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      color: var(--ink-secondary);
+    }
+
+    .row-menu-item:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .row-menu-item.danger {
+      color: var(--danger);
+    }
+
+    .row-menu-item.danger svg {
+      color: var(--danger);
+    }
+
+    .row-menu-item.danger:hover:not(:disabled) {
+      background: var(--danger-soft);
+    }
+
+    .row-menu-item:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .row-menu-sub {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      margin-top: 1px;
+      line-height: 1.3;
+    }
+
+    .row-menu-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 5px 4px;
+    }
+
+    .modal-warning-box {
+      border: 1px solid rgba(180, 83, 9, 0.28);
+      background: var(--warning-soft);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .pagination-bar {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: #FAFBFD;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    /* Banner & Toast */
+    .feedback-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(21, 128, 61, 0.25);
+      background: var(--success-soft);
+      color: var(--success);
+      font-size: 12.5px;
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+
+    .feedback-banner.visible {
+      display: flex;
+    }
+
+    .toast-host {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: var(--shadow-modal);
+      animation: viewIn 160ms ease;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 20, 41, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-modal);
+      overflow: hidden;
+      animation: viewIn 150ms ease;
+    }
+
+    .modal-head {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .modal-desc {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin: 4px 0 0;
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-summary-box {
+      border: 1px solid var(--border);
+      background: var(--canvas);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .modal-danger-box {
+      border: 1px solid rgba(220, 38, 38, 0.25);
+      background: var(--danger-soft);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      font-size: 12px;
+    }
+
+    .modal-danger-box ul {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      color: var(--ink-secondary);
+    }
+
+    .modal-foot {
+      padding: 13px 20px;
+      border-top: 1px solid var(--border);
+      background: #FAFBFD;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Mobile Drawer Backdrop */
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 20, 41, 0.45);
+      z-index: 25;
+    }
+
+    @media (max-width: 1140px) {
+      .workbench-2pane {
+        grid-template-columns: 1fr;
+      }
+      .editor-pane {
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    @media (max-width: 980px) {
+      .rail {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+        transition: transform 180ms ease;
+      }
+      .rail.open {
+        transform: translateX(0);
+      }
+      .drawer-backdrop.open {
+        display: block;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+      .kpi-ribbon {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .overview-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        padding: 0 16px;
+      }
+      .main-container {
+        padding: 20px 16px 40px;
+      }
+      .kpi-ribbon {
+        grid-template-columns: 1fr;
+      }
+      .form-grid-2, .form-grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .preview-banner-chip {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleMobileRail(false)"></div>
+
+  <div class="shell">
+    <!-- Left Studio Rail -->
+    <aside class="rail" id="adminRail" aria-label="Admin console navigation">
+      <div>
+        <div class="rail-brand">
+          <a href="#overview" class="brand-lockup" onclick="switchView('overview'); return false;">
+            <svg width="28" height="28" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="#1E274A" stroke="rgba(255,255,255,0.14)" stroke-width="2" />
+              <path d="M27 72V35C27 28.5 34.5 25 39.5 29.5L65 55.5C68.5 59 66 72 60.5 72C57.5 72 55 70.5 52.5 68L39 54V72C39 74.5 37 76 34.5 76H31.5C29 76 27 74.5 27 72Z" fill="#FFFFFF" />
+              <path d="M58 26H68.5C71.5 26 73 28 73 30.5V56.5L58 41.5V26Z" fill="#FFFFFF" />
+              <path d="M58 27L73 42V58.5L58 43.5V27Z" fill="#7C2AE8" />
+            </svg>
+            <span class="brand-wordmark">Nex<span>CV</span></span>
+          </a>
+          <span class="brand-pill">Admin</span>
+        </div>
+
+        <div class="rail-body">
+          <div>
+            <p class="rail-group-label">Console</p>
+            <nav class="rail-nav" aria-label="Admin sections">
+              <button type="button" class="rail-link active" data-view="overview" onclick="switchView('overview')">
+                <span class="rail-link-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                  Overview
+                </span>
+              </button>
+              <button type="button" class="rail-link" data-view="templates" onclick="switchView('templates')">
+                <span class="rail-link-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></svg>
+                  Template Studio
+                </span>
+                <span class="rail-count" id="railTemplateCount">5</span>
+              </button>
+              <button type="button" class="rail-link" data-view="users" onclick="switchView('users')">
+                <span class="rail-link-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  User Directory
+                </span>
+                <span class="rail-count" id="railUserCount">6</span>
+              </button>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail-footer">
+        <div class="rail-operator">
+          <div class="operator-avatar">K</div>
+          <div class="operator-meta">
+            <p class="operator-name">Kavinda Perera</p>
+            <p class="operator-email">admin@nexcv.studio</p>
+          </div>
+        </div>
+        <a href="#studio" class="rail-back" onclick="showToast('Returns to /dashboard in the live app'); return false;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          Return to Studio
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" aria-label="Open menu" onclick="toggleMobileRail(true)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+          <div class="breadcrumb">
+            <span>Admin console</span>
+            <span class="sep">/</span>
+            <span class="current" id="breadcrumbCurrent">Platform overview</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="preview-banner-chip"><span class="preview-dot"></span> Interactive UI Preview</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="switchView('templates'); startCreateTemplate();">New template</button>
+        </div>
+      </header>
+
+      <main class="main-container">
+        <!-- ===================== VIEW 1: OVERVIEW ===================== -->
+        <section class="view active" id="view-overview" aria-label="Platform overview">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Platform overview</h1>
+              <p class="page-desc">Account totals, subscription mix, monthly metered usage, and recent registrations.</p>
+            </div>
+            <div class="page-header-meta">
+              <span>Billing cycle</span>
+              <span class="badge badge-neutral mono">2026-12</span>
+            </div>
+          </div>
+
+          <!-- Architectural 4-column Hairline KPI Ribbon -->
+          <div class="kpi-ribbon" role="region" aria-label="Platform key metrics">
+            <div class="kpi-cell">
+              <div class="kpi-top">
+                <p class="kpi-label">Total users</p>
+                <span class="kpi-delta">+12%</span>
+              </div>
+              <div class="kpi-value-row">
+                <p class="kpi-value" id="kpiTotalUsers">1,284</p>
+              </div>
+              <div class="kpi-sub">
+                <span><strong class="mono" style="color:var(--ink)">1,271</strong> active</span>
+                <span><strong class="mono" style="color:var(--danger)">13</strong> suspended</span>
+              </div>
+            </div>
+
+            <div class="kpi-cell">
+              <div class="kpi-top">
+                <p class="kpi-label">Plan mix</p>
+              </div>
+              <div class="kpi-value-row">
+                <p class="kpi-value">24%</p>
+                <span style="font-size:12px;color:var(--ink-secondary);font-weight:500;">Pro share</span>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar-fill" style="width:24%;background:var(--accent);"></div>
+              </div>
+              <div class="kpi-sub">
+                <span>Free <strong class="mono" style="color:var(--ink)">976</strong></span>
+                <span>Pro <strong class="mono" style="color:var(--accent)">308</strong></span>
+              </div>
+            </div>
+
+            <div class="kpi-cell">
+              <div class="kpi-top">
+                <p class="kpi-label">Saved CVs</p>
+                <span class="kpi-delta">+18%</span>
+              </div>
+              <div class="kpi-value-row">
+                <p class="kpi-value">4,912</p>
+              </div>
+              <div class="kpi-sub">
+                <span><strong class="mono" style="color:var(--ink)">3.8</strong> average per user</span>
+              </div>
+            </div>
+
+            <div class="kpi-cell">
+              <div class="kpi-top">
+                <p class="kpi-label">Templates</p>
+              </div>
+              <div class="kpi-value-row">
+                <p class="kpi-value" id="kpiTemplatesTotal">5</p>
+              </div>
+              <div class="kpi-sub">
+                <span><strong class="mono" style="color:var(--success)" id="kpiTemplatesActive">4</strong> active</span>
+                <span><strong class="mono" style="color:var(--ink-muted)" id="kpiTemplatesInactive">1</strong> inactive</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="overview-grid">
+            <!-- Monthly Usage Panel -->
+            <section class="panel" aria-label="Monthly usage breakdown">
+              <div class="panel-header">
+                <h2 class="panel-title">Monthly usage</h2>
+                <div class="segmented" role="group" aria-label="Usage tier scope">
+                  <button type="button" class="active" onclick="setUsageScope('all', this)">All</button>
+                  <button type="button" onclick="setUsageScope('pro', this)">Pro</button>
+                  <button type="button" onclick="setUsageScope('free', this)">Free</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <p class="usage-summary">
+                  <strong class="mono" style="color:var(--ink)" id="usageTotalLabel">14,620</strong> total metered actions recorded this cycle.
+                </p>
+
+                <div class="usage-list" id="usageBarsContainer"></div>
+
+                <div class="quota-note">
+                  <div class="quota-tier-box">
+                    <p class="quota-tier-title">Free plan limits / mo</p>
+                    <p class="quota-tier-vals">5 PDF &bull; 10 Sum &bull; 15 Bul</p>
+                  </div>
+                  <div class="quota-tier-box">
+                    <p class="quota-tier-title">Pro plan limits / mo</p>
+                    <p class="quota-tier-vals">100 PDF &bull; 200 Sum &bull; 300 Bul</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Recent Signups Ledger -->
+            <section class="panel" aria-label="Recent signups">
+              <div class="panel-header">
+                <h2 class="panel-title">Recent signups</h2>
+                <span class="mono" style="font-size:12px;color:var(--ink-secondary);">5 latest</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Account</th>
+                      <th>Plan</th>
+                      <th>Status</th>
+                      <th class="text-right">Joined</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentSignupsBody"></tbody>
+                </table>
+              </div>
+              <div class="panel-footer">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="switchView('templates')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  Open Template Studio
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="switchView('users')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                  Manage Users
+                </button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ===================== VIEW 2: TEMPLATE STUDIO ===================== -->
+        <section class="view" id="view-templates" aria-label="Template Studio">
+          <!-- MODE A: VISUAL GALLERY CARDS -->
+          <div class="studio-gallery-wrap" id="studioGalleryWrap">
+            <div class="page-header">
+              <div>
+                <h1 class="page-title">Template Studio</h1>
+                <p class="page-desc">Browse published A4 resume templates, toggle catalog availability, or open any template in the studio editor.</p>
+              </div>
+              <div class="page-header-meta">
+                <strong class="mono" style="color:var(--ink)" id="studioInViewCount">5</strong>
+                <span>in view</span>
+                <span style="color:var(--border-strong)">/</span>
+                <strong class="mono" style="color:var(--success)" id="studioActiveCount">4</strong>
+                <span>active</span>
+              </div>
+            </div>
+
+            <div class="gallery-toolbar">
+              <div class="gallery-toolbar-left">
+                <div class="gallery-search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <input id="tplSearchInput" class="input" type="search" placeholder="Search templates..." oninput="renderGallery()" />
+                </div>
+                <div class="segmented" role="group" aria-label="Filter templates by status">
+                  <button type="button" class="active" data-tpl-filter="all" onclick="setTemplateFilter('all', this)">All</button>
+                  <button type="button" data-tpl-filter="active" onclick="setTemplateFilter('active', this)">Active</button>
+                  <button type="button" data-tpl-filter="inactive" onclick="setTemplateFilter('inactive', this)">Inactive</button>
+                </div>
+                <select id="tplCategoryFilter" class="select select-compact" style="height:34px;" aria-label="Filter by category" onchange="renderGallery()">
+                  <option value="all">All categories</option>
+                  <option value="ats">ATS</option>
+                  <option value="modern">Modern</option>
+                  <option value="tech">Tech</option>
+                  <option value="executive">Executive</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-accent" onclick="startCreateTemplate()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+                New template
+              </button>
+            </div>
+
+            <div class="gallery-grid" id="templateGalleryGrid"></div>
+          </div>
+
+          <!-- MODE B: SPACIOUS FULL-WIDTH 2-PANE EDITOR -->
+          <div class="studio-editor-wrap" id="studioEditorWrap">
+            <div class="editor-actionbar">
+              <div class="editor-actionbar-left">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="requestBackToGallery()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                  All templates
+                </button>
+                <div class="editor-actionbar-divider"></div>
+                <div style="min-width:0;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <h2 id="editorHeading" style="font-family:var(--font-display);font-size:16px;font-weight:700;margin:0;color:var(--ink);">Classic Minimal</h2>
+                    <span id="editorStatusBadge" class="badge badge-success badge-dot">Active</span>
+                    <span id="editorDirtyBadge" class="badge badge-warning badge-dot" style="display:none;">Unsaved changes</span>
+                  </div>
+                  <p id="editorSubMeta" class="mono" style="font-size:11.5px;color:var(--ink-secondary);margin:2px 0 0;">classic-minimal &bull; v1.2.0</p>
+                </div>
+              </div>
+
+              <div class="editor-actionbar-right">
+                <select id="quickTemplateSwitch" class="select select-compact" aria-label="Switch template" onchange="requestQuickSwitch(this.value)"></select>
+                <button type="button" class="btn btn-danger-ghost btn-sm" id="btnDeleteTemplate" onclick="openDeleteTemplateModal()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  Delete
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnDiscardDraft" onclick="discardTemplateChanges()" disabled>Discard</button>
+                <button type="button" class="btn btn-accent btn-sm" id="btnSaveDraft" onclick="saveTemplateChanges()" disabled>Save changes</button>
+              </div>
+            </div>
+
+            <div class="workbench-2pane">
+              <!-- Left Pane: Spacious Editor -->
+              <section class="editor-pane" aria-label="Template editor">
+                <div class="editor-tabs" role="tablist">
+                  <div class="editor-tabs-list">
+                    <button type="button" class="editor-tab active" data-ed-tab="details" onclick="switchEditorTab('details')">Details &amp; Tokens</button>
+                    <button type="button" class="editor-tab" data-ed-tab="html" onclick="switchEditorTab('html')">HTML <span class="editor-tab-count" id="htmlLineCount">24L</span></button>
+                    <button type="button" class="editor-tab" data-ed-tab="css" onclick="switchEditorTab('css')">CSS <span class="editor-tab-count" id="cssLineCount">19L</span></button>
+                  </div>
+                </div>
+
+                <div class="editor-body">
+                  <!-- Details & Tokens Tab -->
+                  <div class="editor-panel active" id="ed-panel-details">
+                    <p class="editor-section-heading">Template metadata</p>
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label for="tplName">Template name</label>
+                        <input id="tplName" class="input" type="text" oninput="updateDraftField('name', this.value)" />
+                      </div>
+                      <div class="field">
+                        <label for="tplSlug">Slug</label>
+                        <input id="tplSlug" class="input mono" type="text" oninput="updateDraftField('slug', this.value)" />
+                        <p class="field-help" id="slugHelper">Locked after creation to preserve saved CV links.</p>
+                      </div>
+                    </div>
+
+                    <div class="field" style="margin-bottom:14px;">
+                      <label for="tplDesc">Description</label>
+                      <textarea id="tplDesc" class="textarea" rows="2" oninput="updateDraftField('description', this.value)"></textarea>
+                    </div>
+
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label for="tplCategory">Category</label>
+                        <select id="tplCategory" class="select" onchange="updateDraftField('category', this.value)">
+                          <option value="ats">ATS</option>
+                          <option value="modern">Modern</option>
+                          <option value="tech">Tech</option>
+                          <option value="executive">Executive</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="tplTier">Tier</label>
+                        <select id="tplTier" class="select" onchange="updateDraftField('tier', this.value)">
+                          <option value="free">Free</option>
+                          <option value="pro">Pro</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label for="tplVersion">Version</label>
+                        <input id="tplVersion" class="input mono" type="text" oninput="updateDraftField('version', this.value)" />
+                        <div class="semver-row">
+                          <button type="button" class="semver-btn" onclick="bumpVersion('patch')">+Patch</button>
+                          <button type="button" class="semver-btn" onclick="bumpVersion('minor')">+Minor</button>
+                          <button type="button" class="semver-btn" onclick="bumpVersion('major')">+Major</button>
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label>Catalog visibility</label>
+                        <div class="switch-box">
+                          <div>
+                            <div id="visTitle" style="font-size:12.5px;font-weight:600;color:var(--ink);">Active in catalog</div>
+                            <div id="visDesc" style="font-size:11px;color:var(--ink-secondary);">Visible to builder users.</div>
+                          </div>
+                          <button type="button" role="switch" id="tplActiveSwitch" class="switch on" aria-checked="true" aria-label="Publish template in catalog" onclick="toggleDraftActive()"></button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <hr class="form-divider" />
+                    <p class="editor-section-heading">Default design tokens</p>
+
+                    <div class="form-grid-2">
+                      <div class="field">
+                        <label for="tplAccentHex">Accent color</label>
+                        <div class="color-row">
+                          <input id="tplAccentColor" class="color-swatch" type="color" oninput="updateDesignToken('accentColor', this.value.toUpperCase())" />
+                          <input id="tplAccentHex" class="input mono" type="text" maxlength="7" oninput="updateDesignToken('accentColor', this.value)" />
+                        </div>
+                        <div class="preset-swatches" aria-label="Quick accent presets">
+                          <button type="button" class="preset-dot" style="background:#7C2AE8" title="#7C2AE8" onclick="updateDesignToken('accentColor', '#7C2AE8')"></button>
+                          <button type="button" class="preset-dot" style="background:#2563EB" title="#2563EB" onclick="updateDesignToken('accentColor', '#2563EB')"></button>
+                          <button type="button" class="preset-dot" style="background:#0F1429" title="#0F1429" onclick="updateDesignToken('accentColor', '#0F1429')"></button>
+                          <button type="button" class="preset-dot" style="background:#0D9488" title="#0D9488" onclick="updateDesignToken('accentColor', '#0D9488')"></button>
+                          <button type="button" class="preset-dot" style="background:#B45309" title="#B45309" onclick="updateDesignToken('accentColor', '#B45309')"></button>
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label for="tplFont">Font family</label>
+                        <select id="tplFont" class="select" onchange="updateDesignToken('fontFamily', this.value)">
+                          <option value="Inter">Inter</option>
+                          <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                          <option value="Merriweather">Merriweather</option>
+                          <option value="JetBrains Mono">JetBrains Mono</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="form-grid-3">
+                      <div class="field">
+                        <div class="slider-label-row">
+                          <label for="tplScale">Font scale</label>
+                          <span class="mono" style="color:var(--ink-secondary);" id="lblScale">100%</span>
+                        </div>
+                        <input id="tplScale" type="range" min="0.85" max="1.2" step="0.05" oninput="updateDesignToken('fontScale', parseFloat(this.value))" />
+                      </div>
+                      <div class="field">
+                        <div class="slider-label-row">
+                          <label for="tplLeading">Line height</label>
+                          <span class="mono" style="color:var(--ink-secondary);" id="lblLeading">1.45</span>
+                        </div>
+                        <input id="tplLeading" type="range" min="1.2" max="1.8" step="0.05" oninput="updateDesignToken('lineHeight', parseFloat(this.value))" />
+                      </div>
+                      <div class="field">
+                        <div class="slider-label-row">
+                          <label for="tplGap">Section gap</label>
+                          <span class="mono" style="color:var(--ink-secondary);" id="lblGap">14px</span>
+                        </div>
+                        <input id="tplGap" type="range" min="8" max="24" step="2" oninput="updateDesignToken('sectionGap', parseInt(this.value, 10))" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- HTML Tab -->
+                  <div class="editor-panel" id="ed-panel-html">
+                    <div class="token-bar">
+                      <p class="token-bar-title">Template tokens — click to insert at cursor</p>
+                      <div class="token-chips">
+                        <button type="button" class="token-chip" onclick="insertToken('tplHtmlCode', '{{personal.fullName}}')">{{personal.fullName}}</button>
+                        <button type="button" class="token-chip" onclick="insertToken('tplHtmlCode', '{{personal.headline}}')">{{personal.headline}}</button>
+                        <button type="button" class="token-chip" onclick="insertToken('tplHtmlCode', '{{summary}}')">{{summary}}</button>
+                        <button type="button" class="token-chip" onclick="insertToken('tplHtmlCode', '{{#experience}}...{{/experience}}')">{{#experience}}</button>
+                        <button type="button" class="token-chip" onclick="insertToken('tplHtmlCode', '{{#skills}}...{{/skills}}')">{{#skills}}</button>
+                      </div>
+                    </div>
+                    <div class="code-surface">
+                      <div class="code-surface-bar">
+                        <span>template.html</span>
+                        <span>Mustache markup</span>
+                      </div>
+                      <textarea id="tplHtmlCode" class="code-area" spellcheck="false" oninput="updateDraftField('html', this.value)"></textarea>
+                    </div>
+                  </div>
+
+                  <!-- CSS Tab -->
+                  <div class="editor-panel" id="ed-panel-css">
+                    <div class="token-bar">
+                      <p class="token-bar-title">Design CSS variables — click to insert at cursor</p>
+                      <div class="token-chips">
+                        <button type="button" class="token-chip" onclick="insertToken('tplCssCode', 'var(--cv-accent)')">var(--cv-accent)</button>
+                        <button type="button" class="token-chip" onclick="insertToken('tplCssCode', 'var(--cv-font-family)')">var(--cv-font-family)</button>
+                        <button type="button" class="token-chip" onclick="insertToken('tplCssCode', 'var(--cv-font-scale)')">var(--cv-font-scale)</button>
+                        <button type="button" class="token-chip" onclick="insertToken('tplCssCode', 'var(--cv-line-height)')">var(--cv-line-height)</button>
+                        <button type="button" class="token-chip" onclick="insertToken('tplCssCode', 'var(--cv-section-gap)')">var(--cv-section-gap)</button>
+                      </div>
+                    </div>
+                    <div class="code-surface">
+                      <div class="code-surface-bar">
+                        <span>template.css</span>
+                        <span>Scoped A4 styles</span>
+                      </div>
+                      <textarea id="tplCssCode" class="code-area" spellcheck="false" oninput="updateDraftField('css', this.value)"></textarea>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Right Pane: Large Live A4 Proofing Stage -->
+              <section class="preview-pane" aria-label="Live A4 preview">
+                <div class="preview-toolbar">
+                  <div class="preview-title">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span id="previewTemplateName" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Classic Minimal</span>
+                    <span class="badge badge-neutral mono" style="padding:0 6px;font-size:10.5px;">A4 · 210×297mm</span>
+                  </div>
+                  <div class="zoom-controls">
+                    <button type="button" class="zoom-btn" aria-label="Zoom out" onclick="adjustZoom(-0.1)">−</button>
+                    <span class="mono" id="zoomLabel" style="font-size:11.5px;width:40px;text-align:center;color:var(--ink-secondary);">100%</span>
+                    <button type="button" class="zoom-btn" aria-label="Zoom in" onclick="adjustZoom(0.1)">+</button>
+                    <button type="button" class="zoom-btn" aria-label="Reset zoom" onclick="resetZoom()">Fit</button>
+                  </div>
+                </div>
+                <div class="preview-stage">
+                  <div class="a4-frame" id="a4Frame">
+                    <div class="a4-sheet" id="a4Sheet"></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== VIEW 3: USER DIRECTORY ===================== -->
+        <section class="view" id="view-users" aria-label="User directory">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">User directory</h1>
+              <p class="page-desc">Manage accounts, role and plan assignments, monthly quotas, and access status.</p>
+            </div>
+            <div class="page-header-meta">
+              <span>Matching accounts</span>
+              <span class="badge badge-neutral mono" id="matchingUsersCount">6</span>
+            </div>
+          </div>
+
+          <div class="feedback-banner" id="usersBanner" role="status">
+            <span id="usersBannerText"></span>
+            <button type="button" class="btn btn-ghost btn-sm" style="height:24px;padding:0 6px;color:inherit;" onclick="hideUsersBanner()">Dismiss</button>
+          </div>
+
+          <section class="panel" aria-label="User accounts ledger">
+            <div class="ledger-toolbar">
+              <div class="search-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="userSearchInput" class="input" type="search" placeholder="Search by name or email..." oninput="renderUsersTable()" />
+              </div>
+              <div class="filter-group">
+                <select id="filterRole" class="select" aria-label="Filter by role" onchange="renderUsersTable()">
+                  <option value="all">All roles</option>
+                  <option value="user">User</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <select id="filterPlan" class="select" aria-label="Filter by plan" onchange="renderUsersTable()">
+                  <option value="all">All plans</option>
+                  <option value="free">Free</option>
+                  <option value="pro">Pro</option>
+                </select>
+                <select id="filterStatus" class="select" aria-label="Filter by status" onchange="renderUsersTable()">
+                  <option value="all">All statuses</option>
+                  <option value="active">Active</option>
+                  <option value="suspended">Suspended</option>
+                </select>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnClearUserFilters" style="display:none;" onclick="clearUserFilters()">Clear filters</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table style="min-width:920px;">
+                <thead>
+                  <tr>
+                    <th>Account</th>
+                    <th>Role</th>
+                    <th>Plan</th>
+                    <th>Status</th>
+                    <th>CVs &amp; monthly quota</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <span class="mono" id="usersShowingText">Showing 1–6 of 6</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" class="btn btn-secondary btn-sm" disabled>Previous</button>
+                <span class="mono">Page 1 of 1</span>
+                <button type="button" class="btn btn-secondary btn-sm" disabled>Next</button>
+              </div>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="modalTitle">Confirm action</h3>
+        <p class="modal-desc" id="modalDesc"></p>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <div class="row-menu-popover" id="rowMenuPopover" role="menu" aria-label="User actions"></div>
+  <div class="toast-host" id="toastHost" aria-live="polite"></div>
+
+  <script>
+    /* ===================== MOCK DATA (Matches NexCV Contracts) ===================== */
+    const USAGE_DATA = {
+      all: { total: 14620, pdf: 6280, summary: 4510, bullets: 3830 },
+      pro: { total: 10940, pdf: 4820, summary: 3420, bullets: 2700 },
+      free: { total: 3680, pdf: 1460, summary: 1090, bullets: 1130 }
+    };
+
+    let templates = [
+      {
+        slug: 'classic-minimal',
+        name: 'Classic Minimal',
+        description: 'Clean single-column ATS resume with crisp typographic hierarchy.',
+        category: 'ats',
+        tier: 'free',
+        version: '1.2.0',
+        isActive: true,
+        twoCol: false,
+        defaultDesign: { accentColor: '#2563EB', fontFamily: 'Inter', fontScale: 1.0, lineHeight: 1.45, sectionGap: 12 },
+        html: '<header class="cv-head">\n  <h1>{{personal.fullName}}</h1>\n  <p class="role">{{personal.headline}}</p>\n</header>\n<section class="summary">{{summary}}</section>\n{{#experience}}\n  <article class="exp-item">...</article>\n{{/experience}}',
+        css: '.cv-head { border-bottom: 1.5px solid var(--cv-accent); }\n.role { color: var(--cv-accent); font-weight: 600; }\nsection { margin-top: var(--cv-section-gap); }'
+      },
+      {
+        slug: 'modern-two-column',
+        name: 'Modern Two-Column',
+        description: 'Dark editorial sidebar paired with a structured experience column.',
+        category: 'modern',
+        tier: 'pro',
+        version: '2.0.1',
+        isActive: true,
+        twoCol: true,
+        defaultDesign: { accentColor: '#7C2AE8', fontFamily: 'Plus Jakarta Sans', fontScale: 1.0, lineHeight: 1.45, sectionGap: 12 },
+        html: '<div class="cv-grid">\n  <aside class="sb">{{personal.fullName}}</aside>\n  <main class="body">{{summary}}</main>\n</div>',
+        css: '.cv-grid { display: grid; grid-template-columns: 32% 1fr; }\n.sb { background: #0F1429; color: #fff; }'
+      },
+      {
+        slug: 'executive-serif',
+        name: 'Executive Serif',
+        description: 'Refined editorial serif layout crafted for leadership roles.',
+        category: 'executive',
+        tier: 'pro',
+        version: '1.4.0',
+        isActive: true,
+        twoCol: false,
+        defaultDesign: { accentColor: '#0F1429', fontFamily: 'Merriweather', fontScale: 0.95, lineHeight: 1.55, sectionGap: 14 },
+        html: '<article class="exec-sheet">\n  <h1>{{personal.fullName}}</h1>\n  <p>{{summary}}</p>\n</article>',
+        css: '.exec-sheet { font-family: var(--cv-font-family); line-height: var(--cv-line-height); }'
+      },
+      {
+        slug: 'technical-clean',
+        name: 'Technical Clean',
+        description: 'Compact engineering resume emphasizing stack, projects, and metrics.',
+        category: 'tech',
+        tier: 'free',
+        version: '1.1.0',
+        isActive: true,
+        twoCol: false,
+        defaultDesign: { accentColor: '#0D9488', fontFamily: 'JetBrains Mono', fontScale: 0.9, lineHeight: 1.4, sectionGap: 10 },
+        html: '<div class="tech-cv">\n  <h1>{{personal.fullName}}</h1>\n  <div class="skills">{{#skills}}<span>{{.}}</span>{{/skills}}</div>\n</div>',
+        css: '.tech-cv h1 { color: var(--cv-accent); }'
+      },
+      {
+        slug: 'compact-ats',
+        name: 'Compact ATS Draft',
+        description: 'High-density one-page resume draft pending final review.',
+        category: 'ats',
+        tier: 'free',
+        version: '0.9.0',
+        isActive: false,
+        twoCol: false,
+        defaultDesign: { accentColor: '#4E5874', fontFamily: 'Inter', fontScale: 0.9, lineHeight: 1.35, sectionGap: 8 },
+        html: '<main class="ats-compact">\n  <h1>{{personal.fullName}}</h1>\n</main>',
+        css: '.ats-compact { font-size: calc(10pt * var(--cv-font-scale)); }'
+      }
+    ];
+
+    let users = [
+      { id: 'u1', name: 'Kavinda Perera', email: 'admin@nexcv.studio', role: 'admin', plan: 'pro', isSuspended: false, isSelf: true, createdAt: 'Nov 12, 2026', cvCount: 6, quota: { monthKey: '2026-12', pdf: 14, summary: 19, bullets: 28 } },
+      { id: 'u2', name: 'Nethmi Fernando', email: 'nethmi.f@gmail.com', role: 'user', plan: 'pro', isSuspended: false, isSelf: false, createdAt: 'Dec 28, 2026', cvCount: 9, quota: { monthKey: '2026-12', pdf: 22, summary: 41, bullets: 64 } },
+      { id: 'u3', name: 'Dilshan Jayawardena', email: 'dilshan.dev@outlook.com', role: 'user', plan: 'free', isSuspended: false, isSelf: false, createdAt: 'Dec 26, 2026', cvCount: 3, quota: { monthKey: '2026-12', pdf: 4, summary: 8, bullets: 12 } },
+      { id: 'u4', name: 'Amaya Senanayake', email: 'amaya.s@company.lk', role: 'user', plan: 'pro', isSuspended: false, isSelf: false, createdAt: 'Dec 22, 2026', cvCount: 11, quota: { monthKey: '2026-12', pdf: 35, summary: 52, bullets: 91 } },
+      { id: 'u5', name: 'Tharindu Silva', email: 'tharindu.silva@mail.com', role: 'user', plan: 'free', isSuspended: true, isSelf: false, createdAt: 'Dec 18, 2026', cvCount: 2, quota: { monthKey: '2026-12', pdf: 5, summary: 10, bullets: 15 } },
+      { id: 'u6', name: 'Hiruni Wijesinghe', email: 'hiruni.w@studio.io', role: 'admin', plan: 'pro', isSuspended: false, isSelf: false, createdAt: 'Dec 04, 2026', cvCount: 4, quota: { monthKey: '2026-12', pdf: 7, summary: 12, bullets: 18 } }
+    ];
+
+    let templateFilter = 'all';
+    let editorMode = 'edit';
+    let selectedSlug = templates[0].slug;
+    let draft = cloneObj(templates[0]);
+    let baseline = cloneObj(templates[0]);
+    let zoomLevel = 1;
+
+    function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
+
+    function showToast(msg) {
+      const host = document.getElementById('toastHost');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      host.appendChild(el);
+      setTimeout(() => { el.remove(); }, 2800);
+    }
+
+    function toggleMobileRail(open) {
+      document.getElementById('adminRail').classList.toggle('open', open);
+      document.getElementById('drawerBackdrop').classList.toggle('open', open);
+    }
+
+    /* ===================== NAVIGATION ===================== */
+    const BREADCRUMB_TITLES = {
+      overview: 'Platform overview',
+      templates: 'Template Studio',
+      users: 'User directory'
+    };
+
+    function switchView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + viewId).classList.add('active');
+      document.querySelectorAll('.rail-link').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewId);
+      });
+      if (viewId === 'templates') {
+        setStudioSubView('gallery');
+        renderGallery();
+      } else {
+        document.getElementById('breadcrumbCurrent').textContent = BREADCRUMB_TITLES[viewId];
+      }
+      toggleMobileRail(false);
+    }
+
+    /* ===================== OVERVIEW ===================== */
+    function setUsageScope(scope, btnEl) {
+      btnEl.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+      const data = USAGE_DATA[scope];
+      document.getElementById('usageTotalLabel').textContent = data.total.toLocaleString();
+      const rows = [
+        { label: 'PDF exports', count: data.pdf, color: 'var(--accent)' },
+        { label: 'AI summaries', count: data.summary, color: 'var(--ink)' },
+        { label: 'AI bullets', count: data.bullets, color: 'var(--ink-secondary)' }
+      ];
+      const container = document.getElementById('usageBarsContainer');
+      container.innerHTML = rows.map(r => {
+        const pct = Math.round((r.count / data.total) * 100);
+        return `
+          <div>
+            <div class="usage-row-head">
+              <span class="usage-row-name">${r.label}</span>
+              <span class="usage-row-num">${r.count.toLocaleString()}<span>${pct}%</span></span>
+            </div>
+            <div class="bar-track" style="margin-top:0;">
+              <div class="bar-fill" style="width:${pct}%;background:${r.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRecentSignups() {
+      const tbody = document.getElementById('recentSignupsBody');
+      tbody.innerHTML = users.slice(0, 5).map(u => `
+        <tr>
+          <td>
+            <div class="user-cell">
+              <div class="user-monogram">${u.name[0]}</div>
+              <div>
+                <div class="user-name-line">${u.name}</div>
+                <div class="user-email-line">${u.email}</div>
+              </div>
+            </div>
+          </td>
+          <td><span class="badge ${u.plan === 'pro' ? 'badge-accent' : 'badge-neutral'}">${u.plan === 'pro' ? 'Pro' : 'Free'}</span></td>
+          <td><span class="badge badge-dot ${u.isSuspended ? 'badge-danger' : 'badge-success'}">${u.isSuspended ? 'Suspended' : 'Active'}</span></td>
+          <td class="text-right mono" style="font-size:12px;color:var(--ink-secondary);">${u.createdAt}</td>
+        </tr>
+      `).join('');
+    }
+
+    function syncCounts() {
+      const activeTpls = templates.filter(t => t.isActive).length;
+      document.getElementById('railTemplateCount').textContent = templates.length;
+      document.getElementById('railUserCount').textContent = users.length;
+      document.getElementById('kpiTemplatesTotal').textContent = templates.length;
+      document.getElementById('kpiTemplatesActive').textContent = activeTpls;
+      document.getElementById('kpiTemplatesInactive').textContent = templates.length - activeTpls;
+    }
+
+    /* ===================== TEMPLATE STUDIO (GALLERY + 2-PANE EDITOR) ===================== */
+    let studioSubView = 'gallery'; // 'gallery' | 'editor'
+
+    function setStudioSubView(mode) {
+      studioSubView = mode;
+      document.getElementById('studioGalleryWrap').classList.toggle('hidden', mode === 'editor');
+      document.getElementById('studioEditorWrap').classList.toggle('active', mode === 'editor');
+      if (mode === 'gallery') {
+        document.getElementById('breadcrumbCurrent').textContent = 'Template Studio';
+      } else {
+        document.getElementById('breadcrumbCurrent').textContent = 'Template Studio / ' + (draft.name || 'New template');
+      }
+    }
+
+    function setTemplateFilter(val, btnEl) {
+      templateFilter = val;
+      btnEl.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+      renderGallery();
+    }
+
+    function buildThumbMarkup(t) {
+      const styleVars = `--t-accent:${t.defaultDesign.accentColor};--t-font:'${t.defaultDesign.fontFamily}',sans-serif;`;
+      if (t.twoCol) {
+        return `
+          <div class="mini-a4-thumb two-col" style="${styleVars}">
+            <div style="background:#0F1429;padding:11px 7px;color:#fff;">
+              <div class="m-name" style="color:#fff;font-size:6.5px;">Elena Vance</div>
+              <div class="m-role" style="color:#C4B5FD;font-size:4.5px;">Product Designer</div>
+              <div class="m-line" style="margin-top:9px;background:rgba(255,255,255,0.28);width:85%;"></div>
+              <div class="m-line" style="background:rgba(255,255,255,0.2);width:70%;"></div>
+              <div class="m-sec" style="color:#C4B5FD;margin-top:10px;">Skills</div>
+              <div class="m-line" style="background:rgba(255,255,255,0.28);width:78%;"></div>
+              <div class="m-line" style="background:rgba(255,255,255,0.22);width:64%;"></div>
+              <div class="m-line" style="background:rgba(255,255,255,0.22);width:72%;"></div>
+            </div>
+            <div style="padding:11px 9px;">
+              <div class="m-sec" style="margin-top:0;">Summary</div>
+              <div class="m-line"></div>
+              <div class="m-line"></div>
+              <div class="m-line short"></div>
+              <div class="m-sec">Experience</div>
+              <div class="m-line dark"></div>
+              <div class="m-line"></div>
+              <div class="m-line short"></div>
+              <div class="m-line dark" style="margin-top:6px;"></div>
+              <div class="m-line"></div>
+              <div class="m-line short"></div>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="mini-a4-thumb" style="${styleVars}">
+          <div class="m-name">Elena Vance</div>
+          <div class="m-role">Senior Product Designer</div>
+          <div class="m-rule"></div>
+          <div class="m-sec" style="margin-top:0;">Summary</div>
+          <div class="m-line"></div>
+          <div class="m-line"></div>
+          <div class="m-line short"></div>
+          <div class="m-sec">Experience</div>
+          <div class="m-line dark"></div>
+          <div class="m-line"></div>
+          <div class="m-line"></div>
+          <div class="m-line dark" style="margin-top:6px;"></div>
+          <div class="m-line"></div>
+          <div class="m-line short"></div>
+          <div class="m-sec">Skills</div>
+          <div class="m-pills">
+            <span class="m-pill"></span>
+            <span class="m-pill" style="width:32px;"></span>
+            <span class="m-pill" style="width:22px;"></span>
+            <span class="m-pill" style="width:28px;"></span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGallery() {
+      const q = (document.getElementById('tplSearchInput')?.value || '').trim().toLowerCase();
+      const catF = document.getElementById('tplCategoryFilter')?.value || 'all';
+
+      const filtered = templates.filter(t => {
+        if (templateFilter === 'active' && !t.isActive) return false;
+        if (templateFilter === 'inactive' && t.isActive) return false;
+        if (catF !== 'all' && t.category !== catF) return false;
+        if (q && !t.name.toLowerCase().includes(q) && !t.slug.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('studioInViewCount').textContent = filtered.length;
+      document.getElementById('studioActiveCount').textContent = filtered.filter(t => t.isActive).length;
+
+      const grid = document.getElementById('templateGalleryGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="panel" style="grid-column:1/-1;padding:48px 20px;text-align:center;">
+            <p style="font-weight:600;margin:0;color:var(--ink);">No templates match this filter</p>
+            <p style="font-size:12.5px;color:var(--ink-secondary);margin:6px 0 16px;">Try clearing your search or create a new template from scratch.</p>
+            <button type="button" class="btn btn-accent btn-sm" onclick="startCreateTemplate()">New template</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(t => `
+        <article class="tpl-card">
+          <div class="tpl-card-stage" onclick="openTemplateEditor('${t.slug}')">
+            <div class="tpl-card-stage-top">
+              <span class="mini-pill ${t.tier === 'pro' ? 'pro' : ''}" style="background:${t.tier === 'pro' ? 'var(--accent-soft)' : 'var(--surface)'};">${t.tier === 'pro' ? 'Pro' : 'Free'}</span>
+              <button type="button" class="status-toggle-btn ${t.isActive ? 'active' : ''}" onclick="event.stopPropagation(); quickToggleTemplate('${t.slug}')">
+                ${t.isActive ? 'Active' : 'Inactive'}
+              </button>
+            </div>
+            ${buildThumbMarkup(t)}
+          </div>
+          <div class="tpl-card-body">
+            <div class="tpl-card-title-row">
+              <h3 class="tpl-card-title">${t.name}</h3>
+              <span class="mini-pill mono">v${t.version}</span>
+            </div>
+            <p class="tpl-card-desc">${t.description || 'Custom A4 resume template.'}</p>
+            <div class="tpl-card-meta">
+              <span class="swatch-dot" style="background:${t.defaultDesign.accentColor};" title="${t.defaultDesign.accentColor}"></span>
+              <span class="mono" style="font-size:11px;color:var(--ink-secondary);">${t.slug}</span>
+              <span class="mini-pill" style="margin-left:auto;">${t.category}</span>
+            </div>
+          </div>
+          <div class="tpl-card-foot">
+            <span style="font-size:11.5px;color:var(--ink-muted);">${t.defaultDesign.fontFamily}</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openTemplateEditor('${t.slug}')">Edit template</button>
+          </div>
+        </article>
+      `).join('');
+
+      syncQuickSwitcher();
+    }
+
+    function syncQuickSwitcher() {
+      const sel = document.getElementById('quickTemplateSwitch');
+      if (!sel) return;
+      sel.innerHTML = templates.map(t =>
+        `<option value="${t.slug}" ${editorMode === 'edit' && selectedSlug === t.slug ? 'selected' : ''}>${t.name} (v${t.version})</option>`
+      ).join('') + (editorMode === 'create' ? '<option value="__new__" selected>+ New template</option>' : '');
+    }
+
+    function openTemplateEditor(slug) {
+      const found = templates.find(t => t.slug === slug);
+      if (!found) return;
+      editorMode = 'edit';
+      selectedSlug = slug;
+      draft = cloneObj(found);
+      baseline = cloneObj(found);
+      hydrateEditor();
+      syncQuickSwitcher();
+      setStudioSubView('editor');
+    }
+
+    function requestBackToGallery() {
+      if (!isDraftDirty()) {
+        setStudioSubView('gallery');
+        renderGallery();
+        return;
+      }
+      openModal({
+        title: 'Unsaved template changes',
+        desc: 'Leaving the editor will discard your unsaved edits to details, HTML, or CSS.',
+        bodyHtml: `<p style="margin:0;">Save your current draft first if you want to keep changes made to <strong class="mono" style="color:var(--ink)">${draft.slug || draft.name}</strong>.</p>`,
+        confirmLabel: 'Discard & return',
+        confirmClass: 'btn-danger',
+        onConfirm: () => {
+          closeModal();
+          draft = cloneObj(baseline);
+          setStudioSubView('gallery');
+          renderGallery();
+        }
+      });
+    }
+
+    function requestQuickSwitch(nextSlug) {
+      if (!nextSlug || nextSlug === '__new__' || nextSlug === selectedSlug) return;
+      if (!isDraftDirty()) {
+        openTemplateEditor(nextSlug);
+        return;
+      }
+      openModal({
+        title: 'Unsaved template changes',
+        desc: 'Switching templates will discard your current unsaved edits.',
+        bodyHtml: `<p style="margin:0;">Discard edits to <strong class="mono" style="color:var(--ink)">${draft.slug || draft.name}</strong> and open another template?</p>`,
+        confirmLabel: 'Discard & switch',
+        confirmClass: 'btn-danger',
+        onConfirm: () => {
+          closeModal();
+          openTemplateEditor(nextSlug);
+        }
+      });
+      syncQuickSwitcher();
+    }
+
+    function startCreateTemplate() {
+      editorMode = 'create';
+      selectedSlug = null;
+      draft = {
+        slug: '',
+        name: 'Untitled Template',
+        description: '',
+        category: 'ats',
+        tier: 'free',
+        version: '1.0.0',
+        isActive: false,
+        twoCol: false,
+        defaultDesign: { accentColor: '#7C2AE8', fontFamily: 'Inter', fontScale: 1.0, lineHeight: 1.45, sectionGap: 14 },
+        html: '<header>\n  <h1>{{personal.fullName}}</h1>\n</header>',
+        css: 'h1 { color: var(--cv-accent); }'
+      };
+      baseline = cloneObj(draft);
+      hydrateEditor();
+      syncQuickSwitcher();
+      switchEditorTab('details');
+      setStudioSubView('editor');
+    }
+
+    function quickToggleTemplate(slug) {
+      const found = templates.find(t => t.slug === slug);
+      if (!found) return;
+      found.isActive = !found.isActive;
+      if (editorMode === 'edit' && selectedSlug === slug) {
+        draft.isActive = found.isActive;
+        baseline.isActive = found.isActive;
+        hydrateEditor();
+      }
+      renderGallery();
+      syncCounts();
+      showToast(found.isActive ? `Published "${found.name}"` : `Marked "${found.name}" inactive`);
+    }
+
+    function isDraftDirty() {
+      return JSON.stringify(draft) !== JSON.stringify(baseline);
+    }
+
+    function hydrateEditor() {
+      document.getElementById('tplName').value = draft.name;
+      const slugInput = document.getElementById('tplSlug');
+      slugInput.value = draft.slug;
+      slugInput.disabled = editorMode === 'edit';
+      document.getElementById('slugHelper').textContent = editorMode === 'edit'
+        ? 'Locked after creation to preserve saved CV links.'
+        : 'Lowercase letters, numbers, and hyphens only.';
+      document.getElementById('tplDesc').value = draft.description;
+      document.getElementById('tplCategory').value = draft.category;
+      document.getElementById('tplTier').value = draft.tier;
+      document.getElementById('tplVersion').value = draft.version;
+
+      const sw = document.getElementById('tplActiveSwitch');
+      sw.classList.toggle('on', draft.isActive);
+      sw.setAttribute('aria-checked', String(draft.isActive));
+      document.getElementById('visTitle').textContent = draft.isActive ? 'Active in catalog' : 'Inactive draft';
+      document.getElementById('visDesc').textContent = draft.isActive ? 'Visible to builder users.' : 'Hidden from template picker.';
+
+      const hex = /^#[0-9A-Fa-f]{6}$/.test(draft.defaultDesign.accentColor) ? draft.defaultDesign.accentColor : '#7C2AE8';
+      document.getElementById('tplAccentColor').value = hex;
+      document.getElementById('tplAccentHex').value = draft.defaultDesign.accentColor;
+      document.getElementById('tplFont').value = draft.defaultDesign.fontFamily;
+      document.getElementById('tplScale').value = draft.defaultDesign.fontScale;
+      document.getElementById('tplLeading').value = draft.defaultDesign.lineHeight;
+      document.getElementById('tplGap').value = draft.defaultDesign.sectionGap;
+
+      document.getElementById('lblScale').textContent = Math.round(draft.defaultDesign.fontScale * 100) + '%';
+      document.getElementById('lblLeading').textContent = draft.defaultDesign.lineHeight.toFixed(2);
+      document.getElementById('lblGap').textContent = draft.defaultDesign.sectionGap + 'px';
+
+      document.getElementById('tplHtmlCode').value = draft.html;
+      document.getElementById('tplCssCode').value = draft.css;
+      document.getElementById('htmlLineCount').textContent = draft.html.split('\n').length + 'L';
+      document.getElementById('cssLineCount').textContent = draft.css.split('\n').length + 'L';
+
+      document.getElementById('btnDeleteTemplate').style.display = editorMode === 'edit' ? 'inline-flex' : 'none';
+      document.getElementById('btnSaveDraft').textContent = editorMode === 'create' ? 'Create template' : 'Save changes';
+
+      syncEditorHeaderAndPreview();
+    }
+
+    function syncEditorHeaderAndPreview() {
+      const dirty = isDraftDirty();
+      document.getElementById('editorHeading').textContent = draft.name.trim() || 'New template';
+      document.getElementById('previewTemplateName').textContent = draft.name.trim() || 'Live A4 preview';
+      if (studioSubView === 'editor') {
+        document.getElementById('breadcrumbCurrent').textContent = 'Template Studio / ' + (draft.name.trim() || 'New template');
+      }
+      const st = document.getElementById('editorStatusBadge');
+      st.className = 'badge badge-dot ' + (draft.isActive ? 'badge-success' : 'badge-neutral');
+      st.textContent = draft.isActive ? 'Active' : 'Inactive';
+      document.getElementById('editorDirtyBadge').style.display = dirty ? 'inline-flex' : 'none';
+      document.getElementById('editorSubMeta').textContent = (draft.slug || 'slug-required') + ' • v' + (draft.version || '1.0.0');
+      document.getElementById('btnDiscardDraft').disabled = !dirty;
+      document.getElementById('btnSaveDraft').disabled = editorMode === 'edit' && !dirty;
+      renderA4Preview();
+    }
+
+    function updateDraftField(key, value) {
+      draft[key] = key === 'slug' ? value.toLowerCase().replace(/[^a-z0-9-]/g, '') : value;
+      if (key === 'html') document.getElementById('htmlLineCount').textContent = value.split('\n').length + 'L';
+      if (key === 'css') document.getElementById('cssLineCount').textContent = value.split('\n').length + 'L';
+      syncEditorHeaderAndPreview();
+    }
+
+    function toggleDraftActive() {
+      draft.isActive = !draft.isActive;
+      hydrateEditor();
+    }
+
+    function bumpVersion(part) {
+      const parts = (draft.version || '1.0.0').split('.').map(n => parseInt(n, 10) || 0);
+      while (parts.length < 3) parts.push(0);
+      if (part === 'major') { parts[0]++; parts[1] = 0; parts[2] = 0; }
+      else if (part === 'minor') { parts[1]++; parts[2] = 0; }
+      else { parts[2]++; }
+      draft.version = parts.slice(0, 3).join('.');
+      document.getElementById('tplVersion').value = draft.version;
+      syncEditorHeaderAndPreview();
+    }
+
+    function updateDesignToken(key, value) {
+      draft.defaultDesign[key] = value;
+      if (key === 'accentColor') {
+        document.getElementById('tplAccentHex').value = value;
+        if (/^#[0-9A-Fa-f]{6}$/.test(value)) document.getElementById('tplAccentColor').value = value;
+      }
+      if (key === 'fontScale') document.getElementById('lblScale').textContent = Math.round(value * 100) + '%';
+      if (key === 'lineHeight') document.getElementById('lblLeading').textContent = value.toFixed(2);
+      if (key === 'sectionGap') document.getElementById('lblGap').textContent = value + 'px';
+      syncEditorHeaderAndPreview();
+    }
+
+    function switchEditorTab(tab) {
+      document.querySelectorAll('.editor-tab').forEach(b => b.classList.toggle('active', b.dataset.edTab === tab));
+      document.querySelectorAll('.editor-panel').forEach(p => p.classList.toggle('active', p.id === 'ed-panel-' + tab));
+    }
+
+    function insertToken(textareaId, snippet) {
+      const el = document.getElementById(textareaId);
+      const start = el.selectionStart || el.value.length;
+      const end = el.selectionEnd || start;
+      el.value = el.value.slice(0, start) + snippet + el.value.slice(end);
+      el.focus();
+      el.setSelectionRange(start + snippet.length, start + snippet.length);
+      updateDraftField(textareaId === 'tplHtmlCode' ? 'html' : 'css', el.value);
+    }
+
+    function discardTemplateChanges() {
+      draft = cloneObj(baseline);
+      hydrateEditor();
+      showToast('Reverted unsaved template changes.');
+    }
+
+    function saveTemplateChanges() {
+      if (editorMode === 'create') {
+        if (!draft.slug.trim()) {
+          showToast('Please enter a template slug before creating.');
+          return;
+        }
+        templates.unshift(cloneObj(draft));
+        editorMode = 'edit';
+        selectedSlug = draft.slug;
+        baseline = cloneObj(draft);
+        renderGallery();
+        syncCounts();
+        hydrateEditor();
+        showToast(`Created template "${draft.name}".`);
+        return;
+      }
+      const idx = templates.findIndex(t => t.slug === selectedSlug);
+      if (idx !== -1) {
+        templates[idx] = cloneObj(draft);
+        baseline = cloneObj(draft);
+        renderGallery();
+        syncCounts();
+        hydrateEditor();
+        showToast(`Saved "${draft.name}" (v${draft.version}).`);
+      }
+    }
+
+    function openDeleteTemplateModal() {
+      openModal({
+        title: 'Delete template',
+        desc: 'This permanently removes the template bundle from the catalog.',
+        bodyHtml: `<p style="margin:0;">Are you sure you want to delete <strong style="color:var(--ink)">${draft.name}</strong> (<span class="mono">${draft.slug}</span>)? Saved CVs referencing this slug will fall back to the studio wireframe until switched.</p>`,
+        confirmLabel: 'Delete template',
+        confirmClass: 'btn-danger',
+        onConfirm: () => {
+          const deletedName = draft.name;
+          templates = templates.filter(t => t.slug !== selectedSlug);
+          closeModal();
+          syncCounts();
+          setStudioSubView('gallery');
+          renderGallery();
+          showToast(`Deleted "${deletedName}".`);
+        }
+      });
+    }
+
+    function renderA4Preview() {
+      const sheet = document.getElementById('a4Sheet');
+      const d = draft.defaultDesign;
+      const accent = /^#[0-9A-Fa-f]{6}$/.test(d.accentColor) ? d.accentColor : '#7C2AE8';
+      sheet.style.setProperty('--cv-accent', accent);
+      sheet.style.setProperty('--cv-font', `"${d.fontFamily}", sans-serif`);
+      sheet.style.setProperty('--cv-scale', d.fontScale);
+      sheet.style.setProperty('--cv-leading', d.lineHeight);
+      sheet.style.setProperty('--cv-gap', d.sectionGap + 'px');
+
+      sheet.classList.toggle('layout-two-col', Boolean(draft.twoCol));
+
+      if (draft.twoCol) {
+        sheet.innerHTML = `
+          <div class="a4-sidebar">
+            <h3 style="color:#FFFFFF;font-size:calc(12px * var(--cv-scale));">Elena Vance</h3>
+            <div class="a4-role" style="color:#C4B5FD;">Senior Product Designer</div>
+            <div style="margin-top:14px;font-size:calc(7px * var(--cv-scale));color:#CBD5E1;line-height:1.6;">
+              elena@vance.design<br/>Colombo, LK<br/>linkedin.com/in/elena
+            </div>
+            <div class="a4-section">
+              <div class="a4-section-title" style="color:#C4B5FD;">Skills</div>
+              <div style="font-size:calc(7.2px * var(--cv-scale));color:#E2E8F0;line-height:1.6;">
+                Design Systems<br/>Figma &amp; Tokens<br/>React / TypeScript<br/>WCAG 2.2 AA
+              </div>
+            </div>
+          </div>
+          <div class="a4-main">
+            <div class="a4-section" style="margin-top:0;">
+              <div class="a4-section-title">Summary</div>
+              <p class="a4-p">Product designer specializing in authoring tools, dense enterprise workflows, and accessible component libraries.</p>
+            </div>
+            <div class="a4-section">
+              <div class="a4-section-title">Experience</div>
+              <div class="a4-item">
+                <div class="a4-item-head"><span>Lead Designer, Orbit</span><span class="a4-item-date">2023–Now</span></div>
+                <ul class="a4-bullets">
+                  <li>Redesigned document studio, cutting publish time by 34%.</li>
+                  <li>Maintained 48 accessible React &amp; Figma primitives.</li>
+                </ul>
+              </div>
+              <div class="a4-item">
+                <div class="a4-item-head"><span>Product Designer, Looma</span><span class="a4-item-date">2020–2023</span></div>
+                <ul class="a4-bullets">
+                  <li>Shipped collaborative review canvas used by 40k teams.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        sheet.innerHTML = `
+          <div>
+            <h3>Elena Vance</h3>
+            <div class="a4-role">Senior Product Designer</div>
+            <div class="a4-contact">elena@vance.design &bull; Colombo, LK &bull; linkedin.com/in/elena</div>
+          </div>
+          <div class="a4-section">
+            <div class="a4-section-title">Professional Summary</div>
+            <p class="a4-p">Product designer with 7+ years crafting precision authoring interfaces, multi-brand design systems, and WCAG-compliant web applications.</p>
+          </div>
+          <div class="a4-section">
+            <div class="a4-section-title">Experience</div>
+            <div class="a4-item">
+              <div class="a4-item-head"><span>Lead Product Designer — Orbit Studio</span><span class="a4-item-date">2023 – Present</span></div>
+              <ul class="a4-bullets">
+                <li>Led end-to-end redesign of A4 resume editor, lifting PDF export completion by 34%.</li>
+                <li>Established shared token architecture across marketing and web studio.</li>
+              </ul>
+            </div>
+            <div class="a4-item">
+              <div class="a4-item-head"><span>Product Designer — Looma Labs</span><span class="a4-item-date">2020 – 2023</span></div>
+              <ul class="a4-bullets">
+                <li>Designed enterprise user governance tables and permission workflows.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="a4-section">
+            <div class="a4-section-title">Core Skills</div>
+            <div class="a4-skills">
+              <span class="a4-skill-pill">Design Systems</span>
+              <span class="a4-skill-pill">Typography</span>
+              <span class="a4-skill-pill">React</span>
+              <span class="a4-skill-pill">TypeScript</span>
+              <span class="a4-skill-pill">Accessibility</span>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function adjustZoom(delta) {
+      zoomLevel = Math.min(1.2, Math.max(0.7, Number((zoomLevel + delta).toFixed(2))));
+      document.getElementById('a4Frame').style.transform = `scale(${zoomLevel})`;
+      document.getElementById('zoomLabel').textContent = Math.round(zoomLevel * 100) + '%';
+    }
+
+    function resetZoom() {
+      zoomLevel = 1;
+      document.getElementById('a4Frame').style.transform = 'scale(1)';
+      document.getElementById('zoomLabel').textContent = '100%';
+    }
+
+    /* ===================== USER DIRECTORY ===================== */
+    function showUsersBanner(text) {
+      const b = document.getElementById('usersBanner');
+      document.getElementById('usersBannerText').textContent = text;
+      b.classList.add('visible');
+    }
+
+    function hideUsersBanner() {
+      document.getElementById('usersBanner').classList.remove('visible');
+    }
+
+    function clearUserFilters() {
+      document.getElementById('userSearchInput').value = '';
+      document.getElementById('filterRole').value = 'all';
+      document.getElementById('filterPlan').value = 'all';
+      document.getElementById('filterStatus').value = 'all';
+      renderUsersTable();
+    }
+
+    function renderUsersTable() {
+      const q = document.getElementById('userSearchInput').value.trim().toLowerCase();
+      const roleF = document.getElementById('filterRole').value;
+      const planF = document.getElementById('filterPlan').value;
+      const statusF = document.getElementById('filterStatus').value;
+
+      const hasFilters = q.length > 0 || roleF !== 'all' || planF !== 'all' || statusF !== 'all';
+      document.getElementById('btnClearUserFilters').style.display = hasFilters ? 'inline-flex' : 'none';
+
+      const filtered = users.filter(u => {
+        if (q && !u.name.toLowerCase().includes(q) && !u.email.toLowerCase().includes(q)) return false;
+        if (roleF !== 'all' && u.role !== roleF) return false;
+        if (planF !== 'all' && u.plan !== planF) return false;
+        if (statusF === 'active' && u.isSuspended) return false;
+        if (statusF === 'suspended' && !u.isSuspended) return false;
+        return true;
+      });
+
+      document.getElementById('matchingUsersCount').textContent = filtered.length;
+      document.getElementById('usersShowingText').textContent = filtered.length === 0
+        ? 'Showing 0 of 0'
+        : `Showing 1–${filtered.length} of ${filtered.length}`;
+
+      const tbody = document.getElementById('usersTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="padding:40px 20px;text-align:center;color:var(--ink-secondary);">No matching users found. Try clearing your filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(u => {
+        const selfTip = u.isSelf ? 'title="You cannot demote, suspend, or delete your own admin account."' : '';
+        return `
+          <tr>
+            <td>
+              <div class="user-cell">
+                <div class="user-monogram">${u.name[0]}</div>
+                <div>
+                  <div class="user-name-line">
+                    <span>${u.name}</span>
+                    ${u.isSelf ? '<span class="badge badge-accent" style="padding:0 6px;font-size:10px;">You</span>' : ''}
+                  </div>
+                  <div class="user-email-line">${u.email}</div>
+                  <div class="mono" style="font-size:10.5px;color:var(--ink-muted);margin-top:2px;">Joined ${u.createdAt}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="role-badge ${u.role === 'admin' ? 'admin' : ''}">
+                ${u.role === 'admin'
+                  ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Admin'
+                  : 'User'}
+              </span>
+            </td>
+            <td>
+              <select class="select select-compact" aria-label="Plan for ${u.name}" onchange="changeUserField('${u.id}', 'plan', this.value)">
+                <option value="free" ${u.plan === 'free' ? 'selected' : ''}>Free</option>
+                <option value="pro" ${u.plan === 'pro' ? 'selected' : ''}>Pro</option>
+              </select>
+            </td>
+            <td>
+              <span class="badge badge-dot ${u.isSuspended ? 'badge-danger' : 'badge-success'}">${u.isSuspended ? 'Suspended' : 'Active'}</span>
+            </td>
+            <td>
+              <div class="quota-cell">
+                <div class="quota-top">
+                  <span>${u.cvCount} ${u.cvCount === 1 ? 'CV' : 'CVs'}</span>
+                  <span class="quota-cycle">${u.quota.monthKey}</span>
+                </div>
+                <div class="quota-metrics">
+                  <span>PDF ${u.quota.pdf}</span>
+                  <span>AI Sum ${u.quota.summary}</span>
+                  <span>AI Bul ${u.quota.bullets}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="action-row">
+                <button type="button" class="btn btn-secondary btn-sm" ${u.isSelf ? 'disabled' : ''} ${selfTip} onclick="openUserModal('suspend', '${u.id}')">
+                  ${u.isSuspended ? 'Unsuspend' : 'Suspend'}
+                </button>
+                <button type="button" class="more-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${u.name}" onclick="toggleRowMenu(event, '${u.id}')">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    let openMenuUserId = null;
+    let openMenuTrigger = null;
+
+    function closeRowMenu() {
+      const pop = document.getElementById('rowMenuPopover');
+      if (pop) pop.classList.remove('open');
+      if (openMenuTrigger) openMenuTrigger.setAttribute('aria-expanded', 'false');
+      openMenuUserId = null;
+      openMenuTrigger = null;
+    }
+
+    function toggleRowMenu(event, userId) {
+      event.stopPropagation();
+      const trigger = event.currentTarget;
+      if (openMenuUserId === userId) {
+        closeRowMenu();
+        return;
+      }
+      closeRowMenu();
+      const u = users.find(x => x.id === userId);
+      if (!u) return;
+
+      const isPromoting = u.role !== 'admin';
+      const canDelete = !u.isSelf && u.isSuspended;
+      const deleteHint = u.isSelf
+        ? 'Cannot delete your own account'
+        : (!u.isSuspended ? 'Suspend account first to enable' : 'Permanently removes account & CVs');
+
+      const pop = document.getElementById('rowMenuPopover');
+      pop.innerHTML = `
+        <div class="row-menu-section-label">Account actions</div>
+        <button type="button" class="row-menu-item" role="menuitem" onclick="closeRowMenu(); openUserModal('revoke', '${u.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          <span>Revoke active sessions</span>
+        </button>
+        <button type="button" class="row-menu-item" role="menuitem" onclick="closeRowMenu(); openUserModal('reset', '${u.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Reset monthly quota</span>
+        </button>
+        <button type="button" class="row-menu-item" role="menuitem" ${u.isSelf ? 'disabled' : ''} onclick="closeRowMenu(); openUserModal('role', '${u.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>
+            ${isPromoting ? 'Promote to Admin' : 'Demote to User'}
+            <span class="row-menu-sub">${u.isSelf ? 'Cannot change your own role' : (isPromoting ? 'Requires email confirmation' : 'Removes admin console access')}</span>
+          </span>
+        </button>
+        <div class="row-menu-divider"></div>
+        <div class="row-menu-section-label" style="color:var(--danger);">Danger zone</div>
+        <button type="button" class="row-menu-item danger" role="menuitem" ${canDelete ? '' : 'disabled'} onclick="closeRowMenu(); openUserModal('delete', '${u.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span>
+            Delete user permanently
+            <span class="row-menu-sub">${deleteHint}</span>
+          </span>
+        </button>
+      `;
+
+      const rect = trigger.getBoundingClientRect();
+      pop.classList.add('open');
+      const popWidth = 236;
+      const popHeight = pop.offsetHeight || 220;
+      const left = Math.max(12, Math.min(window.innerWidth - popWidth - 12, rect.right - popWidth));
+      const openAbove = rect.bottom + popHeight + 12 > window.innerHeight;
+      const top = openAbove ? Math.max(12, rect.top - popHeight - 6) : rect.bottom + 6;
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+
+      trigger.setAttribute('aria-expanded', 'true');
+      openMenuUserId = userId;
+      openMenuTrigger = trigger;
+    }
+
+    document.addEventListener('click', (e) => {
+      if (openMenuUserId && !e.target.closest('#rowMenuPopover') && !e.target.closest('.more-menu-btn')) {
+        closeRowMenu();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeRowMenu(); closeModal(); }
+    });
+    window.addEventListener('resize', closeRowMenu);
+    window.addEventListener('scroll', closeRowMenu, true);
+
+    function changeUserField(userId, field, value) {
+      const u = users.find(x => x.id === userId);
+      if (!u) return;
+      u[field] = value;
+      renderRecentSignups();
+      showUsersBanner(`Updated ${field} for ${u.email} to ${value}.`);
+    }
+
+    /* ===================== MODALS ===================== */
+    function openModal({ title, desc, bodyHtml, confirmLabel, confirmClass, disableConfirmInitially, onConfirm }) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalDesc').textContent = desc;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalFoot').innerHTML = `
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button>
+        <button type="button" class="btn ${confirmClass || 'btn-primary'} btn-sm" id="modalConfirmBtn" ${disableConfirmInitially ? 'disabled' : ''}>${confirmLabel}</button>
+      `;
+      document.getElementById('modalConfirmBtn').onclick = onConfirm;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    function openUserModal(type, userId) {
+      const u = users.find(x => x.id === userId);
+      if (!u) return;
+
+      if (type === 'suspend') {
+        const willSuspend = !u.isSuspended;
+        openModal({
+          title: willSuspend ? 'Suspend user account' : 'Unsuspend user account',
+          desc: willSuspend
+            ? 'Suspending immediately blocks sign-in and invalidates active sessions.'
+            : 'Unsuspending restores sign-in and studio access for this account.',
+          bodyHtml: `
+            <div class="modal-summary-box">
+              <strong style="color:var(--ink);display:block;">${u.name}</strong>
+              <span class="mono" style="font-size:11.5px;">${u.email}</span>
+            </div>
+            <p style="margin:0;">${willSuspend
+              ? 'All active browser sessions will be signed out immediately and future sign-in attempts will be blocked.'
+              : 'This clears the suspension flag so the user can sign in and access their saved resumes again.'}</p>
+          `,
+          confirmLabel: willSuspend ? 'Suspend user' : 'Unsuspend user',
+          confirmClass: willSuspend ? 'btn-danger' : 'btn-primary',
+          onConfirm: () => {
+            u.isSuspended = willSuspend;
+            closeModal();
+            renderUsersTable();
+            renderRecentSignups();
+            showUsersBanner(willSuspend ? `Suspended ${u.email} and revoked active sessions.` : `Restored account access for ${u.email}.`);
+          }
+        });
+      } else if (type === 'revoke') {
+        openModal({
+          title: 'Revoke active sessions',
+          desc: 'Force sign-out across all browsers and devices.',
+          bodyHtml: `
+            <div class="modal-summary-box">
+              <strong style="color:var(--ink);display:block;">${u.name}</strong>
+              <span class="mono" style="font-size:11.5px;">${u.email}</span>
+            </div>
+            <p style="margin:0;">Every active session for this account will be invalidated immediately. The user will need to sign in again with their password.</p>
+          `,
+          confirmLabel: 'Revoke sessions',
+          confirmClass: 'btn-primary',
+          onConfirm: () => {
+            closeModal();
+            showUsersBanner(`Revoked active sessions for ${u.email}.`);
+          }
+        });
+      } else if (type === 'reset') {
+        openModal({
+          title: 'Reset monthly quota',
+          desc: 'Reset all metered usage counters for the current billing cycle to zero.',
+          bodyHtml: `
+            <div class="modal-summary-box" style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <strong style="color:var(--ink);display:block;">${u.name}</strong>
+                <span class="mono" style="font-size:11.5px;">${u.email}</span>
+              </div>
+              <span class="badge badge-neutral mono">${u.quota.monthKey}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border);border-radius:8px;overflow:hidden;text-align:center;">
+              <div style="padding:10px;border-right:1px solid var(--border);">
+                <div style="font-size:11px;">PDF exports</div>
+                <div class="mono" style="font-weight:600;color:var(--ink);margin-top:3px;">${u.quota.pdf}</div>
+              </div>
+              <div style="padding:10px;border-right:1px solid var(--border);">
+                <div style="font-size:11px;">AI summaries</div>
+                <div class="mono" style="font-weight:600;color:var(--ink);margin-top:3px;">${u.quota.summary}</div>
+              </div>
+              <div style="padding:10px;">
+                <div style="font-size:11px;">AI bullets</div>
+                <div class="mono" style="font-weight:600;color:var(--ink);margin-top:3px;">${u.quota.bullets}</div>
+              </div>
+            </div>
+          `,
+          confirmLabel: 'Reset quota',
+          confirmClass: 'btn-primary',
+          onConfirm: () => {
+            u.quota.pdf = 0; u.quota.summary = 0; u.quota.bullets = 0;
+            closeModal();
+            renderUsersTable();
+            showUsersBanner(`Reset ${u.quota.monthKey} monthly quota for ${u.email}.`);
+          }
+        });
+      } else if (type === 'role') {
+        const promoting = u.role !== 'admin';
+        if (promoting) {
+          openModal({
+            title: 'Promote user to Administrator',
+            desc: 'Administrators gain full access to users, quotas, and template publishing.',
+            bodyHtml: `
+              <div class="modal-warning-box">
+                <strong style="color:var(--warning);display:block;margin-bottom:4px;">High-privilege access change</strong>
+                Promoting <span class="mono" style="font-weight:600;">${u.email}</span> allows them to manage templates, view platform metrics, and manage other user accounts.
+              </div>
+              <div class="field">
+                <label for="confirmPromoteEmail">Type ${u.email} to confirm promotion</label>
+                <input id="confirmPromoteEmail" class="input" type="email" placeholder="${u.email}" autocomplete="off" />
+              </div>
+            `,
+            confirmLabel: 'Promote to Admin',
+            confirmClass: 'btn-accent',
+            disableConfirmInitially: true,
+            onConfirm: () => {
+              u.role = 'admin';
+              closeModal();
+              renderUsersTable();
+              showUsersBanner(`Promoted ${u.email} to Administrator.`);
+            }
+          });
+          const input = document.getElementById('confirmPromoteEmail');
+          input.addEventListener('input', () => {
+            document.getElementById('modalConfirmBtn').disabled =
+              input.value.trim().toLowerCase() !== u.email.toLowerCase();
+          });
+          setTimeout(() => input.focus(), 40);
+        } else {
+          openModal({
+            title: 'Demote administrator to User',
+            desc: 'Immediately removes Admin Console access for this account.',
+            bodyHtml: `
+              <div class="modal-summary-box">
+                <strong style="color:var(--ink);display:block;">${u.name}</strong>
+                <span class="mono" style="font-size:11.5px;">${u.email}</span>
+              </div>
+              <p style="margin:0;">This account will return to standard user permissions and will no longer be able to access <span class="mono">/admin</span>.</p>
+            `,
+            confirmLabel: 'Demote to User',
+            confirmClass: 'btn-primary',
+            onConfirm: () => {
+              u.role = 'user';
+              closeModal();
+              renderUsersTable();
+              showUsersBanner(`Changed role for ${u.email} to User.`);
+            }
+          });
+        }
+      } else if (type === 'delete') {
+        openModal({
+          title: 'Delete user permanently',
+          desc: 'This action cannot be undone and permanently removes all associated data.',
+          bodyHtml: `
+            <div class="modal-danger-box">
+              <strong style="color:var(--danger);">Permanent cascade deletion</strong>
+              <ul>
+                <li>User account <span class="mono" style="color:var(--ink)">${u.email}</span></li>
+                <li>All <span class="mono" style="color:var(--ink)">${u.cvCount}</span> owned CV documents</li>
+                <li>All monthly usage quota history records</li>
+              </ul>
+            </div>
+            <div class="field">
+              <label for="confirmDeleteEmail">Type ${u.email} to confirm deletion</label>
+              <input id="confirmDeleteEmail" class="input" type="email" placeholder="${u.email}" autocomplete="off" />
+            </div>
+          `,
+          confirmLabel: 'Delete user',
+          confirmClass: 'btn-danger',
+          disableConfirmInitially: true,
+          onConfirm: () => {
+            users = users.filter(x => x.id !== u.id);
+            closeModal();
+            syncCounts();
+            renderUsersTable();
+            renderRecentSignups();
+            showUsersBanner(`Deleted ${u.email} (${u.cvCount} CVs removed).`);
+          }
+        });
+        const emailInput = document.getElementById('confirmDeleteEmail');
+        emailInput.addEventListener('input', () => {
+          document.getElementById('modalConfirmBtn').disabled =
+            emailInput.value.trim().toLowerCase() !== u.email.toLowerCase();
+        });
+        setTimeout(() => emailInput.focus(), 40);
+      }
+    }
+
+    /* ===================== INIT ===================== */
+    setUsageScope('all', document.querySelector('#view-overview .segmented button'));
+    renderRecentSignups();
+    syncCounts();
+    renderGallery();
+    hydrateEditor();
+    renderUsersTable();
+  </script>
+</body>
+</html>
