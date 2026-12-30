@@ -6,7 +6,7 @@
 > **Sprint Sizing Rule (Complexity-Weighted Vertical Slices):** Size sprints by **complexity**, not a rigid task count — **2–4 tasks** for heavy core/DB/auth/security/infra work, **4–6 tasks** for medium full-stack vertical slices, and **6–8 tasks** for simpler UI/polish milestones. Group related tasks (Validation + Backend + UI) so every sprint ends with a **complete, runnable mini-feature** -> **Automated Checks -> Independent P0/P1 Review -> Commit & Push `dev`**.  
 > **Related Diagrams:** [docs/scope-and-diagrams.md](./docs/scope-and-diagrams.md) (Scope Boundary, System Architecture, ER Diagram, Data & Sync Flows)  
 > **Site Map, Use Cases & User Stories:** [docs/sitemap-usecases-user-stories.md](./docs/sitemap-usecases-user-stories.md) (App Site Map, UML Use Case Diagram, Epics 1–8 User Stories & Acceptance Criteria)  
-> **Master Test Plan & Test Cases:** [docs/test-cases.md](./docs/test-cases.md) (144 Traceable Test Cases across Suites 01–12 covering Sprints 0–25)
+> **Master Test Plan & Test Cases:** [docs/test-cases.md](./docs/test-cases.md) (159 Traceable Test Cases across Suites 01–12 covering Sprints 0–25)
 
 ---
 
@@ -34,7 +34,7 @@ Real-world delivery is organized into **8 Release Phases** executed as **complex
 4. **Admin Portal (Dashboard, Templates & Users) & Builder Picker** — Sprints 3–7 *(Done — 30 tasks -> 5 sprints)*
 5. **Account Settings Modal, Dashboard Quotas & CV Photo Pipeline** — Sprints 8–11 *(18 tasks -> 4 vertical/security sprints; no separate `/profile` page)*
 6. **Puppeteer A4 PDF Export & Gemini AI Assistant** — Sprints 12–17 *(29 tasks -> 6 vertical/core sprints)*
-7. **Consumer UI/UX Redesign, WCAG 2.2 AA, E2E & Performance** — Sprints 18–22 *(27 tasks -> 5 UI/QA/perf sprints)*
+7. **Consumer UI/UX Redesign, WCAG 2.2 AA, E2E & Performance** — Sprints 18–22 *(28 tasks -> 5 UI/QA/perf sprints)*
 8. **Security Hardening, CI/CD & Production Go-Live** — Sprints 23–25 *(12 tasks -> 3 focused security/infra/release sprints)*
 
 ### Complexity-Weighted Vertical Slicing & Review Gate
@@ -67,7 +67,7 @@ flowchart LR
 
 ---
 
-## 3. Master Release Roadmap (Sprints 0–25 — 164 Total Tasks)
+## 3. Master Release Roadmap (Sprints 0–25 — 170 Total Tasks)
 
 | Sprint | Release Phase | Theme | Complexity | Tasks | Status | Runnable Deliverable |
 | :--- | :--- | :--- | :---: | :---: | :--- | :--- |
@@ -82,6 +82,7 @@ flowchart LR
 | **[Sprint 8](#sprint-8--account-settings-modal-dashboard-quota-strip--security-apis-done)** | Account Settings & CV Media | Account Settings Modal, Dashboard Quota Strip & Security APIs | High | 5 / 5 | **Done** | Compact monthly quota strip on `/dashboard` + lightweight `AccountSettingsModal` (edit name, change password with `tokenVersion++`, Sign Out All Devices, password-confirmed Delete Account) |
 | **[Sprint 9](#sprint-9--hardened-cv-photo-upload-api-security-core-done)** | Account Settings & CV Media | Hardened CV Photo Upload API (Security Core) | High | 5 / 5 | **Done** | Magic-byte-verified `POST /api/v1/uploads/photo` with 2 MB limit, UUID filenames, safe headers & rate limit |
 | **[Sprint 10](#sprint-10--cv-photo-ownership-cleanup--builder-upload-ui-done)** | Account Settings & CV Media | CV Photo Ownership, Cleanup & Builder Upload UI | Medium | 5 / 5 | **Done** | Runnable CV headshot upload/preview/replace/delete inside CV Builder (`PersonalSectionForm` -> A4 preview) with path-safety & orphan cleanup |
+| **[Sprint 10B](#sprint-10b--dashboard-redesign-live-a4-thumbnails-p2-polish--6page-pagination-done)** | UI/UX Redesign & Polish | Dashboard Redesign, Live A4 Thumbnails, P2 Polish & `6`/Page Pagination | Medium (UI) | 5 / 5 | **Done** | Redesigned `/dashboard` with real scaled live A4 card thumbnails (sandboxed iframe + real-text/empty fallbacks), P2 a11y/copy polish, and `6`/page (`3×2` grid) pagination |
 | **[Sprint 11](#sprint-11--account-settings--cv-media-security-test-suite--phase-qa-planned)** | Account Settings & CV Media | Account Settings & CV Media Security Test Suite & Phase QA | Medium | 0 / 3 | **Planned (Next)** | Full backend security tests (spoofed bytes, traversal, IDOR, auth rotation), frontend tests & Phase QA |
 | **[Sprint 12](#sprint-12--puppeteer-a4-pdf-engine--real-builder-download-end-to-end-planned)** | Core Export Engine | Puppeteer A4 PDF Engine & Real Builder Download End-to-End | High | 0 / 5 | **Planned** | Click **Export PDF** in Builder to stream a real pixel-exact A4 PDF with inlined local CV photos |
 | **[Sprint 13](#sprint-13--puppeteer-ssrf-isolation--browser-lifecycle-hardening-planned)** | Core Export Engine | Puppeteer SSRF Isolation & Browser Lifecycle Hardening | High | 0 / 3 | **Planned** | Outbound SSRF blocking, render timeouts, bounded concurrency semaphore & clean `SIGINT`/`SIGTERM` shutdown |
@@ -90,7 +91,7 @@ flowchart LR
 | **[Sprint 16](#sprint-16--ai-bullet-enhancer-rate-limits--atomic-ai-quotas-end-to-end-planned)** | AI Capabilities | AI Bullet Enhancer, Rate Limits & Atomic AI Quotas End-to-End | High | 0 / 5 | **Planned** | Inline Experience bullet rewriter wired to `/api/v1/ai/bullets` with AI rate limits & atomic monthly quotas |
 | **[Sprint 17](#sprint-17--ai-guestquota-ux-mocked-ai-tests--ai-qa-planned)** | AI Capabilities | AI Guest/Quota UX, Mocked AI Tests & AI QA | Medium | 0 / 3 | **Planned** | Clear guest/`429` UX in AI panels, mocked Gemini backend + frontend Apply/Discard tests & AI QA |
 | **[Sprint 18](#sprint-18--consumer-landing-page-redesign--production-navigation-shell-planned)** | UI/UX Redesign & Polish | Consumer Landing Page Redesign & Production Navigation Shell | Low–Med (UI) | 0 / 7 | **Planned** | Runnable consumer storefront `/` with live preview & dynamic templates + role-aware `StudioHeader` & mobile drawer |
-| **[Sprint 19](#sprint-19--auth-dashboard--mobile-builder-responsive-polish--qa-planned)** | UI/UX Redesign & Polish | Auth, Dashboard & Mobile Builder Responsive Polish + QA | Low–Med (UI) | 0 / 6 | **Planned** | Polished Login/Register/Dashboard + mobile/tablet Builder Edit/Preview toggle verified at `375px`/`768px`/`1280px` |
+| **[Sprint 19](#sprint-19--auth-dashboard-pagination--mobile-builder-responsive-polish--qa-planned)** | UI/UX Redesign & Polish | Auth, Dashboard Pagination & Mobile Builder Responsive Polish + QA | Medium (Full-Stack + UI) | 0 / 7 | **Planned** | Server-side paginated Dashboard (`6/page` 3×2 grid, `GET /api/v1/cvs?page=&limit=&search=`), polished Login/Register/Dashboard + mobile/tablet Builder Edit/Preview toggle verified at `375px`/`768px`/`1280px` |
 | **[Sprint 20](#sprint-20--wcag-22-aa-accessibility-audit--remediation-planned)** | QA, A11y & Performance | WCAG 2.2 AA Accessibility Audit & Remediation | Medium | 0 / 5 | **Planned** | `axe-core` audit, contrast/focus/keyboard/ARIA remediation & verified zero critical/serious violations |
 | **[Sprint 21](#sprint-21--playwright-e2e-critical-journey-suite-planned)** | QA, A11y & Performance | Playwright E2E Critical Journey Suite | High | 0 / 4 | **Planned** | Automated Playwright suite covering Guest->Cloud, Account Settings/CV Photo/PDF/AI, and Admin Portal journeys |
 | **[Sprint 22](#sprint-22--performance-tuning-bundle-db-indexes--puppeteer--qa-planned)** | QA, A11y & Performance | Performance Tuning (Bundle, DB Indexes & Puppeteer) & QA | Med–High | 0 / 5 | **Planned** | `React.lazy` code splitting, memoized A4 preview, verified MongoDB index plans, Puppeteer benchmarks & QA |
@@ -339,6 +340,26 @@ flowchart LR
 
 ---
 
+### Sprint 10B — Dashboard Redesign, Live A4 Thumbnails, P2 Polish & `6`/Page Pagination `[DONE]`
+
+> **Release Phase:** UI/UX Redesign & Polish (Pre-Sprint 11 Dashboard Upgrade) | **Complexity:** Medium (Frontend UI + A11y + Pagination) | **Progress:** `5 / 5 tasks done`  
+> **Runnable Deliverable:** Redesigned `/dashboard` workspace featuring real scaled live A4 resume card thumbnails (sandboxed `<iframe sandbox="">` for templated drafts, real-text scaled mini-sheet for standard/fallback drafts, clean empty-sheet state for 0% drafts), all Pass 1 `P2` a11y/copy polish fixes, and `6` resumes/page (`3×2` grid) client-side pagination across both signed-in and guest modes.  
+> **Locked Shared Contracts & Boundaries:**
+> - `DASHBOARD_PAGE_SIZE = 6` (`3×2` desktop grid, capping concurrent mounted live A4 thumbnail iframes to `<= 6` per page).
+> - `CvDraftThumbnail` (`client/src/features/dashboard/CvDraftThumbnail.tsx`): reuses `useTemplateBundlePreview(slug, enabled)`, `@nexcv/shared` `renderCvHtml(..., { forPdf: false })`, `isSafeCvPhotoUrl`, `resolveCvPhotoDisplayUrl`, and `useGuestPhoto(draft.id, !draft.isServerBacked)`; renders strictly inside `<iframe sandbox="" tabIndex={-1} aria-hidden="true" srcDoc={...} />` with `IntersectionObserver` lazy-loading, `ResizeObserver` width/794 scaling, and `aria-hidden="true"` + `pointer-events-none` on the outer decorative wrapper.
+> - `DashboardPagination` (`client/src/features/dashboard/DashboardPagination.tsx`): semantic `<nav aria-label="Resume pagination">` with `Previous`, numbered page buttons (`aria-current="page"`, WCAG 2.2 AA `focus-visible:ring-accent`), and `Next`; hidden when `totalPages <= 1`.
+> - `DashboardToolbar` (`client/src/features/dashboard/DashboardToolbar.tsx`): extracted `DashboardHeader`, `DashboardGuestSyncBanner`, and `DashboardToolbar` keeping all production files strictly `<= 400` lines (`DashboardPage.tsx`, `CvDraftCard.tsx`, `CvDraftThumbnail.tsx`, `DashboardPagination.tsx`, `DashboardToolbar.tsx`, `AccountQuotaStrip.tsx`).
+> **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review (`PASS`) -> Commit & Push `dev`.
+
+#### Dashboard Redesign, Real A4 Thumbnails, P2 Polish & `6`/Page Pagination
+- [x] **S10B-T01** `[Frontend]` Redesign `/dashboard` header, `AccountQuotaStrip` monthly usage dock, `GuestDraftImportBanner`, search + sort toolbar (`updated`, `completeness`, `title`), consumer-safe copy, and Pass 1 `P1` fixes (`Last updated` descending sort, `getSafeApiErrorMessage` in `apiClient.ts`, delete modal copy, dead `AccountQuotaStripProps` removal) — verified `PASS` in Pass 2 Independent Review.
+- [x] **S10B-T02** `[Frontend]` Build `CvDraftThumbnail` (`client/src/features/dashboard/CvDraftThumbnail.tsx`) and integrate into `CvDraftCard`: replace CSS wireframe skeleton bars with real scaled live A4 previews (sandboxed `<iframe sandbox="">` via `useTemplateBundlePreview` + `renderCvHtml` for populated templated drafts with safe cloud/guest headshot resolution; scaled real-text mini A4 sheet fallback for `templateSlug === null` or loading/unavailable template bundle; clean blank A4 sheet prompt for 0% empty drafts).
+- [x] **S10B-T03** `[Frontend]` Apply all 6 Pass 1 `P2` polish fixes across `CvDraftCard.tsx`, `DashboardPage.tsx`, and `AccountQuotaStrip.tsx`: single `formatUpdatedLabel` avoiding `"Updated Recently updated"`, accessible `aria-label="Open <title>"` on card Open links, bumped toolbar count contrast (`text-ink-secondary`), `flex-wrap` + full-height `<select>` on toolbar controls, and clamped `aria-valuenow` + `aria-valuetext` on over-quota progressbars.
+- [x] **S10B-T04** `[Frontend]` Add `6`/page (`3×2` grid) client-side pagination on `/dashboard` via extracted `DashboardPagination.tsx`: paginate `filteredDrafts` (`DASHBOARD_PAGE_SIZE = 6`), show `Showing X–Y of Z` range counter, reset to page `1` on search/sort change, and clamp `currentPage` cleanly after deleting the last item on the final page (supporting both signed-in and guest drafts while keeping `DashboardPage.tsx <= 400` lines).
+- [x] **S10B-T05** `[Test/QA]` Add automated frontend tests covering `TC-UI-019`–`TC-UI-021` (sandboxed live A4 thumbnail + fallback/empty states, `6`/page pagination + search reset + delete clamp, and `P2` a11y/copy/accent-hex regressions), run full workspace gate (`typecheck`, `lint`, `test`, `build`), and pass Independent `P0`/`P1` Review before commit.
+
+---
+
 ### Sprint 11 — Account Settings & CV Media Security Test Suite & Phase QA `[PLANNED]`
 
 > **Release Phase:** Account Settings & CV Media (4 of 4) | **Complexity:** Medium (Security Testing & QA) | **Progress:** `0 / 3 tasks done`  
@@ -464,15 +485,16 @@ flowchart LR
 
 ---
 
-### Sprint 19 — Auth, Dashboard & Mobile Builder Responsive Polish + QA `[PLANNED]`
+### Sprint 19 — Auth, Dashboard Pagination & Mobile Builder Responsive Polish + QA `[PLANNED]`
 
-> **Release Phase:** UI/UX Redesign & Polish (2 of 2) | **Complexity:** Low–Medium (UI & Responsive QA) | **Progress:** `0 / 6 tasks done`  
-> **Runnable Deliverable:** Polished Auth and Dashboard screens plus a zero-overflow mobile/tablet Builder **Edit / Preview** toggle verified across `375px`, `768px`, and `1280px` viewports.  
+> **Release Phase:** UI/UX Redesign & Polish (2 of 2) | **Complexity:** Medium (Full-Stack + UI & Responsive QA) | **Progress:** `0 / 7 tasks done`  
+> **Runnable Deliverable:** Server-side paginated User Dashboard (`6` CVs/page in a `3×2` grid via `GET /api/v1/cvs?page=&limit=&search=`, scaling beyond 100 CVs), polished Auth & Dashboard screens, and a zero-overflow mobile/tablet Builder **Edit / Preview** toggle verified across `375px`, `768px`, and `1280px` viewports.  
 > **Sprint Gate:** `npm run typecheck` + `npm run lint` + `npm test` + `npm run build` -> Independent P0/P1 Review -> Commit & Push `dev`.
 
-#### Auth, Dashboard & Mobile/Tablet Builder Polish
+#### Auth, Dashboard Pagination & Mobile/Tablet Builder Polish
 - [ ] **S19-T01** `[Frontend]` Polish `LoginPage` and `RegisterPage` visual hierarchy, inline validation copy, and suspended-account error states.
 - [ ] **S19-T02** `[Frontend]` Polish `DashboardPage` cards, monthly quota strip, skeleton loaders, empty states, and search/action ergonomics.
+- [ ] **S19-T02B** `[Shared/Backend/Frontend]` Upgrade User Dashboard pagination & search from client-side (Sprint 10B) to server-side (`6` CVs/page `3×2` grid): add shared Zod query/response schemas (`page`, `limit` default `6` / max `50`, `search` + `PaginationMeta`), upgrade `GET /api/v1/cvs` (`cvRoutes`, `cvController`, `cvService`, `cvRepository`) with safe escaped search, strict `userId` scoping, and removal of the hardcoded `100`-CV cap, wire debounced server search + `DashboardPagination` (`Showing X–Y of Z`, `Previous`/`Next`, page reset on search, page clamp after delete) in `DashboardPage` (and update `listCvsApi` callers like `useBuilderSync`), plus automated backend & frontend tests (`TC-UI-016`–`TC-UI-018`).
 - [ ] **S19-T03** `[Frontend]` Add smooth mobile/tablet **Edit / Preview** segmented toggle in `BuilderPage` with zero horizontal overflow and responsive scaled A4 preview.
 - [ ] **S19-T04** `[Frontend/Backend]` Polish modal layouts (including `AccountSettingsModal`), toolbar overflow wrapping, toast/sync status banners across narrow viewports (`375px`, `768px`, `1280px`), and execute a full **Consumer Copy & Safe Error Sweep**: remove all internal tech/infrastructure jargon (`MongoDB`, `MERN`, `Puppeteer`, `@nexcv/shared`, `Phase 1–3`) from user-facing UI (`LoginPage`, `RegisterPage`, `DashboardPage`, `BuilderToolbar`), map raw network/status/envelope errors in `client/src/lib/apiClient.ts` (`Failed to fetch`, `status 5xx`, `unexpected response envelope`) to friendly user messages, and replace `server/src/middleware/requireDb.ts` (`MONGODB_URI` / `MongoDB` leak) with a safe consumer `503` message while logging technical diagnostics server-side only.
 

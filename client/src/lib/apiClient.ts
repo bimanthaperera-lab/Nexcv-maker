@@ -30,6 +30,18 @@ export class ApiClientError extends Error {
   }
 }
 
+export function getSafeApiErrorMessage(error: unknown, fallback: string): string {
+  if (
+    error instanceof ApiClientError &&
+    error.code !== 'NETWORK_ERROR' &&
+    error.code !== 'INVALID_RESPONSE' &&
+    error.message.trim().length > 0
+  ) {
+    return error.message;
+  }
+  return fallback;
+}
+
 export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   timeoutMs?: number;

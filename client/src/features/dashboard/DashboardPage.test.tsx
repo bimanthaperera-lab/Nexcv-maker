@@ -245,7 +245,9 @@ describe('DashboardPage — Sync Race Elimination, Guest Empty State & Focus Ref
 
     // Dashboard MUST immediately show the edited title & name without flashing 'Original Resume'
     await screen.findByText('Staff Engineer Resume');
-    expect(screen.getByText('Updated Name')).toBeTruthy();
+    expect(
+      screen.getAllByText('Updated Name').some((el) => !el.closest('[aria-hidden="true"]')),
+    ).toBe(true);
     expect(screen.queryByText('Original Resume')).toBeNull();
     expect(patchCount).toBe(1);
     expect(patchPayloads[0]?.title).toBe('Staff Engineer Resume');
@@ -264,7 +266,9 @@ describe('DashboardPage — Sync Race Elimination, Guest Empty State & Focus Ref
       expect(getCvsCount).toBe(2);
     });
     expect(screen.getByText('Staff Engineer Resume')).toBeTruthy();
-    expect(screen.getByText('Updated Name')).toBeTruthy();
+    expect(
+      screen.getAllByText('Updated Name').some((el) => !el.closest('[aria-hidden="true"]')),
+    ).toBe(true);
 
     // Reopen /builder/cv-1 without page refresh -> loads updated data & edits on updated base
     await user.click(screen.getByRole('link', { name: /Open/i }));

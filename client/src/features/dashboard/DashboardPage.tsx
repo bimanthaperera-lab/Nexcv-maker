@@ -1,31 +1,40 @@
 import type { CvDocument } from '@nexcv/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Cloud, FilePlus2, Loader2, LogIn, Plus, RefreshCw, Search } from 'lucide-react';
+import { AlertCircle, FilePlus2, Loader2, Plus, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { StudioHeader } from '../../components/layout/StudioHeader';
-import { Badge, Button, EmptyState, Input } from '../../components/ui';
+import { Button, EmptyState } from '../../components/ui';
+import { getSafeApiErrorMessage } from '../../lib/apiClient';
 import { AccountQuotaStrip } from '../account/AccountQuotaStrip';
 import { useAuth } from '../auth/useAuth';
-import {
-  createCvApi,
-  deleteCvApi,
-  duplicateCvApi,
-  listCvsApi,
-  updateCvApi,
-} from '../builder/api/cvApi';
-import {
-  discardDeletedBuilderDraft,
-  getPendingOrFailedBuilderDraftIds,
-  waitForPendingBuilderSaves,
-} from '../builder/hooks/useBuilderSync';
+import { createCvApi, deleteCvApi, duplicateCvApi, listCvsApi, updateCvApi } from '../builder/api/cvApi';
+import { discardDeletedBuilderDraft, getPendingOrFailedBuilderDraftIds, waitForPendingBuilderSaves } from '../builder/hooks/useBuilderSync';
 import { useCvBuilderStore } from '../builder/store/cvBuilderStore';
+import { getDraftCompletionPercent } from '../builder/store/sectionMeta';
 import { mergeServerDrafts, type StudioCvDraft } from '../builder/store/types';
-import { CvDraftCard } from './CvDraftCard';
+import { CvDraftCard, formatTemplateLabel } from './CvDraftCard';
 import { DashboardModals } from './DashboardModals';
+import {
+  DASHBOARD_PAGE_SIZE,
+  DashboardPagination,
+  formatShowingLabel,
+  paginateItems,
+} from './DashboardPagination';
+import {
+  DashboardGuestSyncBanner,
+  DashboardHeader,
+  DashboardToolbar,
+  type DashboardSort,
+} from './DashboardToolbar';
 import { GuestDraftImportBanner } from './GuestDraftImportBanner';
 import { useGuestDraftImport } from './useGuestDraftImport';
+
+const parseTimestamp = (value: string): number => {
+  const ms = Date.parse(value);
+  return Number.isNaN(ms) ? 0 : ms;
+};
 
 export function DashboardPage() {
   const navigate = useNavigate();
@@ -34,22 +43,14 @@ export function DashboardPage() {
   const guestImport = useGuestDraftImport(isAuthenticated, user?.id ?? null);
   const cvsQueryKey = ['cvs', user?.id ?? 'guest'] as const;
 
-  const localDrafts = useCvBuilderStore((state) => state.drafts);
-  const createDraft = useCvBuilderStore((state) => state.createDraft);
-  const duplicateDraft = useCvBuilderStore((state) => state.duplicateDraft);
-  const renameDraft = useCvBuilderStore((state) => state.renameDraft);
-  const deleteDraft = useCvBuilderStore((state) => state.deleteDraft);
-  const hydrateServerDrafts = useCvBuilderStore((state) => state.hydrateServerDrafts);
-  const upsertServerDraft = useCvBuilderStore((state) => state.upsertServerDraft);
-  const removeServerDraft = useCvBuilderStore((state) => state.removeServerDraft);
+  const localDrafts = useCvBuilderStore((s) => s.drafts);
+  const hydrateServerDrafts = useCvBuilderStore((s) => s.hydrateServerDrafts);
 
   const serverCvsQuery = useQuery<CvDocument[]>({
     queryKey: cvsQueryKey,
     queryFn: async ({ signal }) => {
       await waitForPendingBuilderSaves(user?.id ?? null);
-      if (signal.aborted) {
-        throw new DOMException('Aborted', 'AbortError');
-      }
+      if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
       return listCvsApi(signal);
     },
     enabled: isAuthenticated,
@@ -61,10 +62,7 @@ export function DashboardPage() {
   useEffect(() => {
     if (!isAuthenticated) return;
     const handleFocus = () => {
-      void queryClient.refetchQueries(
-        { queryKey: ['cvs', user?.id ?? 'guest'] },
-        { cancelRefetch: false },
-      );
+      void queryClient.refetchQueries({ queryKey: ['cvs', user?.id ?? 'guest'] }, { cancelRefetch: false });
     };
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
@@ -77,30 +75,21 @@ export function DashboardPage() {
     }
   }, [isAuthenticated, user?.id, serverCvsQuery.data, hydrateServerDrafts]);
 
+  const invalidateCvs = () => void queryClient.invalidateQueries({ queryKey: ['cvs'] });
+  const syncDoc = (doc: CvDocument, activate = false) => {
+    useCvBuilderStore.getState().upsertServerDraft(doc, activate);
+    invalidateCvs();
+  };
+
   const createMutation = useMutation({
     mutationFn: (title: string) => createCvApi({ title, templateSlug: null }),
-    onSuccess: (doc) => {
-      upsertServerDraft(doc, true);
-      void queryClient.invalidateQueries({ queryKey: ['cvs'] });
-    },
+    onSuccess: (doc) => syncDoc(doc, true),
   });
-
-  const duplicateMutation = useMutation({
-    mutationFn: duplicateCvApi,
-    onSuccess: (doc) => {
-      upsertServerDraft(doc, false);
-      void queryClient.invalidateQueries({ queryKey: ['cvs'] });
-    },
-  });
-
+  const duplicateMutation = useMutation({ mutationFn: duplicateCvApi, onSuccess: (doc) => syncDoc(doc) });
   const renameMutation = useMutation({
     mutationFn: ({ id, title }: { id: string; title: string }) => updateCvApi(id, { title }),
-    onSuccess: (doc) => {
-      upsertServerDraft(doc, false);
-      void queryClient.invalidateQueries({ queryKey: ['cvs'] });
-    },
+    onSuccess: (doc) => syncDoc(doc),
   });
-
   const deleteMutation = useMutation({
     mutationFn: deleteCvApi,
     onMutate: async (id: string) => {
@@ -109,27 +98,25 @@ export function DashboardPage() {
     },
     onSuccess: (_res, id) => {
       discardDeletedBuilderDraft(id);
-      removeServerDraft(id);
+      useCvBuilderStore.getState().removeServerDraft(id);
       queryClient.setQueryData<CvDocument[]>(cvsQueryKey, (cur) =>
         Array.isArray(cur) ? cur.filter((doc) => doc.id !== id) : cur,
       );
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ['cvs'] });
-    },
+    onSettled: invalidateCvs,
   });
 
   const drafts: StudioCvDraft[] = useMemo(() => {
     if (isAuthenticated) {
       const preserveDraftIds = getPendingOrFailedBuilderDraftIds(user?.id ?? null);
-      return mergeServerDrafts(localDrafts, serverCvsQuery.data ?? [], {
-        preserveDraftIds,
-      }).merged;
+      return mergeServerDrafts(localDrafts, serverCvsQuery.data ?? [], { preserveDraftIds }).merged;
     }
     return localDrafts.filter((draft) => !draft.isServerBacked);
   }, [isAuthenticated, user?.id, serverCvsQuery.data, localDrafts]);
 
   const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState<DashboardSort>('updated');
+  const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [renameTarget, setRenameTarget] = useState<StudioCvDraft | null>(null);
@@ -139,49 +126,94 @@ export function DashboardPage() {
 
   const filteredDrafts = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
-    if (!trimmed) return drafts;
-    return drafts.filter(
-      (draft) =>
-        draft.title.toLowerCase().includes(trimmed) ||
-        draft.content.personal.fullName.toLowerCase().includes(trimmed) ||
-        draft.content.personal.headline.toLowerCase().includes(trimmed),
-    );
-  }, [drafts, query]);
+    const matched = !trimmed
+      ? drafts
+      : drafts.filter(
+          (draft) =>
+            draft.title.toLowerCase().includes(trimmed) ||
+            draft.content.personal.fullName.toLowerCase().includes(trimmed) ||
+            draft.content.personal.headline.toLowerCase().includes(trimmed) ||
+            formatTemplateLabel(draft.templateSlug).toLowerCase().includes(trimmed),
+        );
+
+    if (sortBy === 'completeness') {
+      return [...matched].sort(
+        (a, b) => getDraftCompletionPercent(b.content) - getDraftCompletionPercent(a.content),
+      );
+    }
+    if (sortBy === 'title') {
+      return [...matched].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    return [...matched].sort((a, b) => parseTimestamp(b.updatedAt) - parseTimestamp(a.updatedAt));
+  }, [drafts, query, sortBy]);
+
+  const { safePage, totalPages, rangeStart, rangeEnd, pageItems } = paginateItems(
+    filteredDrafts,
+    page,
+    DASHBOARD_PAGE_SIZE,
+  );
+
+  useEffect(() => {
+    if (page !== safePage) {
+      setPage(safePage);
+    }
+  }, [page, safePage]);
+
+  const handleQueryChange = (nextQuery: string) => {
+    setQuery(nextQuery);
+    setPage(1);
+  };
+
+  const handleSortChange = (nextSort: DashboardSort) => {
+    setSortBy(nextSort);
+    setPage(1);
+  };
+
+  const showingLabel = formatShowingLabel(
+    filteredDrafts.length,
+    drafts.length,
+    rangeStart,
+    rangeEnd,
+    totalPages,
+  );
+
+  const runSafe = async (fn: () => Promise<void>, fallback: string) => {
+    try {
+      await fn();
+    } catch (error: unknown) {
+      toast.error(getSafeApiErrorMessage(error, fallback));
+    }
+  };
 
   const handleCreate = async () => {
     const title = newTitle.trim() || 'Untitled Resume';
-    if (isAuthenticated) {
-      try {
-        const created = await createMutation.mutateAsync(title);
-        setNewTitle('');
-        setCreateOpen(false);
-        toast.success('Resume created in MongoDB.');
-        navigate(`/builder/${created.id}`);
-      } catch (error: unknown) {
-        toast.error(error instanceof Error ? error.message : 'Unable to create resume.');
-      }
+    if (!isAuthenticated) {
+      const id = useCvBuilderStore.getState().createDraft(title);
+      setNewTitle('');
+      setCreateOpen(false);
+      toast.success('Local draft created.');
+      navigate(`/builder/${id}`);
       return;
     }
-
-    const id = createDraft(title);
-    setNewTitle('');
-    setCreateOpen(false);
-    toast.success('Local draft created.');
-    navigate(`/builder/${id}`);
+    await runSafe(async () => {
+      const created = await createMutation.mutateAsync(title);
+      setNewTitle('');
+      setCreateOpen(false);
+      toast.success('Resume created.');
+      navigate(`/builder/${created.id}`);
+    }, 'Unable to create resume.');
   };
 
   const handleDuplicate = async (id: string) => {
-    if (isAuthenticated) {
-      try {
-        await duplicateMutation.mutateAsync(id);
-        toast.success('Resume duplicated.');
-      } catch (error: unknown) {
-        toast.error(error instanceof Error ? error.message : 'Unable to duplicate resume.');
-      }
+    if (!isAuthenticated) {
+      useCvBuilderStore.getState().duplicateDraft(id);
+      toast.success('Resume duplicated.');
       return;
     }
-    duplicateDraft(id);
-    toast.success('Resume duplicated.');
+    await runSafe(async () => {
+      await duplicateMutation.mutateAsync(id);
+      toast.success('Resume duplicated.');
+    }, 'Unable to duplicate resume.');
   };
 
   const openRenameModal = (draft: StudioCvDraft) => {
@@ -196,36 +228,32 @@ export function DashboardPage() {
       toast.error('Enter a resume title.');
       return;
     }
-    if (isAuthenticated) {
-      try {
-        await renameMutation.mutateAsync({ id: renameTarget.id, title: trimmed });
-        setRenameTarget(null);
-        toast.success('Resume renamed.');
-      } catch (error: unknown) {
-        toast.error(error instanceof Error ? error.message : 'Unable to rename resume.');
-      }
+    if (!isAuthenticated) {
+      useCvBuilderStore.getState().renameDraft(renameTarget.id, trimmed);
+      setRenameTarget(null);
+      toast.success('Resume renamed.');
       return;
     }
-    renameDraft(renameTarget.id, trimmed);
-    setRenameTarget(null);
-    toast.success('Resume renamed.');
+    await runSafe(async () => {
+      await renameMutation.mutateAsync({ id: renameTarget.id, title: trimmed });
+      setRenameTarget(null);
+      toast.success('Resume renamed.');
+    }, 'Unable to rename resume.');
   };
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
-    if (isAuthenticated) {
-      try {
-        await deleteMutation.mutateAsync(deleteTarget.id);
-        setDeleteTarget(null);
-        toast.success('Resume deleted.');
-      } catch (error: unknown) {
-        toast.error(error instanceof Error ? error.message : 'Unable to delete resume.');
-      }
+    if (!isAuthenticated) {
+      useCvBuilderStore.getState().deleteDraft(deleteTarget.id);
+      setDeleteTarget(null);
+      toast.success('Resume deleted.');
       return;
     }
-    deleteDraft(deleteTarget.id);
-    setDeleteTarget(null);
-    toast.success('Resume deleted.');
+    await runSafe(async () => {
+      await deleteMutation.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+      toast.success('Resume deleted.');
+    }, 'Unable to delete resume.');
   };
 
   return (
@@ -235,36 +263,19 @@ export function DashboardPage() {
         onAccountModalOpenChange={setAccountModalOpen}
       />
 
-      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-        <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink">My resumes</h1>
-              <Badge variant="neutral" mono>
-                {drafts.length}
-              </Badge>
-              {isAuthenticated && (
-                <Badge variant={serverCvsQuery.isError ? 'warning' : 'success'} className="gap-1">
-                  <Cloud className="h-3 w-3" aria-hidden="true" />
-                  <span>{serverCvsQuery.isError ? 'Sync unavailable' : 'MongoDB synced'}</span>
-                </Badge>
-              )}
-            </div>
-            <p className="text-sm text-ink-secondary">
-              {isAuthenticated && user
-                ? `Signed in as ${user.name}. Your resumes save automatically to MongoDB.`
-                : 'Working in local draft mode. Sign in to sync resumes across devices in MongoDB.'}
-            </p>
-          </div>
-
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
-            New resume
-          </Button>
-        </div>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <DashboardHeader
+          draftsCount={drafts.length}
+          isAuthenticated={isAuthenticated}
+          userName={user?.name ?? null}
+          isSyncError={serverCvsQuery.isError}
+          onOpenSettings={() => setAccountModalOpen(true)}
+          onOpenCreate={() => setCreateOpen(true)}
+        />
 
         {isAuthenticated ? (
           <>
-            <AccountQuotaStrip onOpenSettings={() => setAccountModalOpen(true)} />
+            <AccountQuotaStrip />
             <GuestDraftImportBanner
               drafts={guestImport.pendingDrafts}
               isImporting={guestImport.isImporting}
@@ -275,92 +286,73 @@ export function DashboardPage() {
             />
           </>
         ) : (
-          <div className="mt-5 flex flex-col gap-3 rounded-lg border border-border bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-ink-secondary">
-              Your drafts are currently stored in browser storage only. Sign in or create a free
-              account to persist resumes in MongoDB.
-            </p>
-            <Link
-              to="/login"
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-canvas px-3 text-xs font-medium text-ink hover:border-border-strong"
-            >
-              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Sign in to sync</span>
-            </Link>
-          </div>
+          <DashboardGuestSyncBanner />
         )}
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Input
-            aria-label="Search resumes"
-            placeholder="Search by title, name, or headline..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            leftAddon={<Search className="h-4 w-4" />}
-            containerClassName="w-full sm:max-w-sm"
-          />
-          <span className="font-mono text-xs text-ink-muted">
-            Showing {filteredDrafts.length} of {drafts.length}
-          </span>
-        </div>
+        <DashboardToolbar
+          query={query}
+          sortBy={sortBy}
+          showingLabel={showingLabel}
+          onQueryChange={handleQueryChange}
+          onSortChange={handleSortChange}
+        />
 
-        <section className="mt-6">
+        <section aria-label="Saved resumes" className="mt-6">
           {isAuthenticated && serverCvsQuery.isLoading && drafts.length === 0 ? (
-            <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface py-16 text-sm text-ink-secondary">
+            <div className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-surface py-16 text-sm text-ink-secondary shadow-studio-xs">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Loading your resumes from MongoDB...</span>
+              <span>Loading your resumes...</span>
             </div>
           ) : isAuthenticated && serverCvsQuery.isError ? (
             <EmptyState
               icon={<AlertCircle className="h-5 w-5 text-danger" />}
               title="Unable to load resumes"
-              description={
-                serverCvsQuery.error instanceof Error
-                  ? serverCvsQuery.error.message
-                  : 'Check your MongoDB connection and try again.'
-              }
+              description={getSafeApiErrorMessage(serverCvsQuery.error, 'Check your connection and try again.')}
+              className="rounded-2xl bg-surface py-14"
               action={
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-                  onClick={() => void serverCvsQuery.refetch()}
-                >
+                <Button size="sm" variant="secondary" leftIcon={<RefreshCw className="h-3.5 w-3.5" />} onClick={() => void serverCvsQuery.refetch()} className="rounded-xl">
                   Retry
                 </Button>
               }
             />
           ) : filteredDrafts.length === 0 ? (
             <EmptyState
-              icon={<FilePlus2 className="h-5 w-5" />}
+              icon={<FilePlus2 className="h-5 w-5 text-accent" />}
               title={drafts.length === 0 ? 'No resumes yet' : 'No matching resumes'}
               description={
                 drafts.length === 0
-                  ? 'Create your first structured resume to start building in the live studio.'
-                  : 'Try a different search term or start a new structured resume.'
+                  ? 'Create your first resume to open the live A4 studio and switch layouts anytime.'
+                  : 'Try clearing your search or create a new resume.'
               }
+              className="rounded-2xl bg-surface py-14"
               action={
-                <Button
-                  size="sm"
-                  leftIcon={<Plus className="h-3.5 w-3.5" />}
-                  onClick={() => setCreateOpen(true)}
-                >
+                <Button size="sm" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={() => setCreateOpen(true)} className="rounded-xl">
                   New resume
                 </Button>
               }
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredDrafts.map((draft) => (
-                <CvDraftCard
-                  key={draft.id}
-                  draft={draft}
-                  onDuplicate={(id) => void handleDuplicate(id)}
-                  onRename={openRenameModal}
-                  onDelete={setDeleteTarget}
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {pageItems.map((draft) => (
+                  <CvDraftCard
+                    key={draft.id}
+                    draft={draft}
+                    onDuplicate={(id) => void handleDuplicate(id)}
+                    onRename={openRenameModal}
+                    onDelete={setDeleteTarget}
+                  />
+                ))}
+              </div>
+              <DashboardPagination
+                currentPage={safePage}
+                totalPages={totalPages}
+                totalItems={filteredDrafts.length}
+                rangeStart={rangeStart}
+                rangeEnd={rangeEnd}
+                onPageChange={setPage}
+              />
+            </>
           )}
         </section>
       </main>
