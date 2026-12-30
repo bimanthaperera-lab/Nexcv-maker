@@ -16,6 +16,7 @@ export interface TemplateLivePreviewProps {
   css: string;
   defaultDesign: TemplateDefaultDesign;
   templateName: string;
+  previewKey?: string;
 }
 
 interface RenderOutcome {
@@ -32,6 +33,7 @@ export function TemplateLivePreview({
   css,
   defaultDesign,
   templateName,
+  previewKey,
 }: TemplateLivePreviewProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const [fitZoom, setFitZoom] = useState<number>(0.54);
@@ -187,6 +189,7 @@ export function TemplateLivePreview({
               }}
             >
               <iframe
+                key={previewKey}
                 sandbox=""
                 title="Template live preview"
                 srcDoc={renderResult.doc}

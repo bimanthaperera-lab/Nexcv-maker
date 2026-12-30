@@ -1,4 +1,5 @@
-import type { AdminTemplateStatusFilter, TemplateMetadata } from '@nexcv/shared';
+import type { AdminTemplateStatusFilter, TemplateBundle, TemplateMetadata } from '@nexcv/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowLeft, ChevronDown, RefreshCw, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -6,7 +7,7 @@ import { useBlocker, useSearchParams } from 'react-router-dom';
 import { Badge, Button, EmptyState, Modal } from '../../../components/ui';
 import { getSafeApiErrorMessage } from '../../../lib/apiClient';
 import {
-  useAdminTemplateDetail, useAdminTemplates,
+  adminTemplateDetailKey, useAdminTemplateDetail, useAdminTemplates,
   useCreateAdminTemplate, useDeleteAdminTemplate, useUpdateAdminTemplate,
 } from '../api/adminTemplatesApi';
 import { AdminTemplatesCatalog, type TemplateCatalogCategoryFilter, type TemplateCatalogViewMode } from './AdminTemplatesCatalog';
@@ -37,6 +38,7 @@ function EditorSkeleton() {
 }
 
 export function AdminTemplatesPage() {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [view, setView] = useState<StudioView>('catalog');
   const [mode, setMode] = useState<'edit' | 'create'>('edit');
@@ -67,6 +69,7 @@ export function AdminTemplatesPage() {
 
   const activeTargetRef = useRef({ view, mode, selectedSlug });
   activeTargetRef.current = { view, mode, selectedSlug };
+  const hydratedBundleRef = useRef<TemplateBundle | null>(null);
 
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) => isDirty && currentLocation.pathname !== nextLocation.pathname,
@@ -86,18 +89,17 @@ export function AdminTemplatesPage() {
       setPendingAction((current) => (current?.type === 'create' ? current : { type: 'create' }));
       return;
     }
-    setValidationError(null); setView('editor'); setMode('create');
-    setSelectedSlug(null); setLoadedSlug(null);
+    hydratedBundleRef.current = null;
+    setValidationError(null); setView('editor'); setMode('create'); setSelectedSlug(null); setLoadedSlug(null);
     setDraft(NEW_TEMPLATE_DRAFT); setBaselineDraft(NEW_TEMPLATE_DRAFT);
-    const next = new URLSearchParams(searchParams);
-    next.delete('create');
-    setSearchParams(next, { replace: true });
+    const next = new URLSearchParams(searchParams); next.delete('create'); setSearchParams(next, { replace: true });
   }, [isDirty, searchParams, setSearchParams, wantsCreate]);
 
   useEffect(() => {
     if (view !== 'editor' || mode !== 'edit' || !detailQuery.data || detailQuery.data.slug !== selectedSlug) return;
-    if (loadedSlug === detailQuery.data.slug && isDirty) return;
+    if (loadedSlug === detailQuery.data.slug && (isDirty || hydratedBundleRef.current === detailQuery.data)) return;
     const hydrated = templateBundleToDraft(detailQuery.data);
+    hydratedBundleRef.current = detailQuery.data;
     setDraft(hydrated); setBaselineDraft(hydrated); setLoadedSlug(detailQuery.data.slug); setValidationError(null);
   }, [detailQuery.data, isDirty, loadedSlug, mode, selectedSlug, view]);
 
@@ -108,14 +110,28 @@ export function AdminTemplatesPage() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [isDirty]);
 
+  const resetToStarterDraft = () => {
+    hydratedBundleRef.current = null;
+    setLoadedSlug(null); setDraft(NEW_TEMPLATE_DRAFT); setBaselineDraft(NEW_TEMPLATE_DRAFT);
+  };
+
   const applyNavigation = (action: Exclude<PendingAction, null>) => {
     setValidationError(null);
-    setLoadedSlug(null);
-    setDraft(NEW_TEMPLATE_DRAFT);
-    setBaselineDraft(NEW_TEMPLATE_DRAFT);
+    if (action.type === 'select') {
+      const cached = queryClient.getQueryData<TemplateBundle>(adminTemplateDetailKey(action.slug));
+      setView('editor'); setMode('edit'); setSelectedSlug(action.slug);
+      if (cached && cached.slug === action.slug) {
+        const hydrated = templateBundleToDraft(cached);
+        hydratedBundleRef.current = cached;
+        setLoadedSlug(cached.slug); setDraft(hydrated); setBaselineDraft(hydrated);
+        return;
+      }
+      resetToStarterDraft();
+      return;
+    }
+    resetToStarterDraft();
     if (action.type === 'catalog') { setView('catalog'); setSelectedSlug(null); return; }
-    if (action.type === 'create') { setView('editor'); setMode('create'); setSelectedSlug(null); clearCreateParam(); return; }
-    setView('editor'); setMode('edit'); setSelectedSlug(action.slug);
+    setView('editor'); setMode('create'); setSelectedSlug(null); clearCreateParam();
   };
 
   const requestNavigation = (action: Exclude<PendingAction, null>) => {
@@ -133,6 +149,7 @@ export function AdminTemplatesPage() {
       try {
         const created = await createMutation.mutateAsync(parsed.data);
         const saved = templateBundleToDraft(created);
+        hydratedBundleRef.current = created;
         setMode('edit'); setSelectedSlug(created.slug); setLoadedSlug(created.slug);
         setDraft(saved); setBaselineDraft(saved);
         toast.success(`Template "${created.name}" created.`);
@@ -149,6 +166,7 @@ export function AdminTemplatesPage() {
     try {
       const updated = await updateMutation.mutateAsync({ slug: selectedSlug, input: parsed.data });
       const saved = templateBundleToDraft(updated);
+      hydratedBundleRef.current = updated;
       setDraft(saved); setBaselineDraft(saved); setLoadedSlug(updated.slug);
       toast.success(`Saved "${updated.name}" (v${updated.version}).`);
     } catch (error: unknown) {
@@ -178,11 +196,10 @@ export function AdminTemplatesPage() {
   const handleConfirmDelete = async () => {
     if (!selectedSlug) return;
     const targetSlug = selectedSlug;
-    const targetName = draft.name || targetSlug;
+    const targetName = (loadedSlug === targetSlug ? draft.name : templates.find((t) => t.slug === targetSlug)?.name) || targetSlug;
     try {
       await deleteMutation.mutateAsync(targetSlug);
-      setDeleteModalOpen(false); setView('catalog'); setSelectedSlug(null); setLoadedSlug(null);
-      setValidationError(null); setDraft(NEW_TEMPLATE_DRAFT); setBaselineDraft(NEW_TEMPLATE_DRAFT);
+      setDeleteModalOpen(false); setView('catalog'); setSelectedSlug(null); setValidationError(null); resetToStarterDraft();
       toast.success(`Deleted "${targetName}".`);
     } catch (error: unknown) {
       toast.error(getSafeApiErrorMessage(error, 'Failed to delete template.'));
@@ -192,11 +209,18 @@ export function AdminTemplatesPage() {
   const isSaving = createMutation.isPending || updateMutation.isPending;
   const isDeleting = deleteMutation.isPending;
   const isBusy = isSaving || isDeleting;
+  const isEditHydrated = mode === 'edit' && Boolean(selectedSlug) && loadedSlug === selectedSlug;
   const isDetailLoading =
     view === 'editor' && mode === 'edit' && Boolean(selectedSlug) &&
-    (detailQuery.isLoading || (detailQuery.isFetching && loadedSlug !== selectedSlug));
-  const hasEditorContext =
-    mode === 'create' || (mode === 'edit' && Boolean(selectedSlug) && Boolean(detailQuery.data));
+    !isEditHydrated && !(detailQuery.error && !detailQuery.isFetching);
+  const hasEditorContext = mode === 'create' || isEditHydrated;
+  const selectedMeta = useMemo(
+    () => (mode === 'edit' && selectedSlug ? templates.find((item) => item.slug === selectedSlug) ?? null : null),
+    [mode, selectedSlug, templates],
+  );
+  const headerSource = mode === 'edit' && !isEditHydrated
+    ? { name: selectedMeta?.name ?? selectedSlug ?? 'Loading template…', slug: selectedMeta?.slug ?? selectedSlug ?? 'slug-required', version: selectedMeta?.version ?? '1.0.0', isActive: selectedMeta?.isActive ?? true }
+    : { name: draft.name.trim() || (mode === 'create' ? 'New template' : 'Untitled template'), slug: draft.slug || 'slug-required', version: draft.version || '1.0.0', isActive: draft.isActive };
 
   const isUnsavedModalOpen = pendingAction !== null || blocker.state === 'blocked';
 
@@ -207,15 +231,8 @@ export function AdminTemplatesPage() {
   };
 
   const handleDiscardAndLeave = () => {
-    if (pendingAction) {
-      const next = pendingAction;
-      setPendingAction(null);
-      applyNavigation(next);
-      return;
-    }
-    if (blocker.state === 'blocked') {
-      setDraft(baselineDraft); setValidationError(null); blocker.proceed();
-    }
+    if (pendingAction) { const next = pendingAction; setPendingAction(null); applyNavigation(next); return; }
+    if (blocker.state === 'blocked') { setDraft(baselineDraft); setValidationError(null); blocker.proceed(); }
   };
 
   return (
@@ -243,15 +260,11 @@ export function AdminTemplatesPage() {
               <span aria-hidden="true" className="hidden h-5 w-px bg-border sm:inline-block" />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate font-display text-base font-bold tracking-[-0.015em] text-ink">
-                    {draft.name.trim() || (mode === 'create' ? 'New template' : 'Untitled template')}
-                  </h1>
-                  <Badge variant={draft.isActive ? 'success' : 'neutral'} dot>{draft.isActive ? 'Active' : 'Inactive'}</Badge>
+                  <h1 className="truncate font-display text-base font-bold tracking-[-0.015em] text-ink">{headerSource.name}</h1>
+                  <Badge variant={headerSource.isActive ? 'success' : 'neutral'} dot>{headerSource.isActive ? 'Active' : 'Inactive'}</Badge>
                   {isDirty && <Badge variant="warning" dot>Unsaved changes</Badge>}
                 </div>
-                <p className="mt-0.5 truncate font-mono text-[11.5px] text-ink-secondary">
-                  {draft.slug || 'slug-required'} · v{draft.version || '1.0.0'}
-                </p>
+                <p className="mt-0.5 truncate font-mono text-[11.5px] text-ink-secondary">{headerSource.slug} · v{headerSource.version}</p>
               </div>
             </div>
 
@@ -295,7 +308,7 @@ export function AdminTemplatesPage() {
             ) : hasEditorContext ? (
               <div className="grid grid-cols-1 divide-y divide-border xl:grid-cols-[minmax(430px,1fr)_minmax(460px,1.08fr)] xl:divide-x xl:divide-y-0">
                 <TemplateCodeEditor mode={mode} draft={draft} validationError={validationError} onChange={(updater) => { setValidationError(null); setDraft(updater); }} />
-                <TemplateLivePreview html={draft.html} css={draft.css} defaultDesign={draft.defaultDesign} templateName={draft.name} />
+                <TemplateLivePreview previewKey={mode === 'create' ? 'create' : selectedSlug ?? 'edit'} html={draft.html} css={draft.css} defaultDesign={draft.defaultDesign} templateName={draft.name} />
               </div>
             ) : null}
           </div>
@@ -320,7 +333,7 @@ export function AdminTemplatesPage() {
         footer={<><Button size="sm" variant="secondary" disabled={deleteMutation.isPending} onClick={() => setDeleteModalOpen(false)}>Cancel</Button><Button size="sm" variant="danger" loading={deleteMutation.isPending} onClick={() => void handleConfirmDelete()}>Delete template</Button></>}
       >
         <p className="text-xs leading-relaxed text-ink-secondary">
-          Are you sure you want to delete <span className="font-semibold text-ink">{draft.name || selectedSlug}</span> (<span className="font-mono text-ink">{selectedSlug}</span>)? Saved CVs referencing this slug will fall back to the standard layout until switched.
+          Are you sure you want to delete <span className="font-semibold text-ink">{headerSource.name || selectedSlug}</span> (<span className="font-mono text-ink">{selectedSlug}</span>)? Saved CVs referencing this slug will fall back to the standard layout until switched.
         </p>
       </Modal>
     </div>

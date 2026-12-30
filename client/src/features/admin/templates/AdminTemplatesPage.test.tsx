@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { TemplateBundle, TemplateCategory, TemplateMetadata, TemplateTier } from '@nexcv/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -61,7 +61,16 @@ const parseUrl = (input: RequestInfo | URL): URL =>
 
 interface MockRecord { method: string; pathname: string; body?: Record<string, unknown> }
 
-function setupTemplateApiMock(initialBundles: TemplateBundle[]) {
+function createDeferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => { resolve = res; });
+  return { promise, resolve };
+}
+
+function setupTemplateApiMock(
+  initialBundles: TemplateBundle[],
+  options?: { deferredDetailSlugs?: Record<string, Promise<Response>> },
+) {
   let store = initialBundles.map((item) => ({ ...item, defaultDesign: { ...item.defaultDesign } }));
   const mutations: MockRecord[] = [];
   const notFound = () => jsonRes({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } }, 404);
@@ -93,7 +102,11 @@ function setupTemplateApiMock(initialBundles: TemplateBundle[]) {
     if (match) {
       const slug = decodeURIComponent(match[1]!);
       const found = store.find((item) => item.slug === slug);
-      if (method === 'GET') return found ? jsonRes({ success: true, data: found }) : notFound();
+      if (method === 'GET') {
+        const deferred = options?.deferredDetailSlugs?.[slug];
+        if (deferred) return deferred;
+        return found ? jsonRes({ success: true, data: found }) : notFound();
+      }
       if (method === 'PATCH') {
         if (!found) return notFound();
         const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
@@ -125,9 +138,9 @@ function setupTemplateApiMock(initialBundles: TemplateBundle[]) {
   return { mutations };
 }
 
-function renderTemplatesPage(initialEntry = '/admin/templates') {
+function renderTemplatesPage(initialEntry = '/admin/templates', gcTime = 0) {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+    defaultOptions: { queries: { retry: false, gcTime }, mutations: { retry: false } },
   });
   const router = createMemoryRouter(
     [
@@ -345,5 +358,114 @@ describe('AdminTemplatesPage — Dirty Navigation Guard (TC-ADM-028)', () => {
     await user.click(within(leaveDialog).getByRole('button', { name: 'Discard changes' }));
 
     expect(await screen.findByText('Showing 1–6 of 8')).not.toBeNull();
+  });
+});
+
+function trackLivePreviewCommits() {
+  const writes: Array<{ iframe: HTMLIFrameElement; srcDoc: string; sandbox: string | null }> = [];
+  const origSetAttribute = Element.prototype.setAttribute;
+  vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (this: Element, name: string, value: string) {
+    origSetAttribute.call(this, name, value);
+    if (this instanceof HTMLIFrameElement && name.toLowerCase() === 'srcdoc') {
+      writes.push({ iframe: this, srcDoc: value, sandbox: this.getAttribute('sandbox') });
+    }
+  });
+  return {
+    getPreviewWrites: () => writes.filter((entry) => entry.iframe.getAttribute('title') === 'Template live preview'),
+    clear: () => { writes.length = 0; },
+  };
+}
+
+describe('AdminTemplatesPage — Stale Preview & Fresh Iframe Mount Regression', () => {
+  it('never mounts Template live preview with STARTER_HTML when opening a cached Grid template or an uncached List template', async () => {
+    const user = userEvent.setup();
+    const bundles = createEightTemplates();
+    const boardroomBundle = bundles.find((b) => b.slug === 'boardroom-exec')!;
+    const deferredBoardroom = createDeferred<Response>();
+
+    setupTemplateApiMock(bundles, {
+      deferredDetailSlugs: { 'boardroom-exec': deferredBoardroom.promise },
+    });
+    const tracker = trackLivePreviewCommits();
+    renderTemplatesPage('/admin/templates', 60_000);
+
+    // 1. Cached template opened from Grid catalog (cards pre-populate adminTemplateDetailKey)
+    expect(await screen.findByText('Showing 1–6 of 8')).not.toBeNull();
+    await waitFor(() => {
+      expect(document.querySelectorAll('iframe')).toHaveLength(6);
+    });
+
+    tracker.clear();
+    await user.click(screen.getByRole('button', { name: 'Edit Modern Two Column' }));
+
+    const cachedIframe = (await screen.findByTitle('Template live preview')) as HTMLIFrameElement;
+    expect(cachedIframe.getAttribute('sandbox')).toBe('');
+    expect(cachedIframe.getAttribute('srcdoc')).toContain('Template 2');
+    expect(screen.queryByText('Editorial Starter')).toBeNull();
+
+    const cachedWrites = tracker.getPreviewWrites();
+    expect(cachedWrites.length).toBeGreaterThan(0);
+    expect(cachedWrites.some((w) => w.srcDoc.includes('cv-headline') || w.srcDoc.includes('Editorial Starter'))).toBe(false);
+
+    // 2. Uncached template opened from List view with deferred fetch
+    await user.click(screen.getByRole('button', { name: /all templates/i }));
+    expect(await screen.findByText('Showing 1–6 of 8')).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'List view' }));
+
+    tracker.clear();
+    await user.click(screen.getByRole('button', { name: 'Edit Boardroom Exec' }));
+
+    // While pending: skeleton visible, no live preview iframe, header shows metadata fallback (not Editorial Starter)
+    expect(screen.getByRole('status', { name: 'Loading template editor' })).not.toBeNull();
+    expect(screen.queryByTitle('Template live preview')).toBeNull();
+    expect(screen.queryByText('Editorial Starter')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Boardroom Exec' })).not.toBeNull();
+
+    // Resolve deferred fetch and verify no render ever mounted STARTER_HTML
+    await act(async () => {
+      deferredBoardroom.resolve(jsonRes({ success: true, data: boardroomBundle }));
+    });
+
+    const uncachedIframe = (await screen.findByTitle('Template live preview')) as HTMLIFrameElement;
+    expect(uncachedIframe.getAttribute('sandbox')).toBe('');
+    expect(uncachedIframe.getAttribute('srcdoc')).toContain('Template 8');
+
+    const uncachedWrites = tracker.getPreviewWrites();
+    expect(uncachedWrites.length).toBeGreaterThan(0);
+    expect(uncachedWrites.some((w) => w.srcDoc.includes('cv-headline') || w.srcDoc.includes('Editorial Starter'))).toBe(false);
+  });
+
+  it('mounts a fresh sandbox="" iframe DOM element when switching templates via Switch template select', async () => {
+    const user = userEvent.setup();
+    setupTemplateApiMock(createEightTemplates());
+    const tracker = trackLivePreviewCommits();
+    renderTemplatesPage('/admin/templates', 60_000);
+
+    expect(await screen.findByText('Showing 1–6 of 8')).not.toBeNull();
+    await waitFor(() => {
+      expect(document.querySelectorAll('iframe')).toHaveLength(6);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Edit Classic Minimal' }));
+    const firstIframe = (await screen.findByTitle('Template live preview')) as HTMLIFrameElement;
+    expect(firstIframe.getAttribute('sandbox')).toBe('');
+    expect(firstIframe.getAttribute('srcdoc')).toContain('Template 1');
+
+    tracker.clear();
+    await user.selectOptions(screen.getByLabelText('Switch template'), 'modern-two-column');
+
+    await waitFor(() => {
+      const current = screen.getByTitle('Template live preview') as HTMLIFrameElement;
+      expect(current.getAttribute('srcdoc')).toContain('Template 2');
+    });
+
+    const secondIframe = screen.getByTitle('Template live preview') as HTMLIFrameElement;
+    expect(secondIframe).not.toBe(firstIframe);
+    expect(secondIframe.getAttribute('sandbox')).toBe('');
+
+    const switchWrites = tracker.getPreviewWrites();
+    expect(switchWrites.length).toBeGreaterThan(0);
+    expect(switchWrites.some((w) => w.srcDoc.includes('cv-headline') || w.srcDoc.includes('Editorial Starter'))).toBe(false);
+    expect(switchWrites.some((w) => w.srcDoc.includes('Template 1'))).toBe(false);
   });
 });
